@@ -83,6 +83,11 @@ public class SignUpFragment extends Fragment
 
         View fragment = inflater.inflate(R.layout.fragment_signup, container, false);
 
+        // 6PIN V1 always requires email registration. Show the field immediately;
+        // do not make the form depend on a successful server connection to reveal it.
+        mCredMethods = new String[]{"email"};
+        fragment.findViewById(R.id.emailWrapper).setVisibility(View.VISIBLE);
+
         // Get avatar from the gallery or photo camera.
         fragment.findViewById(R.id.uploadAvatar).setOnClickListener(v ->
                 new AttachmentPickerDialog.Builder().
