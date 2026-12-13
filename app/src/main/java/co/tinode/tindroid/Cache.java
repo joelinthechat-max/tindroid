@@ -38,7 +38,7 @@ import co.tinode.tinodesdk.model.ServerMessage;
 public class Cache {
     private static final String TAG = "Cache";
 
-    private static final String API_KEY = "AQEAAAABAAD_rAp4DJh05a1HAwFT3A6K";
+    private static final String API_KEY = "AQAAAAABAACkbAaYvfzayE3z2DiPv4om";
 
     private static final Cache sInstance = new Cache();
 
