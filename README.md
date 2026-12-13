@@ -81,7 +81,7 @@ static def gitVersionName() {
 }
 ```
 
-You still need the local `keystore.properties` and `app/google-services.json` files described above.
+Debug builds do not require `keystore.properties`. For a real device build with Firebase-backed push notifications, add your own Firebase `app/google-services.json` for application ID `co.tinode.tindroidx`; do not commit release-signing credentials. The CI workflow creates a temporary build-only Firebase placeholder and that APK is not configured for real Firebase push notifications.
 
 ## Getting support
 
