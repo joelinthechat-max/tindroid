@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: 6pin-debug-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,6 +28,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Validate workflow with actionlint
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color .github/workflows/6pin-android-debug.yml
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
