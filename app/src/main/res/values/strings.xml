@@ -77,7 +77,7 @@
     <string name="alphabet">\ ABCDEFGHIJKLMNOPQRSTUVWXYZ</string>
 
     <string name="tinode_invite_subject">Join me on 6PIN Messenger</string>
-    <string name="tinode_invite_body">Check out Tinode Messenger. Connect securely with 6PIN</string>
+    <string name="tinode_invite_body">Join me on 6PIN Messenger. Connect securely with 6PIN</string>
 
     <string name="profile_action">6PIN profile</string>
     <string name="view_profile">View Profile</string>
@@ -328,12 +328,12 @@
     <string name="unable_to_play_video">Unable to play this video.</string>
     <string name="video_call_channel_name">Video calls</string>
     <string name="video_call_channel_description">Video and audio calls</string>
-    <string name="tinode_video_call">Tinode Video Call</string>
+    <string name="tinode_video_call">6PIN Video Call</string>
     <string name="answer_call">Answer</string>
     <string name="decline_call">Decline</string>
     <string name="document_preview">Document preview</string>
     <string name="action_call">Call</string>
-    <string name="tinode_audio_call">Tinode Call</string>
+    <string name="tinode_audio_call">6PIN Call</string>
     <string name="unable_to_place_call">Unable to make this call</string>
     <string name="phone_sms_explained">We will send an SMS with confirmation code to the number above.</string>
     <string name="phone_number_required">Valid phone number required</string>
