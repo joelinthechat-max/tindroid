@@ -6,10 +6,10 @@
     <string name="contact_us_uri" translatable="false">mailto:support@tinode.co</string>
     <string name="terms_of_use_uri" translatable="false">https://tinode.co/terms.html</string>
     <string name="privacy_policy_uri" translatable="false">https://tinode.co/privacy.html</string>
-    <string name="app_name" translatable="false">Tinode</string>
-    <string name="app_name_full" translatable="false">Tinode Chat</string>
-    <string name="copyright" translatable="false">© 2014 – 2026 Tinode</string>
-    <string name="tinode" translatable="false">Tinode</string>
+    <string name="app_name" translatable="false">6PIN</string>
+    <string name="app_name_full" translatable="false">6PIN</string>
+    <string name="copyright" translatable="false">6PIN Messenger</string>
+    <string name="tinode" translatable="false">6PIN</string>
 
     <string name="app_version">Version</string>
 
@@ -21,13 +21,13 @@
     <string name="send_file_button_hint">Send file</string>
 
     <string name="sign_in">Sign In</string>
-    <string name="app_description" translatable="false">Tinode Chat</string>
+    <string name="app_description" translatable="false">6PIN Messenger</string>
     <string name="action_signup">Sign Up</string>
     <string name="sign_up">Sign Up</string>
     <string name="login_new">Login</string>
     <string name="password_new">Password</string>
     <string name="full_name">Full name, e.g. John Doe</string>
-    <string name="tinode_logo" translatable="false">Tinode Logo</string>
+    <string name="tinode_logo" translatable="false">6PIN Logo</string>
     <string name="action_cancel">Cancel</string>
     <string name="settings_host_name">Server address</string>
     <string name="settings_use_tls">Use secure connection</string>
