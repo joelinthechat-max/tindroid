@@ -94,7 +94,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             adb install app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -n co.tinode.tindroidx/.InitRouterActivity
+            adb shell am start -n co.tinode.tindroidx/co.tinode.tindroid.InitRouterActivity
             sleep 20
             if ! adb shell pidof co.tinode.tindroidx; then
               adb logcat -d -t 300 | grep -E 'FATAL EXCEPTION|AndroidRuntime|FirebaseApp' || true
