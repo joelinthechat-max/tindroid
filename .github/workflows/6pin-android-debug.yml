@@ -63,7 +63,10 @@ jobs:
           JSON
 
       - name: Check 6PIN HTTPS endpoint
-        run: curl --fail --show-error --silent --output /dev/null --write-out '6PIN HTTPS status: %{http_code}; TLS verify: %{ssl_verify_result}\\n' https://6pinserver.duckdns.org/
+        run: |
+          curl --fail --show-error --silent --output /dev/null \
+            --write-out "6PIN HTTPS status: %{http_code}; TLS verify: %{ssl_verify_result}\\n" \
+            https://6pinserver.duckdns.org/
 
       - name: Build debug APK
         run: ./gradlew --no-daemon clean assembleDebug
