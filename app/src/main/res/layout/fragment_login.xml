@@ -36,12 +36,16 @@
         android:layout_below="@+id/appTitle"
         android:hint="@string/login_hint"
         android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="8dp"
+        app:helperText="@string/login_username_helper">
         <com.google.android.material.textfield.TextInputEditText
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:id="@+id/editLogin"
-            android:inputType="text" />
+            android:inputType="text"
+            android:singleLine="true"
+            android:autocapitalize="none"
+            android:autocorrect="false" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
