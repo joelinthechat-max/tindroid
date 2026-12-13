@@ -69,7 +69,7 @@ jobs:
             https://6pinserver.duckdns.org/
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon clean assembleDebug
+        run: ./gradlew --no-daemon assembleDebug
 
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
