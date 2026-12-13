@@ -12,6 +12,7 @@
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/imageAvatar"
+            android:visibility="gone"
             android:layout_width="@dimen/avatar_size_huge"
             android:layout_height="@dimen/avatar_size_huge"
             android:layout_centerHorizontal="true"
@@ -25,6 +26,7 @@
 
         <Button
             android:id="@+id/uploadAvatar"
+            android:visibility="gone"
             android:layout_width="48sp"
             android:layout_height="48sp"
             android:layout_alignEnd="@id/imageAvatar"
@@ -47,7 +49,7 @@
                 style="@style/sectionTitleStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/security" />
+                android:text="@string/account_details" />
 
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
@@ -80,42 +82,7 @@
                 style="@style/sectionTitleStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/general" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/full_name">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/fullName"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ems="10"
-                    android:inputType="textPersonName" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/userDescription"
-                    style="?android:textAppearanceMedium"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:hint="@string/description_optional"
-                    android:inputType="textPersonName|textMultiLine"
-                    android:maxLines="3"
-                    tools:text="I'm an all around nice guy. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua." />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <TextView
-                style="@style/sectionTitleStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/contacts" />
+                android:text="@string/email_verification" />
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/emailWrapper"
