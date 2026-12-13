@@ -16,6 +16,9 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      # GitHub-hosted Linux runners do not expose KVM hardware acceleration.
+      # Android Emulator requires this opt-in to use its software CPU emulator.
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Check out source and tags
         uses: actions/checkout@v4
@@ -71,6 +74,7 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 
+      # Preserve the APK even if the optional emulator validation cannot boot.
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -86,6 +90,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             adb install app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -n co.tinode.tindroidx/.InitRouterActivity
@@ -94,4 +100,3 @@ jobs:
               adb logcat -d -t 300 | grep -E 'FATAL EXCEPTION|AndroidRuntime|FirebaseApp' || true
               exit 1
             fi
-
