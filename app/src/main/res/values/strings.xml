@@ -141,6 +141,9 @@
 
     <string name="default_attachment_name" translatable="false">file_attachment</string>
     <string name="download_attachment">save</string>
+    <string name="broken_image">Unknown or invalid image format</string>
+    <string name="attachment_too_large">The file size %1$s exceeds the %2$s limit.</string>
+
     <string name="failed_to_download">Failed to download the file</string>
     <string name="failed_to_save_download">Failed to save downloaded file</string>
     <string name="failed_to_open_file">No application can view the file of this type</string>
@@ -185,7 +188,7 @@
     <string name="new_chat_accept">Accept</string>
     <string name="new_chat_ignore">Ignore</string>
     <string name="new_chat_block">Block</string>
-    <!-- Used for push notifications -->
+    <!-- Used in push notifications -->
     <string name="new_chat">New chat</string>
     <string name="messages_not_readable">No access to new messages</string>
     <string name="deleted">deleted</string>
