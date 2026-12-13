@@ -13,7 +13,8 @@
 
     <string name="app_version">Version</string>
 
-    <string name="login_hint">Login</string>
+    <string name="login_hint">Username</string>
+    <string name="login_username_helper">Enter the username you chose when signing up. Do not use your email address.</string>
     <string name="password_hint">Password</string>
     <string name="new_message_hint">New message</string>
     <string name="send_message_button_hint">Send message</string>
@@ -67,7 +68,7 @@
     <string name="avatar">Avatar picture</string>
     <string name="image_is_unavailable">Image is unavailable</string>
     <string name="error_login_failed">Login failed: </string>
-    <string name="login_required">Login required</string>
+    <string name="login_required">Username required</string>
     <string name="password_required">Password required</string>
     <string name="error_new_account_failed">Account registration failed:</string>
     <string name="no_chats">You have no chats\n\n¯\\_(ツ)_/¯</string>
@@ -140,9 +141,6 @@
 
     <string name="default_attachment_name" translatable="false">file_attachment</string>
     <string name="download_attachment">save</string>
-    <string name="broken_image">Unknown or invalid image format</string>
-    <string name="attachment_too_large">The file size %1$s exceeds the %2$s limit.</string>
-
     <string name="failed_to_download">Failed to download the file</string>
     <string name="failed_to_save_download">Failed to save downloaded file</string>
     <string name="failed_to_open_file">No application can view the file of this type</string>
@@ -187,7 +185,7 @@
     <string name="new_chat_accept">Accept</string>
     <string name="new_chat_ignore">Ignore</string>
     <string name="new_chat_block">Block</string>
-    <!-- Used in push notifications -->
+    <!-- Used for push notifications -->
     <string name="new_chat">New chat</string>
     <string name="messages_not_readable">No access to new messages</string>
     <string name="deleted">deleted</string>
