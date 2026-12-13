@@ -18,7 +18,7 @@ Tindroid is an Android client, not a standalone service. Before using it, deploy
 * [Android Studio](https://developer.android.com/studio) with Android SDK Platform 36 installed. The app is built with API 36 and supports devices running Android 8.1 (API 27) or newer.
 * JDK 17. Android Studio's bundled JDK can be used; command-line builds require `JAVA_HOME` to point to a JDK 17 installation.
 * A Firebase `google-services.json` for the Android application ID `co.tinode.tindroidx`, placed at `app/google-services.json`. The file is intentionally ignored by Git. See [Push notifications](#push-notifications) for setup.
-* A local `keystore.properties` file in the repository root. The current build script loads this file for every build, including debug builds. Do not commit it. For example:
+* A local `keystore.properties` file is needed only for signed release builds. Debug builds use Android's standard debug signing key and do not require this file. Never commit release-signing credentials. For example:
 
   ```properties
   storeFile=/absolute/path/to/release.keystore
@@ -67,7 +67,7 @@ With an emulator or device connected through `adb`, run instrumentation tests wi
 
 The release APK is written to `app/build/outputs/apk/release/app-release.apk`.
 
-Debug builds use `sandbox.tinode.co` as their default server; release builds use `api.tinode.co`. These defaults are defined as `default_host_name` in `app/build.gradle` and can be changed when maintaining a custom build.
+6PIN builds use `6pinserver.duckdns.org` as their default server for both debug and release variants, with TLS enabled on physical devices and emulators. The default is configured in `app/build.gradle`. A fresh install connects to the 6PIN AWS server automatically.
 
 If you are not cloning but building from a downloaded archive, open the `build.gradle` file in the root of the extracted archive, 
 find the definitions for `gitVersionCode()` and `gitVersionName()` functions and replace their Git-based values with static values, for example:
