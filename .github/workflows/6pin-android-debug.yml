@@ -1,0 +1,73 @@
+name: 6PIN Android debug build
+
+on:
+  push:
+    branches:
+      - 6pin-v1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source and tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 36 SDK
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          yes | sdkmanager --licenses
+
+      # CI can compile without private Firebase credentials. This placeholder is
+      # generated only on the runner and is never committed or used as a live app config.
+      - name: Provide build-only Firebase placeholder
+        run: |
+          mkdir -p app
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "123456789012",
+              "project_id": "6pin-ci-placeholder",
+              "storage_bucket": "6pin-ci-placeholder.appspot.com"
+            },
+            "client": [{
+              "client_info": {
+                "mobilesdk_app_id": "1:123456789012:android:1234567890abcdef",
+                "android_client_info": {
+                  "package_name": "co.tinode.tindroidx"
+                }
+              },
+              "api_key": [{
+                "current_key": "AIzaSyDUMMY_BUILD_ONLY_NOT_FOR_RUNTIME"
+              }],
+              "services": {}
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon clean assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 6PIN-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
