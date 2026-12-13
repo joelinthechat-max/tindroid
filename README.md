@@ -67,7 +67,7 @@ With an emulator or device connected through `adb`, run instrumentation tests wi
 
 The release APK is written to `app/build/outputs/apk/release/app-release.apk`.
 
-6PIN builds use `6pinserver.duckdns.org` as their default server for both debug and release variants, with TLS enabled on physical devices and emulators. The default is configured in `app/build.gradle`. A fresh install connects to the 6PIN AWS server automatically.
+6PIN builds use `6pinserver.duckdns.org` as their default server for both debug and release variants, with TLS enabled on physical devices and emulators. The default is configured in `app/build.gradle`. A fresh install connects to the 6PIN AWS server automatically. V1 signup collects username, email and password; the username is used as the initial profile name, and email validation is handled by the Tinode server.
 
 If you are not cloning but building from a downloaded archive, open the `build.gradle` file in the root of the extracted archive, 
 find the definitions for `gitVersionCode()` and `gitVersionName()` functions and replace their Git-based values with static values, for example:
