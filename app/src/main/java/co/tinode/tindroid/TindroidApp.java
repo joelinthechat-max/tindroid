@@ -249,8 +249,12 @@ public class TindroidApp extends Application implements DefaultLifecycleObserver
 
         // Check if preferences already exist. If not, create them.
         SharedPreferences pref = PreferenceManager.getDefaultSharedPreferences(this);
-        if (TextUtils.isEmpty(pref.getString(Utils.PREFS_HOST_NAME, null))) {
-            // No preferences found. Save default values.
+        String configuredHost = pref.getString(Utils.PREFS_HOST_NAME, null);
+        if (TextUtils.isEmpty(configuredHost)
+                || "sandbox.tinode.co".equals(configuredHost)
+                || "api.tinode.co".equals(configuredHost)
+                || "10.0.2.2:6060".equals(configuredHost)) {
+            // Initialize new installs and migrate previous Tinode defaults to 6PIN.
             SharedPreferences.Editor editor = pref.edit();
             editor.putString(Utils.PREFS_HOST_NAME, getDefaultHostName());
             editor.putBoolean(Utils.PREFS_USE_TLS, getDefaultTLS());
