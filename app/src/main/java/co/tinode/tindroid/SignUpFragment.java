@@ -140,10 +140,10 @@ public class SignUpFragment extends Fragment
                         return;
                     }
                     View view = getView();
-                    Button signUp = view != null ? view.findViewById(R.id.signUp) : null;
-                    if (signUp != null) {
-                        signUp.setEnabled(false);
-                    }
+                    // Keep registration retryable. The click handler performs its own
+                    // connection attempt and reports the actual server error; disabling
+                    // the button here would leave the user unable to retry after a
+                    // transient startup/network failure.
                     Toast.makeText(parent, R.string.unable_to_use_service, Toast.LENGTH_LONG).show();
                 });
                 return null;
