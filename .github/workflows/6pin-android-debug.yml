@@ -57,6 +57,9 @@ jobs:
       - name: Accept Android SDK licences
         shell: bash
         run: |
+          # sdkmanager may close stdin after the final licence; keep the
+          # pipeline status tied to sdkmanager rather than yes receiving EPIPE.
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses
 
       - name: Install Android 36 SDK packages
