@@ -61,8 +61,27 @@ jobs:
           }
           JSON
 
+      - name: Check 6PIN HTTPS endpoint
+        run: curl --fail --show-error --silent --output /dev/null --write-out '6PIN HTTPS status: %{http_code}; TLS verify: %{ssl_verify_result}\\n' https://6pinserver.duckdns.org/
+
       - name: Build debug APK
         run: ./gradlew --no-daemon clean assembleDebug
+
+      - name: Install and launch on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n co.tinode.tindroidx/.InitRouterActivity
+            sleep 20
+            if ! adb shell pidof co.tinode.tindroidx; then
+              adb logcat -d -t 300 | grep -E 'FATAL EXCEPTION|AndroidRuntime|FirebaseApp' || true
+              exit 1
+            fi
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
