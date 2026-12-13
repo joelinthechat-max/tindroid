@@ -76,8 +76,9 @@ jobs:
 
       - name: Check 6PIN HTTPS endpoint
         run: |
-          curl --fail --show-error --silent --output /dev/null \
-            --write-out "6PIN HTTPS status: %{http_code}; TLS verify: %{ssl_verify_result}\\n" \
+          curl --fail --show-error --silent --retry 3 --retry-delay 5 --max-time 30 \
+            --output /dev/null \
+            --write-out "status: %{http_code}; tls: %{ssl_verify_result}\n" \
             https://6pinserver.duckdns.org/
 
       - name: Build debug APK
