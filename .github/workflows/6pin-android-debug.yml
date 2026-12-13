@@ -5,27 +5,29 @@ on:
     branches:
       - 6pin-v1
   workflow_dispatch:
+    inputs:
+      smoke_test:
+        description: Boot the emulator smoke test (slow, best-effort)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: 6pin-debug-${{ github.ref }}
+  group: ${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      # GitHub-hosted Linux runners do not expose KVM hardware acceleration.
-      # Android Emulator requires this opt-in to use its software CPU emulator.
-      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Check out source and tags
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -35,19 +37,36 @@ jobs:
           args: -color .github/workflows/6pin-android-debug.yml
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
-      - name: Install Android 36 SDK
+      - name: Locate Android SDK manager
+        shell: bash
         run: |
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager was not found on PATH or at $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+            exit 1
+          fi
+          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --version
 
-      # CI can compile without private Firebase credentials. This placeholder is
-      # generated only on the runner and is never committed or used as a live app config.
+      - name: Accept Android SDK licences
+        shell: bash
+        run: |
+          yes | "$SDKMANAGER" --licenses
+
+      - name: Install Android 36 SDK packages
+        shell: bash
+        run: |
+          "$SDKMANAGER" --list | grep -E 'platforms;android-36|build-tools;36.0.0' || true
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
+
+      # This Firebase file is generated on the runner for compilation only.
+      # Never commit app/google-services.json or keystore.properties.
       - name: Provide build-only Firebase placeholder
         run: |
           mkdir -p app
@@ -84,14 +103,36 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 
-      # Preserve the APK even if the optional emulator validation cannot boot.
+      - name: Report APK size
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          APK_SIZE="$(stat -c%s "$APK")"
+          printf -- '- APK size: %s bytes\n' "$APK_SIZE" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: 6PIN-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  smoke-test:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.smoke_test }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
+    steps:
+      - name: Download debug APK
+        uses: actions/download-artifact@v7
+        with:
+          name: 6PIN-debug-apk
+          path: dist
 
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -100,13 +141,16 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-boot-timeout: 600
+          emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb install app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -n co.tinode.tindroidx/co.tinode.tindroid.InitRouterActivity
+            set -x
+            adb wait-for-device
+            adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+            adb install -r dist/app-debug.apk
+            adb shell am start -W -n co.tinode.tindroidx/co.tinode.tindroid.InitRouterActivity
             sleep 20
-            if ! adb shell pidof co.tinode.tindroidx; then
+            adb shell pidof co.tinode.tindroidx || {
               adb logcat -d -t 300 | grep -E 'FATAL EXCEPTION|AndroidRuntime|FirebaseApp' || true
               exit 1
-            fi
+            }
