@@ -251,29 +251,10 @@ public class SignUpFragment extends Fragment
             }
         }
 
-        final EditText editFullName = fragmentView.findViewById(R.id.fullName);
-        String fn = editFullName.getText().toString().trim();
-        if (fn.isEmpty()) {
-            editFullName.setError(getText(R.string.full_name_required));
-            return;
-        }
-        // Make sure username is not too long.
-        final String fullName;
-        if (fn.length() > Const.MAX_TITLE_LENGTH) {
-            fullName = fn.substring(0, Const.MAX_TITLE_LENGTH);
-        } else {
-            fullName = fn;
-        }
-
-        final EditText editDescription = fragmentView.findViewById(R.id.userDescription);
-        String description = editDescription.getText().toString().trim();
-        if (!TextUtils.isEmpty(description)) {
-            if (description.length() > Const.MAX_DESCRIPTION_LENGTH) {
-                description = description.substring(0, Const.MAX_DESCRIPTION_LENGTH);
-            }
-        } else {
-            description = null;
-        }
+        // V1 registration collects only username, email and password.
+        // Use the username as the initial profile display name.
+        final String fullName = login;
+        final String description = null;
 
         final Button signUp = (Button) v;
         signUp.setEnabled(false);
