@@ -42,10 +42,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:id="@+id/editLogin"
-            android:inputType="text"
-            android:singleLine="true"
-            android:autocapitalize="none"
-            android:autocorrect="false" />
+            android:inputType="textNoSuggestions"
+            android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
