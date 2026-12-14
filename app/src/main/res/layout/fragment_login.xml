@@ -1,137 +1,150 @@
-<RelativeLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingBottom="@dimen/activity_vertical_margin"
-    android:paddingLeft="@dimen/activity_horizontal_margin"
-    android:paddingRight="@dimen/activity_horizontal_margin"
-    android:paddingTop="@dimen/activity_vertical_margin"
+    android:background="@color/colorSurface"
     tools:context=".LoginFragment">
 
-    <androidx.appcompat.widget.AppCompatImageView
-        android:id="@+id/imageLogo"
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="80dp"
-        android:src="@drawable/logo_src"
-        android:layout_alignParentStart="true"
-        android:layout_alignParentTop="true"
-        android:contentDescription="@string/tinode_logo"/>
-
-    <TextView
-        android:id="@+id/appTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textAppearance="?android:attr/textAppearanceLarge"
-        android:text="@string/app_description"
-        android:layout_below="@+id/imageLogo"
-        android:layout_marginBottom="8dp"
-        android:layout_centerHorizontal="true" />
-
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/editLoginWrapper"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/appTitle"
-        android:hint="@string/login_hint"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
-        app:helperText="@string/login_username_helper">
-        <com.google.android.material.textfield.TextInputEditText
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:clipToPadding="false"
+        android:paddingStart="@dimen/screen_horizontal_padding"
+        android:paddingEnd="@dimen/screen_horizontal_padding"
+        android:paddingTop="32dp"
+        android:paddingBottom="32dp">
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:id="@+id/editLogin"
-            android:inputType="textNoSuggestions"
-            android:singleLine="true" />
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/editPasswordWrapper"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/editLoginWrapper"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
-        android:hint="@string/password_hint"
-        app:endIconMode="password_toggle">
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/editPassword"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="textPassword" />
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <androidx.appcompat.widget.AppCompatButton
-        android:id="@+id/signIn"
-        style="?attr/buttonStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/sign_in"
-        android:layout_below="@+id/editPasswordWrapper"
-        android:textSize="@dimen/button_text"
-        android:textColor="@color/white"
-        android:enabled="true"
-        android:layout_centerHorizontal="true"
-        app:backgroundTint="@color/button_background" />
-
-    <Button
-        android:id="@+id/forgotPassword"
-        style="?attr/buttonBarButtonStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/forgot_password"
-        android:layout_below="@+id/signIn"
-        android:layout_centerHorizontal="true" />
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/imageLogo"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_marginTop="12dp"
+                android:contentDescription="@string/tinode_logo"
+                android:src="@drawable/logo_src" />
+            <TextView
+                android:id="@+id/appTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/app_description"
+                android:textColor="@color/colorTextPrimary"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="Private conversations, made simple."
+                android:textColor="@color/colorTextSecondary"
+                android:textSize="15sp" />
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/editLoginWrapper"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="36dp"
+                android:hint="@string/login_hint"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusTopStart="16dp"
+                app:helperText="@string/login_username_helper">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/editLogin"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textNoSuggestions"
+                    android:singleLine="true" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/editPasswordWrapper"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:hint="@string/password_hint"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusTopStart="16dp"
+                app:endIconMode="password_toggle">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/editPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textPassword" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/signIn"
+                style="@style/Widget.AppCompat.Button.Colored"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="24dp"
+                android:text="@string/sign_in"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                app:backgroundTint="@color/colorAccent" />
+            <Button
+                android:id="@+id/forgotPassword"
+                style="?attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:text="@string/forgot_password"
+                android:textAllCaps="false"
+                android:textColor="@color/colorAccent" />
+        </LinearLayout>
+    </ScrollView>
 
     <LinearLayout
         android:id="@+id/brandingSetup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_margin="20dp"
         android:orientation="vertical"
-        android:layout_centerHorizontal="true"
-        android:layout_alignParentBottom="true"
         android:gravity="center_horizontal"
         android:visibility="gone"
         android:clickable="true"
         android:focusable="true">
-
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:src="@drawable/ic_qr_code"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:contentDescription="@string/configure_connection"
+            android:src="@drawable/ic_qr_code"
             app:tint="@color/colorAccent" />
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/configure_connection"
-            android:textSize="@dimen/button_text"
-            android:enabled="true" />
+            android:textColor="@color/colorTextSecondary" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/byTinode"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_centerHorizontal="true"
-        android:layout_alignParentBottom="true"
-        android:visibility="gone"
-        android:gravity="center_horizontal">
-
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_margin="20dp"
+        android:gravity="center"
+        android:visibility="gone">
         <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_marginEnd="8dp"
-            android:src="@drawable/logo_src"
-            android:contentDescription="@string/tinode_logo"/>
-
+            android:contentDescription="@string/tinode_logo"
+            android:src="@drawable/logo_src" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/tinode"
-            android:textSize="@dimen/button_text"
-            android:enabled="true" />
+            android:textColor="@color/colorTextSecondary" />
     </LinearLayout>
-</RelativeLayout>
+</FrameLayout>

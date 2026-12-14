@@ -7,12 +7,12 @@
     <color name="colorPositiveAction">#FF326F3E</color>
     <color name="colorNeutralAction">#FF909090</color>
 
-    <color name="colorAccentLight">#E0F2F1</color>
-    <color name="colorAccentLight2">#EDF9FD</color>
-    <color name="colorAccent">#00897B</color>
-    <color name="colorAccentDark">#004D40</color>
-    <color name="colorAccentDark2">#00272C</color>
-    <color name="colorButtonNormal">#D6D7D7</color>
+    <color name="colorAccentLight">#E9E8FF</color>
+    <color name="colorAccentLight2">#F1F3FF</color>
+    <color name="colorAccent">#5757D6</color>
+    <color name="colorAccentDark">#35358F</color>
+    <color name="colorAccentDark2">#1C1C48</color>
+    <color name="colorButtonNormal">#D9DCE8</color>
 
     <color name="colorSwipeChervon">#FFF</color>
 
@@ -24,7 +24,7 @@
     <color name="colorGray">#CCCCCC</color>
     <color name="colorDarkGray">#757575</color>
 
-    <color name="colorListDivider">#CCCCCC</color>
+    <color name="colorListDivider">#E8EAF2</color>
 
     <color name="colorPillCounter">#FF98AFC7</color>
 
@@ -33,9 +33,9 @@
     <color name="colorUserOnlineH2">#FF10EE10</color>
     <color name="colorUserOnlineH3">#FF00FF00</color>
 
-    <color name="colorSplashScreenBackground">#FF3949AB</color>
+    <color name="colorSplashScreenBackground">#FF5757D6</color>
 
-    <color name="colorNotificationBackground">#3949AB</color>
+    <color name="colorNotificationBackground">#5757D6</color>
 
     <color name="colorOffline">#FFBBBB66</color>
     <color name="colorOfflineDot">#FF999933</color>
@@ -48,10 +48,10 @@
     <color name="circularProgressFg">#FF212121</color>
 
     <!-- Background of message bubbles-->
-    <color name="colorMessageBubbleMine">#FFFAFAFA</color>
+    <color name="colorMessageBubbleMine">#FFE5E3FF</color>
     <color name="colorMessageBubbleMineFlashing">#FCCC</color>
     <color name="colorMessageBubbleMineFlashingLight">#FEEE</color>
-    <color name="colorMessageBubbleOther">#FFC5E1A5</color>
+    <color name="colorMessageBubbleOther">#FFFFFFFF</color>
     <color name="colorMessageBubbleOtherFlashing">#FF85A165</color>
     <color name="colorMessageBubbleOtherFlashingLight">#FFA5C185</color>
 
@@ -117,5 +117,10 @@
     <color name="letter_tile_text_color_dark">#dedede</color>
     <color name="letter_tile_bg_color_dark">#777</color>
     <color name="letter_tile_self_bg_color">#eee</color>
-    <color name="launcherBackground">#ffffff</color>
+    <color name="launcherBackground">#F7F8FC</color>
+    <color name="colorSurface">#F7F8FC</color>
+    <color name="colorSurfaceElevated">#FFFFFF</color>
+    <color name="colorTextPrimary">#17182A</color>
+    <color name="colorTextSecondary">#68708A</color>
+    <color name="colorOutline">#E1E3EE</color>
 </resources>

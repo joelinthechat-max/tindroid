@@ -13,6 +13,7 @@
         android:layout_height="match_parent"
         android:src="@drawable/message_view_bkg"
         android:scaleType="fitXY"
+        android:alpha="0.20"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -71,9 +72,12 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        card_view:cardBackgroundColor="?android:colorBackground"
-        card_view:cardElevation="@dimen/cardview_elevation"
+        card_view:cardBackgroundColor="@color/colorSurfaceElevated"
+        card_view:cardElevation="0dp"
         card_view:cardUseCompatPadding="true"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="8dp"
         tools:layout="@layout/fragment_send_message">
 
         <FrameLayout

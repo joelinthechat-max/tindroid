@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorMessageBubbleMine">#FF202020</color>
+    <color name="colorMessageBubbleMine">#FF32325A</color>
     <color name="colorMessageBubbleMineFlashing">#F666</color>
     <color name="colorMessageBubbleMineFlashingLight">#F444</color>
-    <color name="colorMessageBubbleOther">#FF003308</color>
+    <color name="colorMessageBubbleOther">#FF292A3B</color>
     <color name="colorMessageBubbleOtherFlashing">#FF558870</color>
     <color name="colorMessageBubbleOtherFlashingLight">#FF305530</color>
 
@@ -22,9 +22,9 @@
     <color name="colorChipBackground">#263238</color>
     <color name="colorChipBorder">#546E7A</color>
 
-    <color name="colorListDivider">#666666</color>
+    <color name="colorListDivider">#3B3C50</color>
 
-    <color name="colorAccent">#00897B</color>
+    <color name="colorAccent">#9B9BFF</color>
 
     <color name="colorDanger">#d32f2f</color>
 
@@ -38,4 +38,9 @@
     <color name="circularProgressFg">#FFCCCCCC</color>
 
     <color name="colorImageMetaPanel">#80000000</color>
+    <color name="colorSurface">#151622</color>
+    <color name="colorSurfaceElevated">#202132</color>
+    <color name="colorTextPrimary">#F2F2FA</color>
+    <color name="colorTextSecondary">#A8AAC0</color>
+    <color name="colorOutline">#3B3C50</color>
 </resources>

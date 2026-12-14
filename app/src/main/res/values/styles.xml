@@ -23,6 +23,12 @@
         <item name="windowNoTitle">true</item>
         <item name="windowActionBar">false</item>
         <item name="windowActionModeOverlay">true</item>
+        <item name="colorPrimary">@color/colorAccent</item>
+        <item name="colorPrimaryDark">@color/colorAccentDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="android:colorAccent">@color/colorAccent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/colorSurface</item>
         <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
         <item name="android:listDivider">@drawable/list_divider</item>
     </style>
@@ -68,7 +74,10 @@
     </style>
 
     <style name="contactListTextPrimary" parent="@android:style/TextAppearance.Medium">
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textColor">@color/colorTextPrimary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:fontFeatureSettings">kern</item>
     </style>
 
     <style name="textPrimarySmall" parent="@android:style/TextAppearance.Small">
@@ -84,7 +93,7 @@
     </style>
 
     <style name="textSecondary" parent="@android:style/TextAppearance.Medium">
-        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="android:textColor">@color/colorTextSecondary</item>
     </style>
 
     <style name="textSecondarySmall" parent="@android:style/TextAppearance.Small">

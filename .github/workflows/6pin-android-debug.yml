@@ -5,6 +5,7 @@ on:
     branches:
       - 6pin-v1
       - 6pin-v1-fixes
+      - 6pin-ui-redesign
   workflow_dispatch:
     inputs:
       smoke_test:

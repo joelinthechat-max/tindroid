@@ -17,7 +17,9 @@
     <dimen name="avatar_size_huge">144dp</dimen>
     <dimen name="label_h_padding">4dp</dimen>
     <dimen name="label_margin">1.5dp</dimen>
-    <dimen name="activity_default_margin">16dp</dimen>
+    <dimen name="activity_default_margin">20dp</dimen>
+    <dimen name="contact_row_height">76dp</dimen>
+    <dimen name="screen_horizontal_padding">20dp</dimen>
     <dimen name="dialog_padding_left">12dip</dimen>
     <dimen name="dialog_padding_right">7dip</dimen>
     <dimen name="cardview_elevation">2dip</dimen>
