@@ -166,7 +166,7 @@ configurations {
         }
     }
 }
- 
+
 // The OSS licenses plugin does not declare this dependency for Gradle 9.x.
 // Its cleanup task consumes the generated dependencies.json file, so make
 // the producing task an explicit prerequisite for each build variant.

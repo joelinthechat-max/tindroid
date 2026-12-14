@@ -1,13 +1,8 @@
 package co.tinode.tindroid;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -17,29 +12,19 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.PickVisualMediaRequest;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
 import co.tinode.tindroid.account.Utils;
 import co.tinode.tindroid.media.VxCard;
-import co.tinode.tindroid.widgets.AttachmentPickerDialog;
-import co.tinode.tindroid.widgets.PhoneEdit;
 import co.tinode.tinodesdk.PromisedReply;
 import co.tinode.tinodesdk.ServerResponseException;
 import co.tinode.tinodesdk.Tinode;
@@ -52,24 +37,9 @@ import co.tinode.tinodesdk.model.ServerMessage;
  * Fragment for managing registration of a new account.
  */
 public class SignUpFragment extends Fragment
-        implements View.OnClickListener, UtilsMedia.MediaPreviewer, MenuProvider {
+        implements View.OnClickListener, MenuProvider {
 
     private static final String TAG ="SignUpFragment";
-    private String[] mCredMethods;
-
-    private final ActivityResultLauncher<PickVisualMediaRequest> mRequestAvatarLauncher =
-            UtilsMedia.pickMediaLauncher(this, this);
-
-    private final ActivityResultLauncher<Void> mThumbTakePhotoLauncher =
-            UtilsMedia.takePreviewPhotoLauncher(this, this);
-
-    private final ActivityResultLauncher<String> mRequestCameraPermissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
-                if (isGranted) {
-                    mThumbTakePhotoLauncher.launch(null);
-                }
-            });
-
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -85,16 +55,8 @@ public class SignUpFragment extends Fragment
 
         // 6PIN V1 always requires email registration. Show the field immediately;
         // do not make the form depend on a successful server connection to reveal it.
-        mCredMethods = new String[]{"email"};
         fragment.findViewById(R.id.emailWrapper).setVisibility(View.VISIBLE);
 
-        // Get avatar from the gallery or photo camera.
-        fragment.findViewById(R.id.uploadAvatar).setOnClickListener(v ->
-                new AttachmentPickerDialog.Builder().
-                    setGalleryLauncher(mRequestAvatarLauncher).
-                    setCameraPreviewLauncher(mThumbTakePhotoLauncher, mRequestCameraPermissionLauncher).
-                    build().
-                    show(getChildFragmentManager()));
         // Handle click on the sign-up button.
         fragment.findViewById(R.id.signUp).setOnClickListener(this);
 
@@ -110,10 +72,6 @@ public class SignUpFragment extends Fragment
 
         parent.addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
 
-        AvatarViewModel avatarVM = new ViewModelProvider(parent).get(AvatarViewModel.class);
-        avatarVM.getAvatar().observe(getViewLifecycleOwner(), bmp ->
-            UiUtils.acceptAvatar(parent, parent.findViewById(R.id.imageAvatar), bmp)
-        );
     }
 
     @Override
@@ -132,8 +90,6 @@ public class SignUpFragment extends Fragment
         tinode.connect(hostName, tls, false).thenApply(new PromisedReply.SuccessListener<>() {
             @Override
             public PromisedReply<ServerMessage> onSuccess(ServerMessage result) {
-                List<String> methods = UiUtils.getRequiredCredMethods(tinode, "auth");
-                setupCredentials(parent, methods.toArray(new String[]{}));
                 return null;
             }
         }).thenCatch(new PromisedReply.FailureListener<>() {
@@ -152,51 +108,6 @@ public class SignUpFragment extends Fragment
                     Toast.makeText(parent, R.string.unable_to_use_service, Toast.LENGTH_LONG).show();
                 });
                 return null;
-            }
-        });
-    }
-
-    // Configure email or phone field.
-    private void setupCredentials(Activity activity, String[] methods) {
-        if (methods == null || methods.length == 0) {
-            mCredMethods = new String[]{"email"};
-        } else {
-            mCredMethods = methods;
-        }
-
-        activity.runOnUiThread(() -> {
-            // This is called on a network thread. Make sure the activity is still alive.
-            if (activity.isFinishing() || activity.isDestroyed()) {
-                return;
-            }
-
-            final View view = getView();
-            if (view == null) {
-                return;
-            }
-
-            for (final String method : mCredMethods) {
-                if (TextUtils.isEmpty(method)) {
-                    continue;
-                }
-
-                View field;
-                if (method.equals("tel")) {
-                    field = view.findViewById(R.id.phone);
-                } else if (method.equals("email")) {
-                    field = view.findViewById(R.id.emailWrapper);
-                } else {
-                    // TODO: show generic text prompt for unknown method.
-                    Log.w(TAG, "Show generic validation field for " + method);
-                    continue;
-                }
-
-                field.setVisibility(View.VISIBLE);
-            }
-
-            View field = view.findViewById(R.id.newLogin);
-            if (field != null) {
-                field.requestFocus();
             }
         });
     }
@@ -230,31 +141,14 @@ public class SignUpFragment extends Fragment
             return;
         }
 
-        if (mCredMethods == null) {
-            mCredMethods = new String[]{"email"};
-        }
-
         final ArrayList<Credential> credentials = new ArrayList<>();
         final EditText editEmail = fragmentView.findViewById(R.id.email);
-        if (Arrays.asList(mCredMethods).contains("email")) {
-            final String email = editEmail.getText().toString().trim();
-            if (email.isEmpty()) {
-                editEmail.setError(getText(R.string.email_required));
-                return;
-            } else {
-                credentials.add(new Credential("email", email));
-            }
+        final String email = editEmail.getText().toString().trim();
+        if (email.isEmpty()) {
+            editEmail.setError(getText(R.string.email_required));
+            return;
         }
-
-        if (Arrays.asList(mCredMethods).contains("tel")) {
-            final PhoneEdit phone = fragmentView.findViewById(R.id.phone);
-            if (!phone.isNumberValid()) {
-                phone.setError(getText(R.string.phone_number_required));
-                return;
-            } else {
-                credentials.add(new Credential("tel", phone.getPhoneNumberE164()));
-            }
-        }
+        credentials.add(new Credential("email", email));
 
         // V1 registration collects only username, email and password.
         // Use the username as the initial profile display name.
@@ -270,30 +164,15 @@ public class SignUpFragment extends Fragment
         @SuppressLint("UnsafeOptInUsageError")
         boolean tls = sharedPref.getBoolean(Utils.PREFS_USE_TLS, TindroidApp.getDefaultTLS());
 
-        final ImageView avatar = fragmentView.findViewById(R.id.imageAvatar);
         final Tinode tinode = Cache.getTinode();
         final VxCard theCard = new VxCard(fullName, description);
-        Drawable dr = avatar.getDrawable();
-        final Bitmap bmp;
-        if (dr instanceof BitmapDrawable) {
-            bmp = ((BitmapDrawable) dr).getBitmap();
-        } else {
-            bmp = null;
-        }
         // This is called on the websocket thread.
         tinode.connect(hostName, tls, false)
                 .thenApply(new PromisedReply.SuccessListener<>() {
                             @Override
                             public PromisedReply<ServerMessage> onSuccess(ServerMessage ignored_msg) {
-                                return AttachmentHandler.uploadAvatar(theCard, bmp, "newacc");
-                            }
-                        })
-                .thenApply(new PromisedReply.SuccessListener<>() {
-                            @Override
-                            public PromisedReply<ServerMessage> onSuccess(ServerMessage ignored_msg) {
                                 // Try to create a new account.
                                 MetaSetDesc<VxCard, String> meta = new MetaSetDesc<>(theCard, null);
-                                meta.attachments = theCard.getPhotoRefs();
                                 return tinode.createAccountBasic(
                                         login, password, true, null, meta,
                                         credentials.toArray(new Credential[]{}));
@@ -305,9 +184,6 @@ public class SignUpFragment extends Fragment
                                 UiUtils.updateAndroidAccount(parent, tinode.getMyId(),
                                         AuthScheme.basicInstance(login, password).toString(),
                                         tinode.getAuthToken(), tinode.getAuthTokenExpiration());
-
-                                // Remove used avatar from the view model.
-                                new ViewModelProvider(parent).get(AvatarViewModel.class).clear();
 
                                 // Flip back to log in screen on success;
                                 parent.runOnUiThread(() -> {
@@ -356,15 +232,6 @@ public class SignUpFragment extends Fragment
                                 return null;
                             }
                         });
-    }
-
-    @Override
-    public void handleMedia(Bundle args) {
-        final FragmentActivity activity = requireActivity();
-        if (activity.isFinishing() || activity.isDestroyed()) {
-            return;
-        }
-        ((LoginActivity) activity).showFragment(LoginActivity.FRAGMENT_AVATAR_PREVIEW, args);
     }
 
     @Override

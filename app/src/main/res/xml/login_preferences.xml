@@ -11,7 +11,8 @@
         android:inputType="textUri|textNoSuggestions"
         android:key="pref_hostName"
         android:summary="@string/settings_host_name_explained"
-        android:title="@string/settings_host_name" />
+        android:title="@string/settings_host_name"
+        app:isPreferenceVisible="false" />
 
     <androidx.preference.CheckBoxPreference
         android:layout_width="match_parent"
@@ -19,6 +20,7 @@
         android:key="pref_useTLS"
         android:summary="@string/settings_tls_explained"
         android:title="@string/settings_use_tls"
+        app:isPreferenceVisible="false"
         />
 
     <!-- For keeping last used login -->
