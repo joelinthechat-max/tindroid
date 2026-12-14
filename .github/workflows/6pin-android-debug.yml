@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 6pin-v1
+      - 6pin-v1-fixes
   workflow_dispatch:
     inputs:
       smoke_test:

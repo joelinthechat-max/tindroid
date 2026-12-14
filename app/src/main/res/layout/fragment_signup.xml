@@ -25,7 +25,8 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="@string/login_new">
+                android:hint="@string/login_new"
+                app:helperText="@string/username_helper">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/newLogin"

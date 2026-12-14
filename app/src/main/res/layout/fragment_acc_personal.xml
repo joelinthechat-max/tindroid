@@ -82,6 +82,7 @@
                     android:drawablePadding="2dp"
                     android:ellipsize="end"
                     android:hint="@string/alias_plain"
+                    app:helperText="@string/username_helper"
                     android:inputType="text"
                     tools:text="alicelice" />
             </com.google.android.material.textfield.TextInputLayout>

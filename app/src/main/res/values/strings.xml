@@ -90,6 +90,7 @@
     <string name="add_one_member">Add at least one group member</string>
     <string name="add_members">Add members</string>
     <string name="id">ID:</string>
+    <string name="permanent_id">Permanent ID:</string>
     <string name="topic_muted">Muted</string>
     <string name="permissions">Permissions</string>
     <string name="your_permissions">Yours</string>
@@ -158,8 +159,8 @@
     <string name="confirm">Confirm</string>
     <string name="validation_example">Numbers only</string>
     <string name="enter_confirmation_code">Enter confirmation code</string>
-    <string name="hint_add_by_id">Enter ID of a group or user</string>
-    <string name="hint_search_tags">Search by tags</string>
+    <string name="hint_add_by_id">Enter a permanent 6PIN ID</string>
+    <string name="hint_search_tags">Search by username or permanent ID</string>
     <string name="topic_not_found_or_invalid">Conversation not found or invalid</string>
     <string name="sending_disabled">Not available</string>
     <string name="download_title">6PIN download</string>
@@ -378,10 +379,13 @@
     <string name="take_photo">Camera</string>
     <string name="select_from_gallery">Gallery</string>
     <string name="record_video">Video</string>
-    <string name="alias">Alias:</string>
-    <string name="alias_plain">Alias</string>
+    <string name="alias">Username:</string>
+    <string name="alias_plain">Username</string>
     <string name="error_invalid_alias">invalid format</string>
     <string name="alias_already_taken">already taken</string>
+    <string name="username_helper">Used to find you. Your permanent ID never changes.</string>
+    <string name="permanent_id_helper">Permanent account ID. It cannot be changed.</string>
+    <string name="username_copied">Username copied</string>
     <string name="camera_not_accessible">Camera not accessible</string>
     <string name="unable_to_open_gallery">Unable to open gallery</string>
     <string name="incognito_mode_explainer">Hide your online status</string>

@@ -63,6 +63,10 @@ public class FindFragment extends Fragment implements UiUtils.ProgressIndicator,
     // Minimum allowed length of a search tag (server-enforced).
     private static final int MIN_TAG_LENGTH = 4;
 
+    // Tinode user IDs are immutable and begin with usr. They are resolved directly,
+    // while normal names continue through the server directory (fnd topic).
+    private static final Pattern USER_ID = Pattern.compile("^usr[A-Za-z0-9_-]{6,}$");
+
     private FndTopic<VxCard> mFndTopic;
     private FndListener mFndListener;
 
@@ -250,7 +254,13 @@ public class FindFragment extends Fragment implements UiUtils.ProgressIndicator,
                     mHandler.removeCallbacksAndMessages(null);
                 }
 
-                mSearchTerm = doSearch(queryText);
+                String submitted = queryText == null ? "" : queryText.trim();
+                if (USER_ID.matcher(submitted).matches()) {
+                    // The immutable ID is a direct address, not a mutable directory tag.
+                    new ContactClickListener().onClick(submitted);
+                } else {
+                    mSearchTerm = doSearch(submitted);
+                }
 
                 return true;
             }

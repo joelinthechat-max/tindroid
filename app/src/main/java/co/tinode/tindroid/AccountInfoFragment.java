@@ -58,8 +58,18 @@ public class AccountInfoFragment extends Fragment implements ChatsActivity.FormU
         fragment.findViewById(R.id.buttonCopyID).setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null) {
-                clipboard.setPrimaryClip(ClipData.newPlainText("account ID", tinode.getMyId()));
+                clipboard.setPrimaryClip(ClipData.newPlainText("permanent 6PIN ID", tinode.getMyId()));
                 Toast.makeText(activity, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        fragment.findViewById(R.id.buttonCopyAlias).setOnClickListener(v -> {
+            MeTopic<VxCard> me = tinode.getMeTopic();
+            String username = me != null ? me.alias() : null;
+            if (clipboardAvailable(activity) && !TextUtils.isEmpty(username)) {
+                ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(ClipData.newPlainText("6PIN username", "@" + username));
+                Toast.makeText(activity, R.string.username_copied, Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -73,6 +83,10 @@ public class AccountInfoFragment extends Fragment implements ChatsActivity.FormU
                 ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACC_HELP, null));
 
         return fragment;
+    }
+
+    private static boolean clipboardAvailable(Context context) {
+        return context.getSystemService(Context.CLIPBOARD_SERVICE) instanceof ClipboardManager;
     }
 
     @Override
