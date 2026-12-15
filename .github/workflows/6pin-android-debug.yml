@@ -159,8 +159,4 @@ jobs:
             # emulator command itself time out before we can inspect logcat.
             adb shell am start -n co.tinode.tindroidx/co.tinode.tindroid.InitRouterActivity || true
             sleep 20
-            if ! adb shell pidof co.tinode.tindroidx >/dev/null; then
-              echo "Application process is not running; recent logcat follows."
-              adb logcat -d -t 500 | grep -E 'FATAL EXCEPTION|AndroidRuntime|InflateException|Resources\$NotFound|co.tinode.tindroid' || true
-              exit 1
-            fi
+            adb shell pidof co.tinode.tindroidx >/dev/null || (echo "Application process is not running; recent logcat follows."; adb logcat -d -t 500 | grep -E 'FATAL EXCEPTION|AndroidRuntime|InflateException|Resources\$NotFound|co.tinode.tindroid' || true; exit 1)
