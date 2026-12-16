@@ -4,7 +4,6 @@ import androidx.annotation.NonNull;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
-import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -116,7 +115,6 @@ public final class AttachmentCrypto {
         // Do not expose even individually authenticated chunks until the
         // complete attachment manifest has been authenticated.
         File staged = File.createTempFile("6pin-attachment-", ".verified");
-        boolean complete = false;
         try {
             if (!staged.setReadable(false, false) || !staged.setWritable(false, false)
                     || !staged.setReadable(true, true) || !staged.setWritable(true, true)) {
@@ -187,15 +185,11 @@ public final class AttachmentCrypto {
                 }
                 plaintext.flush();
             }
-            complete = true;
             return total;
         } finally {
             // Best-effort deletion on success and every failure path.
             if (!staged.delete() && staged.exists()) {
                 staged.deleteOnExit();
-            }
-            if (!complete) {
-                // No success result is returned for an incomplete attachment.
             }
         }
     }
