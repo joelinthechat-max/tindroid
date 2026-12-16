@@ -381,4 +381,13 @@
     <string name="wp_pattern">Motif</string>
     <string name="wp_image">Fond d\'écran</string>
     <string name="note">Note</string>
+
+
+    <!-- 6PIN account and identity labels -->
+    <string name="account_details">Compte</string>
+    <string name="email_verification">Vérification de l’adresse e-mail</string>
+    <string name="permanent_id">ID permanent :</string>
+    <string name="username_helper">Permet aux autres de vous trouver. Votre ID permanent ne change jamais.</string>
+    <string name="permanent_id_helper">ID permanent du compte. Il ne peut pas être modifié.</string>
+    <string name="username_copied">Nom d’utilisateur copié</string>
 </resources>
