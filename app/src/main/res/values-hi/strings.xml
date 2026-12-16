@@ -353,4 +353,14 @@
     <string name="wp_pattern">पैटर्न</string>
     <string name="wp_image">वॉलपेपर</string>
     <string name="note">नोट</string>
+
+
+    <!-- 6PIN account and identity labels -->
+    <string name="account_details">खाता</string>
+    <string name="email_verification">ईमेल सत्यापन</string>
+    <string name="permanent_id">स्थायी आईडी:</string>
+    <string name="username_helper">इसका उपयोग लोग आपको खोजने के लिए करते हैं। आपकी स्थायी आईडी कभी नहीं बदलती।</string>
+    <string name="permanent_id_helper">स्थायी खाता आईडी। इसे बदला नहीं जा सकता।</string>
+    <string name="username_copied">उपयोगकर्ता नाम कॉपी किया गया</string>
+    <string name="phone_sms_explained">हम ऊपर दिए गए नंबर पर पुष्टि कोड वाला SMS भेजेंगे।</string>
 </resources>
