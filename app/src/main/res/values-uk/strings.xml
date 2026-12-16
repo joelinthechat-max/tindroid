@@ -361,4 +361,13 @@
     <string name="wp_pattern">Візерунок</string>
     <string name="wp_image">Шпалери</string>
     <string name="note">Нотатка</string>
+
+
+    <!-- 6PIN account and identity labels -->
+    <string name="account_details">Обліковий запис</string>
+    <string name="email_verification">Підтвердження електронної пошти</string>
+    <string name="permanent_id">Постійний ID:</string>
+    <string name="username_helper">Допомагає іншим знаходити вас. Ваш постійний ID ніколи не змінюється.</string>
+    <string name="permanent_id_helper">Постійний ID облікового запису. Його не можна змінити.</string>
+    <string name="username_copied">Ім’я користувача скопійовано</string>
 </resources>
