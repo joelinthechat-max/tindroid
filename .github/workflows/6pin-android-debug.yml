@@ -5,6 +5,7 @@ on:
     branches:
       - 6pin-v1
       - 6pin-v1-fixes
+      - 6pin-e2ee-security-integration
   workflow_dispatch:
     inputs:
       smoke_test:
@@ -107,8 +108,28 @@ jobs:
       - name: Run unit tests
         run: ./gradlew --no-daemon test
 
+      - name: Run unit tests and Android lint
+        run: ./gradlew --no-daemon test lintDebug
+
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK metadata, signature and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='co.tinode.tindroidx'"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" | tee app-debug.apk.sha256
+          {
+            echo '### APK verification'
+            echo '```'
+            stat -c 'Size: %s bytes' "$APK"
+            cat app-debug.apk.sha256
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report APK size
         shell: bash
