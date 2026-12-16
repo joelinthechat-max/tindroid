@@ -986,8 +986,8 @@ public class Tinode {
      * @param keepConnection if <code>true</code> do not terminate new connection.
      */
     public void oobNotification(Map<String, String> data, String authToken, boolean keepConnection) {
-        // This log entry is permanent, not just temporary for debugging.
-        Log.d(TAG, "oob: " + data);
+        // FCM data may contain message text, rich previews, attachment metadata,
+        // or other private content. Never write the raw payload to application logs.
 
         String what = data.get("what");
         String topicName = data.get("topic");
