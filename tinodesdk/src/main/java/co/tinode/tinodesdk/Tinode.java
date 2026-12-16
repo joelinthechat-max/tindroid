@@ -2959,7 +2959,7 @@ public class Tinode {
         @Override
         public Object handleWeirdNativeValue(DeserializationContext ctxt, JavaType targetType,
                                              Object valueToConvert, JsonParser p) {
-            Log.w(TAG, "Weird native value encountered for '" + targetType.getSimpleName() + "'");
+            Log.w(TAG, "Weird native value encountered for '" + targetType.getRawClass().getSimpleName() + "'");
             return  null;
         }
 
