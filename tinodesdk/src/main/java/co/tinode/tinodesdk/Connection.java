@@ -318,13 +318,17 @@ public class Connection extends WebSocketClient {
 
     @Override
     public void onOpen(ServerHandshake handshakeData) {
+        final boolean stale;
         synchronized (this) {
-            if (mStatus != State.CONNECTING) {
-                close();
-                return;
+            stale = mStatus != State.CONNECTING;
+            if (!stale) {
+                mStatus = State.CONNECTED;
+                mReconnectScheduled = false;
             }
-            mStatus = State.CONNECTED;
-            mReconnectScheduled = false;
+        }
+        if (stale) {
+            close();
+            return;
         }
 
         if (mListener != null) {
