@@ -8,11 +8,14 @@ import org.java_websocket.extensions.permessage_deflate.PerMessageDeflateExtensi
 import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
+import java.net.SocketTimeoutException;
 import java.net.URISyntaxException;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeoutException;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLHandshakeException;
@@ -25,7 +28,7 @@ import javax.net.ssl.SSLSocket;
 public class Connection extends WebSocketClient {
     private static final String TAG = "Connection";
 
-    private static final int CONNECTION_TIMEOUT = 3000; // in milliseconds
+    private static final int CONNECTION_TIMEOUT = 10000; // in milliseconds
 
     // Connection states
     // TODO: consider extending ReadyState
@@ -53,6 +56,12 @@ public class Connection extends WebSocketClient {
     // This connection is a background connection.
     // The value is reset when the connection is successful.
     private boolean mBackground;
+
+    // Prevent more than one backoff worker from scheduling the same retry.
+    private boolean mReconnectScheduled;
+
+    // Error reported by the WebSocket implementation during the current connect attempt.
+    private Exception mConnectError;
 
     // Exponential backoff/reconnecting
     final private ExpBackoff backoff = new ExpBackoff();
@@ -109,30 +118,109 @@ public class Connection extends WebSocketClient {
 
     private void connectSocket(final boolean reconnect) {
         new Thread(() -> {
+            synchronized (Connection.this) {
+                mConnectError = null;
+            }
             try {
+                final boolean connected;
                 if (reconnect) {
-                    reconnectBlocking();
+                    // reconnectBlocking() has no timeout overload in Java-WebSocket.
+                    // Bound it explicitly so a dead network cannot leave this attempt hanging.
+                    FutureTask<Boolean> attempt = new FutureTask<>(this::reconnectBlocking);
+                    Thread worker = new Thread(attempt, "6PIN-WebSocket-Reconnect");
+                    worker.start();
+                    try {
+                        connected = attempt.get(CONNECTION_TIMEOUT, TimeUnit.MILLISECONDS);
+                    } catch (TimeoutException timeout) {
+                        attempt.cancel(true);
+                        throw new SocketTimeoutException("WebSocket reconnect timed out");
+                    }
                 } else {
-                    connectBlocking(CONNECTION_TIMEOUT, TimeUnit.MILLISECONDS);
+                    connected = connectBlocking(CONNECTION_TIMEOUT, TimeUnit.MILLISECONDS);
+                }
+
+                if (!connected || !isOpen()) {
+                    throw new SocketTimeoutException("WebSocket connection timed out");
                 }
 
                 if ("wss".equals(uri.getScheme())) {
-                    // SNI: Verify server host name.
+                    // SNI: Verify server host name after the TLS handshake.
                     SSLSession sess = ((SSLSocket) getSocket()).getSession();
                     String hostName = uri.getHost();
                     if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(hostName, sess)) {
-                        close();
                         throw new SSLHandshakeException("SNI verification failed. Expected: '" + uri.getHost() +
                                 "', actual: '" + sess.getPeerPrincipal() + "'");
                     }
                 }
             } catch (Exception ex) {
-                Log.w(TAG, "WS connection failed", ex);
-                if (mListener != null) {
-                    mListener.onError(Connection.this, ex);
+                Exception reported;
+                synchronized (Connection.this) {
+                    reported = mConnectError != null ? mConnectError : ex;
                 }
+                handleConnectFailure(reported);
             }
-        }).start();
+        }, "6PIN-WebSocket-Connect").start();
+    }
+
+    private void handleConnectFailure(Exception error) {
+        final boolean retry;
+        synchronized (this) {
+            if (mStatus != State.CONNECTING && mStatus != State.CONNECTED) {
+                return;
+            }
+            // Certificate/hostname failures are not transient network failures.
+            if (error instanceof SSLHandshakeException) {
+                mAutoreconnect = false;
+            }
+            retry = mAutoreconnect;
+            mStatus = retry ? State.WAITING_TO_RECONNECT : State.CLOSED;
+        }
+
+        Log.w(TAG, "WS connection failed (" + error.getClass().getSimpleName() + ")");
+        if (mListener != null) {
+            mListener.onError(this, error);
+        }
+
+        // Closing also cancels a timed-out connect/reconnect worker. onClose will
+        // observe WAITING_TO_RECONNECT and will not schedule a duplicate retry.
+        close();
+        if (retry) {
+            scheduleReconnect();
+        }
+    }
+
+    private void scheduleReconnect() {
+        final boolean exhausted;
+        synchronized (this) {
+            if (!mAutoreconnect || mStatus != State.WAITING_TO_RECONNECT || mReconnectScheduled) {
+                return;
+            }
+            exhausted = !backoff.canRetry();
+            if (exhausted) {
+                mStatus = State.CLOSED;
+            } else {
+                mReconnectScheduled = true;
+            }
+        }
+
+        if (exhausted) {
+            if (mListener != null) {
+                mListener.onError(this, new SocketTimeoutException("WebSocket reconnect limit reached"));
+            }
+            return;
+        }
+
+        new Thread(() -> {
+            backoff.doSleep();
+            synchronized (Connection.this) {
+                mReconnectScheduled = false;
+                if (mStatus != State.WAITING_TO_RECONNECT || !mAutoreconnect) {
+                    return;
+                }
+                mStatus = State.CONNECTING;
+            }
+            connectSocket(true);
+        }, "6PIN-WebSocket-Backoff").start();
     }
 
     /**
@@ -161,6 +249,7 @@ public class Connection extends WebSocketClient {
                 connectSocket(false);
                 break;
             case CLOSED:
+                backoff.reset();
                 mStatus = State.CONNECTING;
                 connectSocket(true);
                 break;
@@ -181,6 +270,10 @@ public class Connection extends WebSocketClient {
         synchronized (this) {
             wakeUp = mAutoreconnect;
             mAutoreconnect = false;
+            mReconnectScheduled = false;
+            if (mStatus == State.WAITING_TO_RECONNECT) {
+                mStatus = State.CLOSED;
+            }
         }
 
         // Close the socket on a background thread to avoid blocking the main thread.
@@ -226,7 +319,12 @@ public class Connection extends WebSocketClient {
     @Override
     public void onOpen(ServerHandshake handshakeData) {
         synchronized (this) {
+            if (mStatus != State.CONNECTING) {
+                close();
+                return;
+            }
             mStatus = State.CONNECTED;
+            mReconnectScheduled = false;
         }
 
         if (mListener != null) {
@@ -269,26 +367,20 @@ public class Connection extends WebSocketClient {
         }
 
         if (mAutoreconnect) {
-            new Thread(() -> {
-                while (mStatus == State.WAITING_TO_RECONNECT) {
-                    backoff.doSleep();
-
-                    synchronized (Connection.this) {
-                        // Check if we no longer need to connect.
-                        if (mStatus != State.WAITING_TO_RECONNECT) {
-                            break;
-                        }
-                        mStatus = State.CONNECTING;
-                    }
-                    connectSocket(true);
-                }
-            }).start();
+            scheduleReconnect();
         }
     }
 
     @Override
     public void onError(Exception ex) {
-        Log.w(TAG, "Websocket error", ex);
+        Log.w(TAG, "Websocket error (" + ex.getClass().getSimpleName() + ")");
+        synchronized (this) {
+            if (mStatus == State.CONNECTING) {
+                // connectSocket() reports this once the bounded attempt completes.
+                mConnectError = ex;
+                return;
+            }
+        }
 
         if (mListener != null) {
             mListener.onError(this, ex);
