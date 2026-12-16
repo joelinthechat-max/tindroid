@@ -74,43 +74,6 @@ public class SignUpFragment extends Fragment
 
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
-
-        final LoginActivity parent = (LoginActivity) requireActivity();
-
-        final SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(parent);
-        @SuppressLint("UnsafeOptInUsageError")
-        String hostName = sharedPref.getString(Utils.PREFS_HOST_NAME, TindroidApp.getDefaultHostName());
-        @SuppressLint("UnsafeOptInUsageError")
-        boolean tls = sharedPref.getBoolean(Utils.PREFS_USE_TLS, TindroidApp.getDefaultTLS());
-
-        final Tinode tinode = Cache.getTinode();
-        tinode.connect(hostName, tls, false).thenApply(new PromisedReply.SuccessListener<>() {
-            @Override
-            public PromisedReply<ServerMessage> onSuccess(ServerMessage result) {
-                return null;
-            }
-        }).thenCatch(new PromisedReply.FailureListener<>() {
-            @Override
-            public <E extends Exception> PromisedReply<ServerMessage> onFailure(E err) {
-                Log.w(TAG, "Failed to connect", err);
-                parent.runOnUiThread(() -> {
-                    if (parent.isFinishing() || parent.isDestroyed() || !isVisible()) {
-                        return;
-                    }
-                    View view = getView();
-                    // Keep registration retryable. The click handler performs its own
-                    // connection attempt and reports the actual server error; disabling
-                    // the button here would leave the user unable to retry after a
-                    // transient startup/network failure.
-                    Toast.makeText(parent, R.string.unable_to_use_service, Toast.LENGTH_LONG).show();
-                });
-                return null;
-            }
-        });
-    }
 
     /**
      * Create new account.
@@ -203,11 +166,16 @@ public class SignUpFragment extends Fragment
                 .thenCatch(new PromisedReply.FailureListener<>() {
                             @Override
                             public PromisedReply<ServerMessage> onFailure(Exception err) {
-                                if (!SignUpFragment.this.isVisible() || parent.isFinishing() || parent.isDestroyed()) {
+                                if (parent.isFinishing() || parent.isDestroyed()) {
                                     return null;
                                 }
                                 parent.runOnUiThread(() -> {
+                                    // Always release the submit control, even if this fragment
+                                    // was moved to the back stack while the request was pending.
                                     signUp.setEnabled(true);
+                                    if (!SignUpFragment.this.isVisible()) {
+                                        return;
+                                    }
                                     if (err instanceof ServerResponseException) {
                                         final String cause = ((ServerResponseException) err).getReason();
                                         if (cause != null) {
