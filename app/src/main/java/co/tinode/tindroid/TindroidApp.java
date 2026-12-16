@@ -227,8 +227,14 @@ public class TindroidApp extends Application implements DefaultLifecycleObserver
                 R.array.com_google_android_gms_fonts_certs);
         EmojiCompat.init(new FontRequestEmojiCompatConfig(this, fontRequest));
 
-        // Disable Crashlytics for debug builds.
-        FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG);
+        // Disable Crashlytics for debug builds. Clean development checkouts may
+        // not contain the private google-services.json, so Firebase must not be
+        // allowed to prevent the app from starting.
+        try {
+            FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG);
+        } catch (IllegalStateException ignored) {
+            // Firebase is optional for local builds without project configuration.
+        }
 
         BroadcastReceiver br = new BroadcastReceiver() {
             @Override

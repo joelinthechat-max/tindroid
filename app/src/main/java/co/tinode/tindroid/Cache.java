@@ -150,19 +150,23 @@ public class Cache {
 
     public static void initFCM() {
         if (!sInstance.mFCMTokenRequested) {
-            FirebaseMessaging fbId = FirebaseMessaging.getInstance();
-            //noinspection ConstantConditions: Google lies about getInstance not returning null.
-            if (fbId != null) {
-                sInstance.mFCMTokenRequested = true;
-                fbId.register().addOnCompleteListener(task -> {
-                    if (!task.isSuccessful()) {
-                        // Retry to fetch token later.
-                        sInstance.mFCMTokenRequested = false;
-                        Log.w(TAG, "FCM registration failed", task.getException());
-                    }
-                });
-            } else {
-                Log.w(TAG, "FirebaseMessaging not available");
+            try {
+                FirebaseMessaging fbId = FirebaseMessaging.getInstance();
+                //noinspection ConstantConditions: Google lies about getInstance not returning null.
+                if (fbId != null) {
+                    sInstance.mFCMTokenRequested = true;
+                    fbId.register().addOnCompleteListener(task -> {
+                        if (!task.isSuccessful()) {
+                            // Retry to fetch token later.
+                            sInstance.mFCMTokenRequested = false;
+                            Log.w(TAG, "FCM registration failed", task.getException());
+                        }
+                    });
+                } else {
+                    Log.w(TAG, "FirebaseMessaging not available");
+                }
+            } catch (IllegalStateException ignored) {
+                // Firebase is optional for local builds without project configuration.
             }
         }
     }
@@ -177,7 +181,11 @@ public class Cache {
             sInstance.mTinode = null;
         }
         sInstance.mFCMTokenRequested = false;
-        FirebaseMessaging.getInstance().unregister();
+        try {
+            FirebaseMessaging.getInstance().unregister();
+        } catch (IllegalStateException ignored) {
+            // Firebase is optional for local builds without project configuration.
+        }
     }
 
     public static CallInProgress getCallInProgress() {
