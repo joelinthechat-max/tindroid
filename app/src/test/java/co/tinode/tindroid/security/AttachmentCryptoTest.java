@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -42,6 +43,31 @@ public class AttachmentCryptoTest {
 
         assertEquals(0, AttachmentCrypto.decrypt(new ByteArrayInputStream(encrypted), restored, key));
         assertEquals(0, restored.size());
+    }
+
+    @Test
+    public void encryptionHandlesZeroLengthReadsWithoutStalling() throws Exception {
+        byte[] source = "input stream temporarily returned zero".getBytes(StandardCharsets.UTF_8);
+        InputStream zeroOnce = new ByteArrayInputStream(source) {
+            private boolean zeroReturned;
+
+            @Override
+            public synchronized int read(byte[] buffer, int offset, int length) {
+                if (!zeroReturned) {
+                    zeroReturned = true;
+                    return 0;
+                }
+                return super.read(buffer, offset, length);
+            }
+        };
+        byte[] key = AttachmentCrypto.newFileKey();
+        ByteArrayOutputStream encrypted = new ByteArrayOutputStream();
+
+        AttachmentCrypto.encrypt(zeroOnce, encrypted, key, 8);
+
+        ByteArrayOutputStream restored = new ByteArrayOutputStream();
+        AttachmentCrypto.decrypt(new ByteArrayInputStream(encrypted.toByteArray()), restored, key);
+        assertArrayEquals(source, restored.toByteArray());
     }
 
     @Test
