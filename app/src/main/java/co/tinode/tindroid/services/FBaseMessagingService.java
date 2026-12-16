@@ -16,7 +16,6 @@ import android.util.Log;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
-import java.util.HashMap;
 import java.util.Map;
 
 import androidx.annotation.NonNull;
@@ -141,15 +140,7 @@ public class FBaseMessagingService extends FirebaseMessagingService {
             // Update data state, maybe fetch missing data.
             String token = Utils.getLoginToken(getApplicationContext());
             String selectedTopic = Cache.getSelectedTopicName();
-            // Forward only the routing fields consumed by Tinode's OOB sync handler.
-            // Message text, rich previews and attachment metadata are intentionally excluded.
-            Map<String, String> routingData = new HashMap<>();
-            for (String field : new String[]{"what", "topic", "seq", "xfrom"}) {
-                String value = data.get(field);
-                if (value != null) {
-                    routingData.put(field, value);
-                }
-            }
+            Map<String, String> routingData = FcmPayloadSanitizer.routingFields(data);
             tinode.oobNotification(routingData, token, "started".equals(webrtc) ||
                     topicName.equals(selectedTopic));
 
