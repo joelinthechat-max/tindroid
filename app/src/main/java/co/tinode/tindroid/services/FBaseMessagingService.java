@@ -55,21 +55,18 @@ public class FBaseMessagingService extends FirebaseMessagingService {
     @Override
     public void onNewToken(@NonNull final String token) {
         super.onNewToken(token);
-        Log.d(TAG, "New registration token: " + token);
         broadcastToken(token);
     }
 
     @Override
     public void onRegistered(@NonNull final String installationId) {
         super.onRegistered(installationId);
-        Log.d(TAG, "Registered FID: " + installationId);
         broadcastToken(installationId);
     }
 
     @Override
     public void onUnregistered(@NonNull final String installationId) {
         super.onUnregistered(installationId);
-        Log.d(TAG, "Unregistered FID: " + installationId);
         broadcastToken("");
     }
 
@@ -93,8 +90,6 @@ public class FBaseMessagingService extends FirebaseMessagingService {
         // messages. For more see: https://firebase.google.com/docs/cloud-messaging/concept-options
 
         // Not getting messages here? See why this may be: https://goo.gl/39bRNJ
-        Log.d(TAG, "From: " + remoteMessage.getFrom());
-
         // New message notification (msg):
         // - P2P
         //   Title: <sender name> || 'Unknown'
@@ -171,6 +166,17 @@ public class FBaseMessagingService extends FirebaseMessagingService {
             Topic.TopicType tp = Topic.getTopicTypeByName(topicName);
             if (tp != Topic.TopicType.P2P && tp != Topic.TopicType.GRP) {
                 Log.w(TAG, "Unexpected topic type=" + tp);
+                return;
+            }
+
+            // Never put server-provided message text, rich content, sender names,
+            // attachment metadata, or keys into a notification. The app must
+            // fetch the opaque message through the authenticated Tinode channel
+            // and decrypt it locally after an E2EE session is established.
+            if (TextUtils.isEmpty(what) || "msg".equals(what) || "sub".equals(what)) {
+                builder = composeNotification(getResources().getString(R.string.new_message),
+                        getResources().getString(R.string.new_message), null);
+                showNotification(builder, topicName);
                 return;
             }
 

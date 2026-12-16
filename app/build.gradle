@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
-apply plugin: 'com.google.gms.google-services'
+// google-services.json is environment-specific and is not committed. Keep
+// the plugin enabled for developer checkouts which provide it, while allowing
+// portable debug builds from a clean clone.
+if (rootProject.file('app/google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
 apply plugin: 'com.google.firebase.crashlytics'
 apply plugin: 'com.google.android.gms.oss-licenses-plugin'
 
