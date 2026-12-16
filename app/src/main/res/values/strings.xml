@@ -14,7 +14,7 @@
     <string name="app_version">Version</string>
 
     <string name="login_hint">Username</string>
-    <string name="login_username_helper">Enter the username you chose when signing up. Do not use your email address.</string>
+    <string name="login_username_helper" translatable="false">Enter the username you chose when signing up. Do not use your email address.</string>
     <string name="password_hint">Password</string>
     <string name="new_message_hint">New message</string>
     <string name="send_message_button_hint">Send message</string>
