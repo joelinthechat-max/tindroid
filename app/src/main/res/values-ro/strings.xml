@@ -382,4 +382,13 @@
     <string name="wp_pattern">Model</string>
     <string name="wp_image">Imagine de fundal</string>
     <string name="note">Notă</string>
+
+
+    <!-- 6PIN account and identity labels -->
+    <string name="account_details">Cont</string>
+    <string name="email_verification">Verificarea adresei de e-mail</string>
+    <string name="permanent_id">ID permanent:</string>
+    <string name="username_helper">Este folosit pentru a te găsi. ID-ul tău permanent nu se schimbă niciodată.</string>
+    <string name="permanent_id_helper">ID permanent al contului. Nu poate fi schimbat.</string>
+    <string name="username_copied">Numele de utilizator a fost copiat</string>
 </resources>
