@@ -208,6 +208,14 @@ public final class AttachmentCrypto {
                 return offset == 0 ? -1 : offset;
             }
             if (count == 0) {
+                // InputStream implementations may legally make a zero-length
+                // read without reaching EOF. Fall back to a single-byte read
+                // so a broken or unusual stream cannot make encryption spin.
+                int value = in.read();
+                if (value == -1) {
+                    return offset == 0 ? -1 : offset;
+                }
+                buffer[offset++] = (byte) value;
                 continue;
             }
             offset += count;
