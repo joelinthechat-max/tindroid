@@ -380,4 +380,13 @@
     <string name="wp_pattern">패턴</string>
     <string name="wp_image">배경화면</string>
     <string name="note">메모</string>
+
+
+    <!-- 6PIN account and identity labels -->
+    <string name="account_details">계정</string>
+    <string name="email_verification">이메일 인증</string>
+    <string name="permanent_id">영구 ID:</string>
+    <string name="username_helper">다른 사람이 회원님을 찾는 데 사용합니다. 영구 ID는 변경되지 않습니다.</string>
+    <string name="permanent_id_helper">영구 계정 ID입니다. 변경할 수 없습니다.</string>
+    <string name="username_copied">사용자 이름 복사됨</string>
 </resources>
