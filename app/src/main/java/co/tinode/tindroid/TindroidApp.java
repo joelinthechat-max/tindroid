@@ -76,7 +76,6 @@ import coil.ComponentRegistry;
 import coil.ImageLoader;
 import coil.key.Keyer;
 import coil.request.ImageRequest;
-import coil.util.DebugLogger;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 
@@ -317,7 +316,6 @@ public class TindroidApp extends Application implements DefaultLifecycleObserver
         ImageLoader loader = new ImageLoader.Builder(this)
                 .okHttpClient(client)
                 .components(crb.build())
-                .logger(new DebugLogger(Log.VERBOSE))
                 .build();
         Coil.setImageLoader(loader);
 
