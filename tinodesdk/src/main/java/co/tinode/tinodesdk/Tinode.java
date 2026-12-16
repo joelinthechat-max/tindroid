@@ -487,8 +487,8 @@ public class Tinode {
         try {
             return sJsonMapper.readValue(input, sTypeFactory.constructFromCanonical(canonicalName));
         } catch (Error | Exception e) {
-            Log.w(TAG, "Failed to deserialize saved '" + input +
-                    "' into '" + canonicalName + "'", e);
+            Log.w(TAG, "Failed to deserialize saved value for type '" + canonicalName +
+                    "' (" + e.getClass().getSimpleName() + ")");
             return null;
         }
     }
@@ -831,8 +831,7 @@ public class Tinode {
     }
 
     private void handleDisconnect(boolean byServer, int code, String reason) {
-        Log.d(TAG, "Disconnected for '" + reason + "' (code: " + code + ", remote: " +
-                byServer + ");");
+        Log.d(TAG, "Disconnected (code: " + code + ", remote: " + byServer + ");");
 
         mConnAuth = false;
 
@@ -873,8 +872,6 @@ public class Tinode {
     private void dispatchPacket(String message) throws Exception {
         if (message == null || message.isEmpty())
             return;
-
-        Log.d(TAG, "in: " + message);
 
         mNotifier.onRawMessage(message);
 
@@ -1521,7 +1518,7 @@ public class Tinode {
                     try {
                         loginSuccessful(pkt.ctrl);
                     } catch (Exception ex) {
-                        Log.w(TAG, "Failed to parse server response", ex);
+                        Log.w(TAG, "Failed to parse login response (" + ex.getClass().getSimpleName() + ")");
                     }
                     return null;
                 }
@@ -2095,7 +2092,6 @@ public class Tinode {
         if (mConnection == null || !mConnection.isConnected()) {
             throw new NotConnectedException("No connection");
         }
-        Log.d(TAG, "out: " + message);
         mConnection.send(message);
     }
 
@@ -2489,12 +2485,12 @@ public class Tinode {
                             break;
                     }
                 } catch (Exception e) {
-                    Log.w(TAG, "Failed to deserialize network message", e);
+                    Log.w(TAG, "Failed to deserialize network message (" + e.getClass().getSimpleName() + ")");
                 }
             }
             parser.close(); // important to close both parser and underlying reader
         } catch (IOException e) {
-            Log.w(TAG, "Failed to parse message", e);
+            Log.w(TAG, "Failed to parse message (" + e.getClass().getSimpleName() + ")");
         }
 
         return msg.isValid() ? msg : null;
@@ -2889,7 +2885,7 @@ public class Tinode {
             try {
                 dispatchPacket(message);
             } catch (Exception ex) {
-                Log.w(TAG, "Exception in dispatchPacket: ", ex);
+                Log.w(TAG, "Exception in dispatchPacket (" + ex.getClass().getSimpleName() + ")");
             }
         }
 
@@ -2956,28 +2952,28 @@ public class Tinode {
         @Override
         public Object handleWeirdKey(DeserializationContext ctxt, Class<?> rawKeyType,
                                      String keyValue, String failureMsg) {
-            Log.w(TAG, "Weird key: '" + keyValue + "'");
+            Log.w(TAG, "Weird key encountered for a map entry");
             return  null;
         }
 
         @Override
         public Object handleWeirdNativeValue(DeserializationContext ctxt, JavaType targetType,
                                              Object valueToConvert, JsonParser p) {
-            Log.w(TAG, "Weird native value: '" + valueToConvert + "'");
+            Log.w(TAG, "Weird native value encountered for '" + targetType.getSimpleName() + "'");
             return  null;
         }
 
         @Override
         public Object handleWeirdNumberValue(DeserializationContext ctxt, Class<?> targetType,
                                              Number valueToConvert, String failureMsg) {
-            Log.w(TAG, "Weird number value: '" + valueToConvert + "'");
+            Log.w(TAG, "Weird number value encountered for '" + targetType.getSimpleName() + "'");
             return  null;
         }
 
         @Override
         public Object handleWeirdStringValue(DeserializationContext ctxt, Class<?> targetType,
                                              String valueToConvert, String failureMsg) {
-            Log.w(TAG, "Weird string value: '" + valueToConvert + "'");
+            Log.w(TAG, "Weird string value encountered for '" + targetType.getSimpleName() + "'");
             return  null;
         }
     }
