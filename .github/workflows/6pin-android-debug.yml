@@ -105,9 +105,6 @@ jobs:
             --write-out "status: %{http_code}; tls: %{ssl_verify_result}\n" \
             https://6pinserver.duckdns.org/
 
-      - name: Run unit tests
-        run: ./gradlew --no-daemon test
-
       - name: Run unit tests and Android lint
         run: ./gradlew --no-daemon test lintDebug
 
