@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties;
 import androidx.annotation.NonNull;
 
 import java.security.KeyStore;
+import java.security.KeyStoreException;
 import java.security.SecureRandom;
 
 import javax.crypto.Cipher;
@@ -50,7 +51,7 @@ public final class KeystoreKeyWrapper {
         if (wrapped.length <= NONCE_BYTES) {
             throw new IllegalArgumentException("Invalid wrapped key");
         }
-        SecretKey wrappingKey = getOrCreate(alias);
+        SecretKey wrappingKey = getExisting(alias);
         byte[] nonce = new byte[NONCE_BYTES];
         System.arraycopy(wrapped, 0, nonce, 0, nonce.length);
         byte[] encrypted = new byte[wrapped.length - nonce.length];
@@ -61,11 +62,28 @@ public final class KeystoreKeyWrapper {
         return cipher.doFinal(encrypted);
     }
 
+    private static SecretKey getExisting(String alias) throws Exception {
+        KeyStore keyStore = KeyStore.getInstance(STORE);
+        keyStore.load(null);
+        if (!keyStore.containsAlias(alias)) {
+            throw new KeyStoreException("Wrapping key is unavailable");
+        }
+        KeyStore.Entry entry = keyStore.getEntry(alias, null);
+        if (!(entry instanceof KeyStore.SecretKeyEntry)) {
+            throw new KeyStoreException("Wrapping key entry is invalid");
+        }
+        return ((KeyStore.SecretKeyEntry) entry).getSecretKey();
+    }
+
     private static SecretKey getOrCreate(String alias) throws Exception {
         KeyStore keyStore = KeyStore.getInstance(STORE);
         keyStore.load(null);
         if (keyStore.containsAlias(alias)) {
-            return ((KeyStore.SecretKeyEntry) keyStore.getEntry(alias, null)).getSecretKey();
+            KeyStore.Entry entry = keyStore.getEntry(alias, null);
+            if (!(entry instanceof KeyStore.SecretKeyEntry)) {
+                throw new KeyStoreException("Wrapping key entry is invalid");
+            }
+            return ((KeyStore.SecretKeyEntry) entry).getSecretKey();
         }
         KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE);
         generator.init(new KeyGenParameterSpec.Builder(alias,
