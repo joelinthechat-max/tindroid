@@ -3,74 +3,78 @@ package co.tinode.tinodesdk;
 import java.util.Random;
 
 /**
- * Exponential backoff for reconnects.
+ * Bounded exponential backoff for reconnects.
  */
 public class ExpBackoff {
-    // Minimum delay = 1000ms, expected ~1500ms;
     private static final int BASE_SLEEP_MS = 1000;
-    // Maximum delay 2^10 ~ 2000 seconds ~ 34 min.
-    private static final int MAX_SHIFT = 10;
+    private static final int MAX_SHIFT = 6;
+    private static final int MAX_ATTEMPTS = 8;
 
     private final Random random = new Random();
     private int attempt;
+    private volatile Thread currentThread = null;
 
-    @SuppressWarnings("WeakerAccess")
     public ExpBackoff() {
         this.attempt = 0;
     }
 
-    private Thread currentThread = null;
+    /**
+     * Whether another automatic reconnect delay/attempt is permitted.
+     */
+    public synchronized boolean canRetry() {
+        return attempt < MAX_ATTEMPTS;
+    }
 
     /**
-     * Increment attempt counter and return time to sleep in milliseconds
-     * @return time to sleep in milliseconds
+     * Increment the attempt counter and return the bounded delay in milliseconds.
+     * Returns -1 after the retry limit has been reached.
      */
-    @SuppressWarnings("WeakerAccess")
-    public long getNextDelay() {
-        if (attempt > MAX_SHIFT) {
-            attempt = MAX_SHIFT;
+    public synchronized long getNextDelay() {
+        if (attempt >= MAX_ATTEMPTS) {
+            return -1;
         }
-
-        long delay = (long) BASE_SLEEP_MS * (1L << attempt) + random.nextInt(BASE_SLEEP_MS * (1 << attempt));
+        int shift = Math.min(attempt, MAX_SHIFT);
+        long window = (long) BASE_SLEEP_MS * (1L << shift);
+        long delay = window + (long) (random.nextDouble() * window);
         attempt++;
-
         return delay;
     }
 
     /**
-     * Pause the current thread for the appropriate number of milliseconds.
-     * This method cannot be synchronized!
+     * Pause the current thread for the next backoff interval.
      *
-     * @return false if the sleep was interrupted, true otherwise
+     * @return false if interrupted or the retry limit has been reached.
      */
-    @SuppressWarnings({"WeakerAccess", "UnusedReturnValue"})
     public boolean doSleep() {
-        boolean result;
+        long delay = getNextDelay();
+        if (delay < 0) {
+            return false;
+        }
+
         try {
             currentThread = Thread.currentThread();
-            Thread.sleep(getNextDelay());
-            result = true;
+            Thread.sleep(delay);
+            return true;
         } catch (InterruptedException e) {
-            result = false;
+            return false;
         } finally {
             currentThread = null;
         }
-        return result;
     }
 
-    public void reset() {
-        this.attempt = 0;
+    public synchronized void reset() {
+        attempt = 0;
     }
 
-    public int getAttemptCount() {
+    public synchronized int getAttemptCount() {
         return attempt;
     }
 
-    @SuppressWarnings({"WeakerAccess", "UnusedReturnValue"})
-    synchronized public boolean wakeUp() {
+    public synchronized boolean wakeUp() {
         reset();
-        if (currentThread != null) {
-            currentThread.interrupt();
+        Thread thread = currentThread;
+        if (thread != null) {
+            thread.interrupt();
             return true;
         }
         return false;
