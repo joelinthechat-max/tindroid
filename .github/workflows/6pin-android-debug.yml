@@ -115,8 +115,40 @@ jobs:
           }
           JSON
 
-      - name: Run unit tests and Android lint
-        run: ./gradlew --no-daemon test lintDebug
+      - name: Run Android unit tests
+        run: ./gradlew --no-daemon test
+
+      - name: Run Android lint and print the full report on failure
+        shell: bash
+        run: |
+          set +e
+          ./gradlew --no-daemon lintDebug
+          STATUS=$?
+          set -e
+          if [ "$STATUS" -ne 0 ]; then
+            REPORT="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
+            if [ -f "$REPORT" ]; then
+              echo "::group::Complete Android lint report"
+              cat "$REPORT"
+              echo "::endgroup::"
+            else
+              echo "::error::Gradle lint failed but the text report was not generated."
+              find app/build -iname '*lint*results*' -o -iname '*lint*report*' || true
+            fi
+            exit "$STATUS"
+          fi
+
+      - name: Upload Android lint reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: 6PIN-android-lint-reports
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.sarif
+            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
