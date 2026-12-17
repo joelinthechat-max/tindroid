@@ -382,4 +382,6 @@
     <string name="wp_image">桌布</string>
     <string name="note">便條</string>
     <string name="login_username_helper">輸入註冊時選擇的使用者名稱。請勿使用電子郵件地址。</string>
+    <string name="account_details">帳戶</string>
+    <string name="email_verification">電子郵件驗證</string>
 </resources>
