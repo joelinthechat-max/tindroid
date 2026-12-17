@@ -54,7 +54,7 @@ mv -f "$STAGED_BINARY" "$INSTALL_PATH"
 
 restore_previous() {
   local restore_tmp="$INSTALL_PATH.restore.$$"
-  if ! cp -a "$BACKUP_PATH" "$restore_tmp"; then
+  if ! install -o root -g root -m 0755 "$BACKUP_PATH" "$restore_tmp"; then
     echo "CRITICAL: could not stage the previous Tinode binary from $BACKUP_PATH" >&2
     return 1
   fi
