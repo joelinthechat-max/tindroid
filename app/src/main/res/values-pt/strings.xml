@@ -383,4 +383,6 @@
     <string name="wp_image">Papel de parede</string>
     <string name="note">Nota</string>
     <string name="login_username_helper">Digite o nome de usuário escolhido ao se cadastrar. Não use seu endereço de e-mail.</string>
+    <string name="account_details">Conta</string>
+    <string name="email_verification">Verificação de e-mail</string>
 </resources>
