@@ -86,6 +86,7 @@ jobs:
       id-token: write
     env:
       AWS_REGION: eu-north-1
+      AWS_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
       AWS_DEPLOY_BUCKET: ${{ vars.AWS_DEPLOY_BUCKET }}
       AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
 
@@ -94,7 +95,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "${{ vars.AWS_DEPLOY_ROLE_ARN }}" || {
+          test -n "$AWS_ROLE_ARN" || {
             echo "::error::Set production environment variable AWS_DEPLOY_ROLE_ARN."
             exit 1
           }
