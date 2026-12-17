@@ -362,4 +362,6 @@
     <string name="note">Заметка</string>
     <string name="wp_image">Обои</string>
     <string name="login_username_helper">Введите имя пользователя, выбранное при регистрации. Не используйте адрес электронной почты.</string>
+    <string name="account_details">Аккаунт</string>
+    <string name="email_verification">Подтверждение электронной почты</string>
 </resources>
