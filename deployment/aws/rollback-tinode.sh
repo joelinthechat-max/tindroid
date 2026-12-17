@@ -23,6 +23,7 @@ TARGET_REVISION="$1"
 
 TARGET_BACKUP="$BACKUP_DIR/$TARGET_REVISION.bak"
 [[ -f "$TARGET_BACKUP" && -s "$TARGET_BACKUP" ]] || fail "backup for $TARGET_REVISION not found"
+[[ -x "$INSTALL_PATH" ]] || fail "current Tinode binary not found"
 [[ -f "$CONFIG_PATH" ]] || fail "Tinode configuration not found"
 systemctl cat "$SERVICE_NAME" >/dev/null 2>&1 || fail "Tinode systemd service not found"
 
@@ -50,7 +51,7 @@ mv -f "$STAGED_BINARY" "$INSTALL_PATH"
 if ! systemctl restart "$SERVICE_NAME" || ! systemctl is-active --quiet "$SERVICE_NAME"; then
   echo "Requested rollback did not start; restoring the binary that was running before rollback." >&2
   RESTORE_TMP="$INSTALL_PATH.restore.$$"
-  cp -a "$CURRENT_SNAPSHOT" "$RESTORE_TMP"
+  install -o root -g root -m 0755 "$CURRENT_SNAPSHOT" "$RESTORE_TMP"
   mv -f "$RESTORE_TMP" "$INSTALL_PATH"
   systemctl restart "$SERVICE_NAME" || true
   exit 1
