@@ -383,4 +383,6 @@
     <string name="wp_image">Wallpaper</string>
     <string name="note">Catatan</string>
     <string name="login_username_helper">Masukkan nama pengguna yang Anda pilih saat mendaftar. Jangan gunakan alamat email Anda.</string>
+    <string name="account_details">Akun</string>
+    <string name="email_verification">Verifikasi email</string>
 </resources>
