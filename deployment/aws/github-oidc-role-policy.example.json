@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InspectTheTargetSystemsManagerInstance",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:DescribeInstanceInformation",
+        "ssm:DescribeDocument"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "SendOnlyTheDedicated6PINDeploymentDocumentToTheTargetInstance",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": [
+        "arn:aws:ssm:eu-north-1:<AWS_ACCOUNT_ID>:document/6PIN-DeployBackend",
+        "arn:aws:ec2:eu-north-1:<AWS_ACCOUNT_ID>:instance/<EC2_INSTANCE_ID>"
+      ]
+    },
+    {
+      "Sid": "ReadTheResultOfTheDeploymentCommand",
+      "Effect": "Allow",
+      "Action": "ssm:GetCommandInvocation",
+      "Resource": "*"
+    },
+    {
+      "Sid": "UploadOnlyVersionedTinodeReleaseBundles",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::<PRIVATE_DEPLOYMENT_BUCKET>/6pin/tinode/*"
+    }
+  ]
+}
