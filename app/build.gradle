@@ -27,7 +27,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "co.tinode.tindroidx"
+        applicationId "com.sixpin.messenger"
         minSdkVersion 27
         targetSdkVersion 36
         compileSdkVersion 36
