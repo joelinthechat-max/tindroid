@@ -55,21 +55,18 @@ public class FBaseMessagingService extends FirebaseMessagingService {
     @Override
     public void onNewToken(@NonNull final String token) {
         super.onNewToken(token);
-        Log.d(TAG, "Firebase registration token refreshed.");
         broadcastToken(token);
     }
 
     @Override
     public void onRegistered(@NonNull final String installationId) {
         super.onRegistered(installationId);
-        Log.d(TAG, "Firebase installation registered.");
         broadcastToken(installationId);
     }
 
     @Override
     public void onUnregistered(@NonNull final String installationId) {
         super.onUnregistered(installationId);
-        Log.d(TAG, "Firebase installation unregistered.");
         broadcastToken("");
     }
 
@@ -93,7 +90,6 @@ public class FBaseMessagingService extends FirebaseMessagingService {
         // messages. For more see: https://firebase.google.com/docs/cloud-messaging/concept-options
 
         // Not getting messages here? See why this may be: https://goo.gl/39bRNJ
-        Log.d(TAG, "From: " + remoteMessage.getFrom());
 
         // New message notification (msg):
         // - P2P
@@ -145,7 +141,8 @@ public class FBaseMessagingService extends FirebaseMessagingService {
             // Update data state, maybe fetch missing data.
             String token = Utils.getLoginToken(getApplicationContext());
             String selectedTopic = Cache.getSelectedTopicName();
-            tinode.oobNotification(data, token, "started".equals(webrtc) ||
+            Map<String, String> routingData = FcmPayloadSanitizer.routingFields(data);
+            tinode.oobNotification(routingData, token, "started".equals(webrtc) ||
                     topicName.equals(selectedTopic));
 
             if (webrtc != null) {
@@ -171,6 +168,16 @@ public class FBaseMessagingService extends FirebaseMessagingService {
             Topic.TopicType tp = Topic.getTopicTypeByName(topicName);
             if (tp != Topic.TopicType.P2P && tp != Topic.TopicType.GRP) {
                 Log.w(TAG, "Unexpected topic type=" + tp);
+                return;
+            }
+
+            // Never put server-provided message text, rich content, sender names,
+            // attachment metadata, or keys into a notification. The app fetches
+            // the message over the authenticated Tinode channel and decrypts it locally.
+            if (TextUtils.isEmpty(what) || "msg".equals(what) || "sub".equals(what)) {
+                String generic = getResources().getString(R.string.new_message);
+                builder = composeNotification(generic, generic, null);
+                showNotification(builder, topicName);
                 return;
             }
 
@@ -294,7 +301,9 @@ public class FBaseMessagingService extends FirebaseMessagingService {
             RemoteMessage.Notification remote = remoteMessage.getNotification();
 
             topicName = remote.getTag();
-            builder = composeNotification(remote);
+            // Ignore server-supplied notification text; use a generic preview.
+            String generic = getResources().getString(R.string.new_message);
+            builder = composeNotification(generic, generic, null);
         } else {
             // Everything is null.
             return;
