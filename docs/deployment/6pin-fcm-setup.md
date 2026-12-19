@@ -19,7 +19,7 @@ The CI workflow permits a compile-only Firebase placeholder for pull-request val
 
 The manifest enables Firebase Installation ID (FID) registration. `FBaseMessagingService` forwards registration changes to the Tinode SDK; the SDK synchronizes the FID with the authenticated account. Registration identifiers are not written to Logcat.
 
-Android 13 and later require runtime notification permission. The app requests it after the user reaches the chat list. FCM delivery and visible notification display must both be tested on a real device or a Play-services-enabled emulator.
+Android 13 and later require runtime notification permission. The existing `MessagesFragment` requests it when a conversation opens and notifications are disabled. FCM delivery and visible notification display must both be tested on a real device or a Play-services-enabled emulator.
 
 ## Tinode server credentials — still required
 
