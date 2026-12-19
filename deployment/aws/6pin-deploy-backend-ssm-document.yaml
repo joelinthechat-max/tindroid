@@ -17,7 +17,7 @@ parameters:
   ArtifactUri:
     type: String
     description: Immutable S3 URI for this release bundle.
-    allowedPattern: '^s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]/6pin/tinode/[0-9a-f]{40}/release\\.tar\\.gz$'
+    allowedPattern: '^s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]/6pin/tinode/[0-9a-f]{40}/release\.tar\.gz$'
   ArtifactSha256:
     type: String
     description: Expected SHA-256 digest of the release archive.
@@ -45,9 +45,9 @@ mainSteps:
 
           ARCHIVE="$WORK_DIR/release.tar.gz"
           "$AWS_CLI" s3 cp --only-show-errors "{{ ArtifactUri }}" "$ARCHIVE"
-          printf '%s  %s\\n' "{{ ArtifactSha256 }}" "$ARCHIVE" | sha256sum -c -
+          printf '%s  %s\n' "{{ ArtifactSha256 }}" "$ARCHIVE" | sha256sum -c -
 
-          if tar -tzf "$ARCHIVE" | grep -Eq '(^/|(^|/)\\.\\.(/|$))'; then
+          if tar -tzf "$ARCHIVE" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
             echo "Release archive contains an unsafe path." >&2
             exit 1
           fi
@@ -70,6 +70,6 @@ mainSteps:
             exit 0
           fi
 
-          bash "$WORK_DIR/release/deploy/aws/apply-tinode-release.sh" \\
-            "$WORK_DIR/release/tinode" "{{ ReleaseSha }}" \\
+          bash "$WORK_DIR/release/deploy/aws/apply-tinode-release.sh" \
+            "$WORK_DIR/release/tinode" "{{ ReleaseSha }}" \
             "$WORK_DIR/release/deploy/aws/rollback-tinode.sh"

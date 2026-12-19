@@ -84,8 +84,8 @@ jobs:
           test -s "$RELEASE_DIR/tinode"
           go version -m "$RELEASE_DIR/tinode" | grep -Eq 'build[[:space:]]+-tags=postgres'
           chmod 0755 "$RELEASE_DIR/tinode"
-          printf '%s\\n' "$GITHUB_SHA" > "$RELEASE_DIR/revision.txt"
-          printf '%s\\n' "fd8801cdea3f2984008b0cdf38a253060515ce04" > "$RELEASE_DIR/tinode-source-revision.txt"
+          printf '%s\n' "$GITHUB_SHA" > "$RELEASE_DIR/revision.txt"
+          printf '%s\n' "fd8801cdea3f2984008b0cdf38a253060515ce04" > "$RELEASE_DIR/tinode-source-revision.txt"
           install -m 0755 deployment/aws/apply-tinode-release.sh "$RELEASE_DIR/deploy/aws/apply-tinode-release.sh"
           install -m 0755 deployment/aws/rollback-tinode.sh "$RELEASE_DIR/deploy/aws/rollback-tinode.sh"
           tar -C "$RELEASE_DIR" -czf "$RUNNER_TEMP/6pin-tinode-release.tar.gz" tinode revision.txt tinode-source-revision.txt deploy/aws/apply-tinode-release.sh deploy/aws/rollback-tinode.sh
@@ -122,6 +122,9 @@ jobs:
       AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
 
     steps:
+      - name: Check out deployment document source
+        uses: actions/checkout@v7
+
       - name: Validate read-only probe configuration
         shell: bash
         run: |
@@ -137,6 +140,27 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: eu-north-1
           role-session-name: SixPinS3ReadOnlyPreflight
+
+      - name: Publish and activate the reviewed SSM document
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws ssm update-document \
+            --name 6PIN-DeployBackend \
+            --document-version "\$LATEST" \
+            --document-format YAML \
+            --content file://deployment/aws/6pin-deploy-backend-ssm-document.yaml
+          LATEST_VERSION="$(aws ssm describe-document \
+            --name 6PIN-DeployBackend \
+            --query 'Document.LatestVersion' --output text)"
+          aws ssm update-document-default-version \
+            --name 6PIN-DeployBackend \
+            --document-version "$LATEST_VERSION"
+          DEFAULT_VERSION="$(aws ssm describe-document \
+            --name 6PIN-DeployBackend \
+            --query 'Document.DefaultVersion' --output text)"
+          test "$DEFAULT_VERSION" = "$LATEST_VERSION"
+          echo "Activated 6PIN-DeployBackend SSM document version $DEFAULT_VERSION."
 
       - name: Verify SSM target and deployment document
         shell: bash
@@ -154,9 +178,9 @@ jobs:
           set -euo pipefail
           PROBE_DIR="$RUNNER_TEMP/6pin-s3-probe"
           mkdir -p "$PROBE_DIR/deploy/aws"
-          printf '#!/bin/sh\\nexit 0\\n' > "$PROBE_DIR/tinode"
+          printf '#!/bin/sh\nexit 0\n' > "$PROBE_DIR/tinode"
           chmod 0755 "$PROBE_DIR/tinode"
-          printf '%s\\n' "$GITHUB_SHA" > "$PROBE_DIR/revision.txt"
+          printf '%s\n' "$GITHUB_SHA" > "$PROBE_DIR/revision.txt"
           cat > "$PROBE_DIR/deploy/aws/apply-tinode-release.sh" <<'SH'
           #!/usr/bin/env bash
           set -euo pipefail
@@ -228,7 +252,7 @@ jobs:
               OUTPUT="$(aws ssm get-command-invocation \
                 --command-id "$COMMAND_ID" --instance-id "$AWS_INSTANCE_ID" \
                 --query 'StandardOutputContent' --output text)"
-              printf '%s\\n' "$OUTPUT"
+              printf '%s\n' "$OUTPUT"
               grep -Fq "6PIN_S3_READ_PREFLIGHT_OK" <<< "$OUTPUT"
               echo "EC2 downloaded and SHA-256-verified the private S3 probe in verify-only mode. No Tinode binary, configuration, or service was changed."
               exit 0
@@ -288,6 +312,27 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: eu-north-1
           role-session-name: SixPinTinodeDeployment
+
+      - name: Publish and activate the reviewed SSM document
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws ssm update-document \
+            --name 6PIN-DeployBackend \
+            --document-version "\$LATEST" \
+            --document-format YAML \
+            --content file://deployment/aws/6pin-deploy-backend-ssm-document.yaml
+          LATEST_VERSION="$(aws ssm describe-document \
+            --name 6PIN-DeployBackend \
+            --query 'Document.LatestVersion' --output text)"
+          aws ssm update-document-default-version \
+            --name 6PIN-DeployBackend \
+            --document-version "$LATEST_VERSION"
+          DEFAULT_VERSION="$(aws ssm describe-document \
+            --name 6PIN-DeployBackend \
+            --query 'Document.DefaultVersion' --output text)"
+          test "$DEFAULT_VERSION" = "$LATEST_VERSION"
+          echo "Activated 6PIN-DeployBackend SSM document version $DEFAULT_VERSION."
 
       - name: Verify target and deployment document before upload
         shell: bash
@@ -399,5 +444,5 @@ jobs:
           curl --fail --show-error --silent --retry 3 --retry-delay 5 \
             --connect-timeout 10 --max-time 30 \
             --output /dev/null \
-            --write-out "6PIN HTTPS status: %{http_code}; TLS verification: %{ssl_verify_result}\\n" \
+            --write-out "6PIN HTTPS status: %{http_code}; TLS verification: %{ssl_verify_result}\n" \
             https://6pinserver.duckdns.org/
