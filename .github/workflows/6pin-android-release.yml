@@ -1,0 +1,131 @@
+name: 6PIN Android signed release artifact
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 6pin-android-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: vars.RELEASE_SIGNING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Check out source and tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Install Android SDK 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          test -x "$SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Validate required release secrets
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in GOOGLE_SERVICES_JSON ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required release secret $name is missing."
+              exit 1
+            fi
+          done
+          python3 - <<'PY'
+          import json, os
+          cfg = json.loads(os.environ["GOOGLE_SERVICES_JSON"])
+          assert cfg["project_info"]["project_id"] == "pin-94470", "Unexpected Firebase project"
+          clients = cfg.get("client", [])
+          assert any(
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              == "com.sixpin.messenger"
+              for c in clients
+          ), "Firebase config does not include com.sixpin.messenger"
+          print("Firebase project and Android package match.")
+          PY
+
+      - name: Prepare private Firebase and signing files
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release.keystore
+          cat > keystore.properties <<EOF
+          storeFile=release.keystore
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+          chmod 600 app/google-services.json app/release.keystore keystore.properties
+
+      - name: Build signed release APK
+        run: ./gradlew --no-daemon clean assembleRelease
+
+      - name: Verify release APK signature and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.sixpin.messenger'"
+          sha256sum "$APK" | tee "$RUNNER_TEMP/6pin-release.sha256"
+          {
+            echo "### Signed 6PIN release artifact"
+            echo
+            echo "- Commit: $GITHUB_SHA"
+            echo "- APK size: $(stat -c%s "$APK") bytes"
+            echo "- SHA-256: $(cut -d ' ' -f 1 "$RUNNER_TEMP/6pin-release.sha256")"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: 6PIN-release-apk
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            ${{ runner.temp }}/6pin-release.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove temporary Firebase and signing material
+        if: always()
+        shell: bash
+        run: |
+          rm -f app/google-services.json app/release.keystore keystore.properties
