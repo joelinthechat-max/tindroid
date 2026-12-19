@@ -80,7 +80,7 @@ if ! systemctl restart "$SERVICE_NAME" || ! systemctl is-active --quiet "$SERVIC
   exit 1
 fi
 
-printf '%s\\n' "$RELEASE_SHA" > "$STATE_DIR/current-revision.tmp"
+printf '%s\n' "$RELEASE_SHA" > "$STATE_DIR/current-revision.tmp"
 chmod 0640 "$STATE_DIR/current-revision.tmp"
 mv -f "$STATE_DIR/current-revision.tmp" "$STATE_DIR/current-revision"
 
