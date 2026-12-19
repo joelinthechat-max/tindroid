@@ -86,13 +86,36 @@ jobs:
         run: |
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
 
-      # Build-only placeholder: never use it for runtime Firebase services.
-      # Real google-services.json and signing material must remain outside Git.
-      - name: Provide build-only Firebase placeholder
+      # Keep Firebase configuration out of Git. Release/push builds must use the
+      # project's real Android config; draft PRs may use a compile-only placeholder.
+      - name: Provide Firebase configuration
         shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
+          set -euo pipefail
           mkdir -p app
-          cat > app/google-services.json <<'JSON'
+          if [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          config = json.loads(Path("app/google-services.json").read_text(encoding="utf-8"))
+          project = config.get("project_info", {}).get("project_id")
+          clients = config.get("client", [])
+          packages = {
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in clients
+          }
+          if not project or project == "6pin-ci-placeholder":
+              raise SystemExit("Invalid Firebase project ID")
+          if "co.tinode.tindroidx" not in packages:
+              raise SystemExit("Firebase configuration does not include package co.tinode.tindroidx")
+          print("Real Firebase Android configuration validated.")
+          PY
+          elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            cat > app/google-services.json <<'JSON'
           {
             "project_info": {
               "project_number": "123456789012",
@@ -114,6 +137,11 @@ jobs:
             "configuration_version": "1"
           }
           JSON
+            echo "::notice::Using compile-only Firebase placeholder for pull-request validation; this APK is not FCM-enabled."
+          else
+            echo "::error::Set repository Actions secret GOOGLE_SERVICES_JSON before building from 6pin-v1."
+            exit 1
+          fi
 
       - name: Run Android unit tests
         run: ./gradlew --no-daemon test
