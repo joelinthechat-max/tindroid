@@ -77,9 +77,9 @@ The dedicated GitHub role was created with a least-privilege policy scoped to th
 
 No long-lived AWS access key is required in GitHub. Configure these as production environment variables, not secrets:
 
-- AWS_DEPLOY_ROLE_ARN: ARN of the dedicated IAM role.
-- AWS_INSTANCE_ID: target EC2 instance ID.
-- AWS_DEPLOY_BUCKET: name of the private S3 release bucket.
+- `AWS_DEPLOY_ROLE_ARN`: `arn:aws:iam::088891618786:role/6PIN-GitHub-Deploy-Role`.
+- `AWS_INSTANCE_ID`: `i-0d7423e7942a423c8`.
+- `AWS_DEPLOY_BUCKET`: `6pin-tinode-deploy-088891618786-eu-north-1` (use this value only after confirming that the bucket exists and is private in `eu-north-1`).
 
 The OIDC preflight workflow is a manual, read-only test. It obtains temporary credentials, calls STS identity lookup, verifies the EC2 instance is Online in Systems Manager, and checks that 6PIN-DeployBackend exists. It sends no SSM command and changes no AWS resource.
 
