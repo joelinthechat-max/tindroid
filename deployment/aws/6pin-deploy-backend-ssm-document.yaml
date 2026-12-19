@@ -39,7 +39,7 @@ mainSteps:
 
           ARCHIVE="$WORK_DIR/release.tar.gz"
           "$AWS_CLI" s3 cp --only-show-errors "{{ ArtifactUri }}" "$ARCHIVE"
-          printf '%s  %s\\n' "{{ ArtifactSha256 }}" "$ARCHIVE" | sha256sum -c -
+          printf '%s  %s\n' "{{ ArtifactSha256 }}" "$ARCHIVE" | sha256sum -c -
 
           if tar -tzf "$ARCHIVE" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
             echo "Release archive contains an unsafe path." >&2
