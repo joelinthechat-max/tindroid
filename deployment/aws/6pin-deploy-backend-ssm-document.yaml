@@ -28,9 +28,18 @@ mainSteps:
           WORK_DIR="$(mktemp -d /var/tmp/6pin-tinode-deploy.XXXXXX)"
           trap 'rm -rf "$WORK_DIR"' EXIT
 
+          AWS_CLI="$(command -v aws || true)"
+          if [[ -z "$AWS_CLI" && -x /home/ubuntu/.local/bin/aws ]]; then
+            AWS_CLI="/home/ubuntu/.local/bin/aws"
+          fi
+          if [[ -z "$AWS_CLI" ]]; then
+            echo "AWS CLI v2 is required on the EC2 instance." >&2
+            exit 1
+          fi
+
           ARCHIVE="$WORK_DIR/release.tar.gz"
-          aws s3 cp --only-show-errors "{{ ArtifactUri }}" "$ARCHIVE"
-          printf '%s  %s\n' "{{ ArtifactSha256 }}" "$ARCHIVE" | sha256sum -c -
+          "$AWS_CLI" s3 cp --only-show-errors "{{ ArtifactUri }}" "$ARCHIVE"
+          printf '%s  %s\\n' "{{ ArtifactSha256 }}" "$ARCHIVE" | sha256sum -c -
 
           if tar -tzf "$ARCHIVE" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
             echo "Release archive contains an unsafe path." >&2
