@@ -147,7 +147,7 @@ jobs:
           set -euo pipefail
           aws ssm update-document \
             --name 6PIN-DeployBackend \
-            --document-version '$LATEST' \
+            --document-version "\$LATEST" \
             --document-format YAML \
             --content file://deployment/aws/6pin-deploy-backend-ssm-document.yaml
           LATEST_VERSION="$(aws ssm describe-document \
@@ -319,7 +319,7 @@ jobs:
           set -euo pipefail
           aws ssm update-document \
             --name 6PIN-DeployBackend \
-            --document-version '$LATEST' \
+            --document-version "\$LATEST" \
             --document-format YAML \
             --content file://deployment/aws/6pin-deploy-backend-ssm-document.yaml
           LATEST_VERSION="$(aws ssm describe-document \
