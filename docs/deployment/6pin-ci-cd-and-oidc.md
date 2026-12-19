@@ -42,11 +42,11 @@ The backend workflow builds the exact Tinode server source revision identified i
 
 AWS resources verified in the console on 2026-12-19:
 - GitHub Actions OIDC provider exists: `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
-- Dedicated role `6PIN-GitHub-Deploy-Role` was created with trust restricted to `repo:joelinthechat-max/tindroid:environment:production`.
+- Dedicated role `6PIN-GitHub-Deploy-Role` was created. Its console-displayed trust policy was inspected and confirms audience `sts.amazonaws.com` and exact subject `repo:joelinthechat-max/tindroid:environment:production`. The role has one attached custom permissions policy.
 - SSM command document `6PIN-DeployBackend` was created in `eu-north-1`.
 - Private S3 bucket `6pin-tinode-deploy-088891618786-eu-north-1` exists in `eu-north-1`; versioning is Enabled, default encryption is SSE-S3, Block Public Access is On, and no bucket policy is present.
 - Systems Manager node details confirm `6PIN-Server` has state `Running`, ping status `Online`, agent version `3.3.4793.0`, and instance profile `6PIN-EC2-SSM-Role`.
-- EC2 role `6PIN-EC2-SSM-Role` has the scoped S3 release-read policy `6PIN-Tinode-Release-ReadOnly` created.
+- EC2 role `6PIN-EC2-SSM-Role` has two attached permissions policies: AWS-managed `AmazonSSMManagedInstanceCore` and custom inline `6PIN-Tinode-Release-ReadOnly` (scoped to the Tinode release prefix).
 - AWS CLI v2 is installed on EC2 at `/home/ubuntu/.local/bin/aws`.
 
 Still pending:
@@ -98,7 +98,7 @@ Completed in AWS:
 6. AWS CLI v2 — installed at `/home/ubuntu/.local/bin/aws`.
 
 Still required:
-1. Verify the EC2 instance role includes `AmazonSSMManagedInstanceCore` and test actual S3 read access for the release prefix.
+1. Test actual S3 read access for the release prefix from the EC2 role.
 2. Optionally add an S3 lifecycle rule to expire old release artifacts after the agreed retention period.
 3. Configure the GitHub `production` environment for branch `6pin-v1` and add the three environment variables listed in the OIDC section.
 4. Run the manual, read-only OIDC preflight successfully.
