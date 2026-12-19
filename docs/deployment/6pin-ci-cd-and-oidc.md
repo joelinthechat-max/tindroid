@@ -40,21 +40,22 @@ The backend workflow builds the exact Tinode server source revision identified i
 
 **Deployment is not enabled yet; production has not been changed by this setup.** The exact upstream Tinode source is pinned and the release workflow can fetch it reproducibly. The production-PostgreSQL-tag unit tests and matching server build passed in the Vercel engineering environment.
 
-AWS setup verified in the console on 2026-12-19:
+AWS resources verified in the console on 2026-12-19:
 - GitHub Actions OIDC provider exists: `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
-- Dedicated role `6PIN-GitHub-Deploy-Role` was created with a trust relationship restricted to `repo:joelinthechat-max/tindroid:environment:production`.
+- Dedicated role `6PIN-GitHub-Deploy-Role` was created with trust restricted to `repo:joelinthechat-max/tindroid:environment:production`.
 - SSM command document `6PIN-DeployBackend` was created in `eu-north-1`.
-- EC2 role `6PIN-EC2-SSM-Role` has the scoped S3 release-read policy `6PIN-Tinode-Release-ReadOnly`.
-- Systems Manager's Explore nodes page listed `6PIN-Server` as a managed node with node status `Running`.
-- AWS CLI v2 is installed on the EC2 host at `/home/ubuntu/.local/bin/aws`.
+- Private S3 bucket `6pin-tinode-deploy-088891618786-eu-north-1` exists in `eu-north-1`; versioning is Enabled, default encryption is SSE-S3, Block Public Access is On, and no bucket policy is present.
+- Systems Manager node details confirm `6PIN-Server` has state `Running`, ping status `Online`, agent version `3.3.4793.0`, and instance profile `6PIN-EC2-SSM-Role`.
+- EC2 role `6PIN-EC2-SSM-Role` has the scoped S3 release-read policy `6PIN-Tinode-Release-ReadOnly` created.
+- AWS CLI v2 is installed on EC2 at `/home/ubuntu/.local/bin/aws`.
 
-Still pending verification/configuration:
-- Private S3 bucket `6pin-tinode-deploy-088891618786-eu-north-1` is confirmed present in `eu-north-1`; versioning is Enabled, default server-side encryption is SSE-S3, Block Public Access is On, and no bucket policy is present.
-- SSM managed node detail confirms `6PIN-Server` has node state `Running`, ping status `Online`, agent version `3.3.4793.0`, and instance profile `6PIN-EC2-SSM-Role`.
-- The EC2 role's scoped release-bucket read policy has been created; the first actual GetObject/read-path test is still pending.
-- GitHub `production` environment, limited to branch `6pin-v1`, and its three variables.
-- Read-only GitHub OIDC preflight passing from `6pin-v1`.
-- A controlled first deployment and rollback test.
+Still pending:
+- Verify that the EC2 role's S3 `GetObject` access succeeds against the private release prefix.
+- Verify that the EC2 role includes the AWS-managed `AmazonSSMManagedInstanceCore` policy, even though the node currently reports Online.
+- Add an S3 lifecycle rule for old release artifacts (recommended; no lifecycle rule has been confirmed).
+- Create GitHub environment `production`, restrict it to branch `6pin-v1`, and add the three environment variables documented below.
+- Run the read-only GitHub OIDC preflight successfully from `6pin-v1`.
+- Review and approve a controlled first deployment and rollback test.
 
 The EC2 host also has its existing Tinode configuration at `/etc/tinode/server.conf`; the deployment document checks the current binary, systemd service, and configuration through the guarded helper. The backend workflow is triggered only by backend/deployment changes, so Android-only commits do not restart the production server.
 
@@ -88,25 +89,24 @@ The OIDC preflight workflow is a manual, read-only test. It obtains temporary cr
 
 ## AWS-side prerequisites
 
-Before running the preflight or enabling backend deployment:
-
 Completed in AWS:
-1. Create the GitHub OIDC provider and restricted role — done.
-2. Create the `6PIN-DeployBackend` SSM command document — done.
-3. Add EC2 role `6PIN-Tinode-Release-ReadOnly` S3 GetObject permission — done.
-4. Confirm `6PIN-Server` appears in Systems Manager Explore nodes — done (listed as Running; still confirm PingStatus=Online in the preflight).
-5. Install/verify AWS CLI v2 on EC2 — done at `/home/ubuntu/.local/bin/aws`.
+1. GitHub OIDC provider and restricted role `6PIN-GitHub-Deploy-Role` — created.
+2. SSM command document `6PIN-DeployBackend` — created.
+3. Private release bucket — created and verified with versioning Enabled, SSE-S3 default encryption, Block Public Access On, and no bucket policy.
+4. EC2 Systems Manager registration — node `6PIN-Server` reports Running and PingStatus Online.
+5. EC2 role `6PIN-EC2-SSM-Role` — scoped S3 GetObject policy `6PIN-Tinode-Release-ReadOnly` created.
+6. AWS CLI v2 — installed at `/home/ubuntu/.local/bin/aws`.
 
 Still required:
-1. Verify/create private bucket `6pin-tinode-deploy-088891618786-eu-north-1` in `eu-north-1`; enable all Block Public Access controls, default encryption, versioning, and a lifecycle rule for old release artifacts.
-2. Confirm the EC2 instance profile includes `AmazonSSMManagedInstanceCore` and the node PingStatus is Online.
-3. Configure the GitHub `production` environment for branch `6pin-v1` and add the three environment variables below.
-4. Run the manual read-only OIDC preflight successfully before enabling a production deployment.
-5. Verify the deployed helper paths and carry out a separately approved, controlled first deployment with rollback readiness.
+1. Verify the EC2 instance role includes `AmazonSSMManagedInstanceCore` and test actual S3 read access for the release prefix.
+2. Optionally add an S3 lifecycle rule to expire old release artifacts after the agreed retention period.
+3. Configure the GitHub `production` environment for branch `6pin-v1` and add the three environment variables listed in the OIDC section.
+4. Run the manual, read-only OIDC preflight successfully.
+5. Review and approve a controlled first deployment, verify HTTPS, and separately test the guarded rollback path.
 
 The backend workflow downloads the exact deployed source from tinode/chat at `fd8801cdea3f2984008b0cdf38a253060515ce04` and checks it against `backend/tinode-source.lock`.
 
-The EC2 instance role needs S3 read access only to 6pin/tinode/*. Keep the bucket private. Do not put database passwords, SMTP passwords, server.conf, or user data in the release archive.
+The EC2 instance role needs S3 read access only to `6pin/tinode/*`. Keep the bucket private. Do not put database passwords, SMTP passwords, `server.conf`, or user data in the release archive.
 
 ## E2EE and security status found during repository inspection
 
