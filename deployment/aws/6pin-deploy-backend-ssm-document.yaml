@@ -70,6 +70,6 @@ mainSteps:
             exit 0
           fi
 
-          bash "$WORK_DIR/release/deploy/aws/apply-tinode-release.sh" \\
-            "$WORK_DIR/release/tinode" "{{ ReleaseSha }}" \\
+          bash "$WORK_DIR/release/deploy/aws/apply-tinode-release.sh" \
+            "$WORK_DIR/release/tinode" "{{ ReleaseSha }}" \
             "$WORK_DIR/release/deploy/aws/rollback-tinode.sh"
