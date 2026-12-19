@@ -81,7 +81,8 @@ No long-lived AWS access key is required in GitHub. Create a GitHub environment 
 
 - `AWS_DEPLOY_ROLE_ARN`: `arn:aws:iam::088891618786:role/6PIN-GitHub-Deploy-Role`.
 - `AWS_INSTANCE_ID`: `i-0d7423e7942a423c8`.
-- `AWS_DEPLOY_BUCKET`: `6pin-tinode-deploy-088891618786-eu-north-1` (only after confirming that the bucket exists and is private in `eu-north-1`).
+- `AWS_DEPLOY_BUCKET`: `6pin-tinode-deploy-088891618786-eu-north-1`.
+- `AWS_DEPLOY_ENABLED`: leave unset initially. Set to `true` only after the read-only OIDC preflight passes and the first controlled production deployment is approved.
 
 Do not create an AWS access-key secret. GitHub obtains short-lived AWS credentials using OIDC only after the environment and branch restrictions match the role trust policy.
 
