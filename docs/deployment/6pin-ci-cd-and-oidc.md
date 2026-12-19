@@ -75,11 +75,13 @@ Because this uses an environment subject, configure the GitHub production enviro
 
 The dedicated GitHub role was created with a least-privilege policy scoped to the named deployment document, EC2 instance `i-0d7423e7942a423c8`, and release prefix `6pin/tinode/*`. The repository policy template now includes multipart-upload permissions for larger release archives. Do not grant EC2 administrator, database, or unrestricted SSM shell access.
 
-No long-lived AWS access key is required in GitHub. Configure these as production environment variables, not secrets:
+No long-lived AWS access key is required in GitHub. Create a GitHub environment named `production` and restrict its deployment branches to the exact branch `6pin-v1`. In the repository, open **Settings → Environments → New environment**, enter `production`, save it, then set **Deployment branches and tags** to **Selected branches and tags** with the pattern `6pin-v1`. Add these as **environment variables** (not secrets):
 
 - `AWS_DEPLOY_ROLE_ARN`: `arn:aws:iam::088891618786:role/6PIN-GitHub-Deploy-Role`.
 - `AWS_INSTANCE_ID`: `i-0d7423e7942a423c8`.
-- `AWS_DEPLOY_BUCKET`: `6pin-tinode-deploy-088891618786-eu-north-1` (use this value only after confirming that the bucket exists and is private in `eu-north-1`).
+- `AWS_DEPLOY_BUCKET`: `6pin-tinode-deploy-088891618786-eu-north-1` (only after confirming that the bucket exists and is private in `eu-north-1`).
+
+Do not create an AWS access-key secret. GitHub obtains short-lived AWS credentials using OIDC only after the environment and branch restrictions match the role trust policy.
 
 The OIDC preflight workflow is a manual, read-only test. It obtains temporary credentials, calls STS identity lookup, verifies the EC2 instance is Online in Systems Manager, and checks that 6PIN-DeployBackend exists. It sends no SSM command and changes no AWS resource.
 
