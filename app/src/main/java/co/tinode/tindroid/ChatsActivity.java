@@ -6,13 +6,11 @@ import android.accounts.AccountManager;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
-import android.os.Build;
 import android.text.TextUtils;
 import android.view.Menu;
 
 import java.util.List;
 
-import androidx.core.app.ActivityCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -81,15 +79,6 @@ public class ChatsActivity extends BaseActivity
         mMeTopic = Cache.getTinode().getOrCreateMeTopic();
         mMeTopicListener = new MeListener();
 
-        // Android 13+ requires runtime approval before notifications can be shown.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && !UiUtils.isPermissionGranted(this, Manifest.permission.POST_NOTIFICATIONS)) {
-            ActivityCompat.requestPermissions(
-                    this,
-                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
-                    1003
-            );
-        }
     }
 
     /**
