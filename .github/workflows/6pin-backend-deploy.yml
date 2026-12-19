@@ -1,0 +1,251 @@
+name: 6PIN Tinode backend deployment
+
+on:
+  push:
+    branches:
+      - 6pin-v1
+    paths:
+      - 'backend/**'
+      - 'deployment/aws/**'
+      - '.github/workflows/6pin-backend-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 6pin-production-tinode-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    name: Test and package the pinned production Tinode backend
+    if: github.ref == 'refs/heads/6pin-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out 6PIN deployment configuration
+        uses: actions/checkout@v7
+
+      - name: Check out exact Tinode source revision running in production
+        uses: actions/checkout@v7
+        with:
+          repository: tinode/chat
+          ref: fd8801cdea3f2984008b0cdf38a253060515ce04
+          path: backend/tinode
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify pinned Tinode source provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXPECTED_TINODE_REVISION="fd8801cdea3f2984008b0cdf38a253060515ce04"
+          ACTUAL_TINODE_REVISION="$(git -C backend/tinode rev-parse HEAD)"
+          test "$ACTUAL_TINODE_REVISION" = "$EXPECTED_TINODE_REVISION"
+          grep -Fx 'module github.com/tinode/chat' backend/tinode/go.mod
+          grep -Fx 'go 1.26.10' backend/tinode/go.mod
+
+      - name: Set up Go from the pinned upstream module
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/tinode/go.mod
+          cache-dependency-path: backend/tinode/go.sum
+
+      - name: Run Tinode unit tests for the production PostgreSQL build
+        working-directory: backend/tinode
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t PACKAGES < <(
+            go list -tags=postgres ./... |
+              grep -Ev '/server/db/(mongodb|mysql|postgres|rethinkdb)/tests$'
+          )
+          test -n "${PACKAGES[*]}"
+          go test -tags=postgres "${PACKAGES[@]}"
+
+      - name: Build and package immutable backend release
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_DIR="$RUNNER_TEMP/6pin-tinode-release"
+          mkdir -p "$RELEASE_DIR/deploy/aws"
+          (
+            cd backend/tinode
+            go build -tags=postgres -trimpath -buildvcs=false -o "$RELEASE_DIR/tinode" ./server
+          )
+          test -s "$RELEASE_DIR/tinode"
+          go version -m "$RELEASE_DIR/tinode" | grep -Eq 'build[[:space:]]+-tags=postgres'
+          chmod 0755 "$RELEASE_DIR/tinode"
+          printf '%s\n' "$GITHUB_SHA" > "$RELEASE_DIR/revision.txt"
+          printf '%s\n' "fd8801cdea3f2984008b0cdf38a253060515ce04" > "$RELEASE_DIR/tinode-source-revision.txt"
+          install -m 0755 deployment/aws/apply-tinode-release.sh "$RELEASE_DIR/deploy/aws/apply-tinode-release.sh"
+          tar -C "$RELEASE_DIR" -czf "$RUNNER_TEMP/6pin-tinode-release.tar.gz" tinode revision.txt tinode-source-revision.txt deploy/aws/apply-tinode-release.sh
+          (
+            cd "$RUNNER_TEMP"
+            sha256sum 6pin-tinode-release.tar.gz > 6pin-tinode-release.tar.gz.sha256
+          )
+
+      - name: Upload immutable Tinode release bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: 6PIN-tinode-release
+          path: |
+            ${{ runner.temp }}/6pin-tinode-release.tar.gz
+            ${{ runner.temp }}/6pin-tinode-release.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    name: Deploy backend through OIDC and Systems Manager
+    needs: build-release
+    # Keep the first production release disabled until the read-only OIDC preflight passes and the first deployment is explicitly enabled.
+    if: github.ref == 'refs/heads/6pin-v1' && vars.AWS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: eu-north-1
+      AWS_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      AWS_DEPLOY_BUCKET: ${{ vars.AWS_DEPLOY_BUCKET }}
+      AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+
+    steps:
+      - name: Validate production deployment configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$AWS_ROLE_ARN" || {
+            echo "::error::Set production environment variable AWS_DEPLOY_ROLE_ARN."
+            exit 1
+          }
+          [[ "$AWS_DEPLOY_BUCKET" =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]] || {
+            echo "::error::Set AWS_DEPLOY_BUCKET to the private release-bucket name."
+            exit 1
+          }
+          [[ "$AWS_INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]] || {
+            echo "::error::Set AWS_INSTANCE_ID to the intended EC2 instance ID."
+            exit 1
+          }
+
+      - name: Obtain temporary AWS credentials through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-north-1
+          role-session-name: SixPinTinodeDeployment
+
+      - name: Verify target and deployment document before upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          STATUS="$(aws ssm describe-instance-information \
+            --filters "Key=InstanceIds,Values=$AWS_INSTANCE_ID" \
+            --query 'InstanceInformationList[0].PingStatus' \
+            --output text)"
+          test "$STATUS" = "Online" || {
+            echo "::error::EC2 target is not Online in Systems Manager (status: $STATUS)."
+            exit 1
+          }
+          aws ssm describe-document --name 6PIN-DeployBackend --query 'Document.Name' --output text
+
+      - name: Download immutable backend release
+        uses: actions/download-artifact@v7
+        with:
+          name: 6PIN-tinode-release
+          path: release
+
+      - name: Verify release bundle checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c 6pin-tinode-release.tar.gz.sha256
+
+      - name: Upload release bundle to private S3
+        id: upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARTIFACT_URI="s3://$AWS_DEPLOY_BUCKET/6pin/tinode/$GITHUB_SHA/release.tar.gz"
+          aws s3 cp release/6pin-tinode-release.tar.gz "$ARTIFACT_URI" --sse AES256 --only-show-errors
+          ARTIFACT_SHA256="$(cut -d ' ' -f 1 release/6pin-tinode-release.tar.gz.sha256)"
+          echo "artifact_uri=$ARTIFACT_URI" >> "$GITHUB_OUTPUT"
+          echo "artifact_sha256=$ARTIFACT_SHA256" >> "$GITHUB_OUTPUT"
+
+      - name: Invoke the dedicated SSM deployment document
+        id: ssm
+        shell: bash
+        env:
+          ARTIFACT_URI: ${{ steps.upload.outputs.artifact_uri }}
+          ARTIFACT_SHA256: ${{ steps.upload.outputs.artifact_sha256 }}
+        run: |
+          set -euo pipefail
+          PARAMETERS="$(python3 - <<'PY'
+          import json
+          import os
+          print(json.dumps({
+              "ReleaseSha": [os.environ["GITHUB_SHA"]],
+              "ArtifactUri": [os.environ["ARTIFACT_URI"]],
+              "ArtifactSha256": [os.environ["ARTIFACT_SHA256"]],
+          }))
+          PY
+          )"
+          COMMAND_ID="$(aws ssm send-command \
+            --document-name 6PIN-DeployBackend \
+            --instance-ids "$AWS_INSTANCE_ID" \
+            --parameters "$PARAMETERS" \
+            --timeout-seconds 1800 \
+            --max-concurrency 1 \
+            --max-errors 0 \
+            --query 'Command.CommandId' \
+            --output text)"
+          echo "command_id=$COMMAND_ID" >> "$GITHUB_OUTPUT"
+          echo "Started SSM deployment command: $COMMAND_ID"
+
+      - name: Wait for deployment and report SSM output
+        shell: bash
+        env:
+          COMMAND_ID: ${{ steps.ssm.outputs.command_id }}
+        run: |
+          set -euo pipefail
+          STATUS="Pending"
+          attempt=0
+          while (( attempt < 90 )); do
+            attempt=$((attempt + 1))
+            STATUS="$(aws ssm get-command-invocation \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$AWS_INSTANCE_ID" \
+              --query 'Status' \
+              --output text 2>/dev/null || true)"
+            case "$STATUS" in
+              Success)
+                aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$AWS_INSTANCE_ID" \
+                  --query 'StandardOutputContent' --output text
+                echo "Tinode backend deployment completed successfully."
+                exit 0
+                ;;
+              Failed|TimedOut|Cancelled|Cancelling)
+                aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$AWS_INSTANCE_ID" \
+                  --query '[Status,StandardOutputContent,StandardErrorContent]' --output text || true
+                echo "::error::Tinode backend deployment failed with status $STATUS."
+                exit 1
+                ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Timed out waiting for SSM command $COMMAND_ID (last status: $STATUS)."
+          exit 1
+
+      - name: Verify public HTTPS endpoint after deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --retry 3 --retry-delay 5 \
+            --connect-timeout 10 --max-time 30 \
+            --output /dev/null \
+            --write-out "6PIN HTTPS status: %{http_code}; TLS verification: %{ssl_verify_result}\n" \
+            https://6pinserver.duckdns.org/

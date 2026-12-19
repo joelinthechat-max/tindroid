@@ -1,0 +1,71 @@
+name: 6PIN AWS OIDC and SSM preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  preflight:
+    name: Verify OIDC identity and SSM readiness (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      AWS_REGION: eu-north-1
+      AWS_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+
+    steps:
+      - name: Validate repository variables
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$AWS_ROLE_ARN" || {
+            echo "::error::Set the production environment variable AWS_DEPLOY_ROLE_ARN."
+            exit 1
+          }
+          [[ "$AWS_INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]] || {
+            echo "::error::Set AWS_INSTANCE_ID to the intended EC2 instance ID."
+            exit 1
+          }
+
+      - name: Obtain temporary AWS credentials through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-north-1
+          role-session-name: SixPinGitHubOidcPreflight
+
+      - name: Verify caller identity
+        run: aws sts get-caller-identity
+
+      - name: Verify EC2 is registered and online in Systems Manager
+        shell: bash
+        run: |
+          set -euo pipefail
+          STATUS="$(aws ssm describe-instance-information \
+            --filters "Key=InstanceIds,Values=$AWS_INSTANCE_ID" \
+            --query 'InstanceInformationList[0].PingStatus' \
+            --output text)"
+          if [ "$STATUS" != "Online" ]; then
+            echo "::error::Target instance is not online in Systems Manager (status: $STATUS)."
+            exit 1
+          fi
+          echo "SSM managed instance is online: $AWS_INSTANCE_ID"
+
+      - name: Verify the dedicated deployment document exists
+        run: aws ssm describe-document --name 6PIN-DeployBackend --query 'Document.Name' --output text
+
+      - name: Report safe preflight result
+        run: |
+          {
+            echo "### 6PIN AWS preflight"
+            echo "- OIDC role assumption: successful"
+            echo "- Region: eu-north-1"
+            echo "- SSM managed instance: online"
+            echo "- Dedicated document: 6PIN-DeployBackend found"
+            echo "- No SSM command was sent; no production resource was changed."
+          } >> "$GITHUB_STEP_SUMMARY"
