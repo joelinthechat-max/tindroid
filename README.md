@@ -3,7 +3,7 @@
 Android instant messenger using [Tinode](https://github.com/tinode/chat/) backend. Beta-quality software.
 Debug APKs are available in [releases](https://github.com/tinode/tindroid/releases).
 
-<a href="https://play.google.com/store/apps/details?id=co.tinode.tindroidx"><img src="play-store.svg" height=36></a>
+<a href="https://play.google.com/store/apps/details?id=com.sixpin.messenger"><img src="play-store.svg" height=36></a>
 
 ## Installing and running
 
@@ -17,7 +17,7 @@ Tindroid is an Android client, not a standalone service. Before using it, deploy
 
 * [Android Studio](https://developer.android.com/studio) with Android SDK Platform 36 installed. The app is built with API 36 and supports devices running Android 8.1 (API 27) or newer.
 * JDK 17. Android Studio's bundled JDK can be used; command-line builds require `JAVA_HOME` to point to a JDK 17 installation.
-* A Firebase `google-services.json` for the Android application ID `co.tinode.tindroidx`, placed at `app/google-services.json`. The file is intentionally ignored by Git. See [Push notifications](#push-notifications) for setup.
+* A Firebase `google-services.json` for the Android application ID `com.sixpin.messenger`, placed at `app/google-services.json`. The file is intentionally ignored by Git. See [Push notifications](#push-notifications) for setup.
 * A local `keystore.properties` file is needed only for signed release builds. Debug builds use Android's standard debug signing key and do not require this file. Never commit release-signing credentials. For example:
 
   ```properties
@@ -81,7 +81,7 @@ static def gitVersionName() {
 }
 ```
 
-Debug builds do not require `keystore.properties`. For a real device build with Firebase-backed push notifications, add your own Firebase `app/google-services.json` for application ID `co.tinode.tindroidx`; do not commit release-signing credentials. The CI workflow creates a temporary build-only Firebase placeholder and that APK is not configured for real Firebase push notifications.
+Debug builds do not require `keystore.properties`. For a real device build with Firebase-backed push notifications, add your own Firebase `app/google-services.json` for application ID `com.sixpin.messenger`; do not commit release-signing credentials. The CI workflow creates a temporary build-only Firebase placeholder and that APK is not configured for real Firebase push notifications.
 
 ## Getting support
 
