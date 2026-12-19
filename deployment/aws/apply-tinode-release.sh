@@ -6,6 +6,7 @@ readonly INSTALL_PATH="/usr/local/bin/tinode"
 readonly CONFIG_PATH="/etc/tinode/server.conf"
 readonly STATE_DIR="/var/lib/6pin-deploy"
 readonly BACKUP_DIR="/var/backups/6pin/tinode"
+readonly ROLLBACK_INSTALL_PATH="/usr/local/sbin/6pin-rollback-tinode"
 
 fail() {
   echo "6PIN deployment error: $*" >&2
@@ -13,23 +14,26 @@ fail() {
 }
 
 usage() {
-  echo "Usage: $0 <new-tinode-binary> <40-character-release-sha>" >&2
+  echo "Usage: $0 <new-tinode-binary> <40-character-release-sha> <rollback-helper>" >&2
   exit 2
 }
 
 [[ "$EUID" -eq 0 ]] || fail "must run as root"
-[[ "$#" -eq 2 ]] || usage
+[[ "$#" -eq 3 ]] || usage
 
 NEW_BINARY="$1"
 RELEASE_SHA="$2"
+ROLLBACK_HELPER="$3"
 
 [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "invalid release SHA"
 [[ -f "$NEW_BINARY" && -x "$NEW_BINARY" ]] || fail "release Tinode binary is missing or not executable"
+[[ -f "$ROLLBACK_HELPER" ]] || fail "rollback helper is missing"
+bash -n "$ROLLBACK_HELPER" || fail "rollback helper has invalid shell syntax"
 [[ -x "$INSTALL_PATH" ]] || fail "existing Tinode binary not found; refusing an unbacked replacement"
 [[ -f "$CONFIG_PATH" ]] || fail "Tinode configuration not found; refusing to modify the service"
 systemctl cat "$SERVICE_NAME" >/dev/null 2>&1 || fail "systemd service '$SERVICE_NAME' not found"
 
-install -d -o root -g root -m 0750 "$STATE_DIR" "$BACKUP_DIR"
+install -d -o root -g root -m 0750 "$STATE_DIR" "$BACKUP_DIR" /usr/local/sbin
 
 CURRENT_REVISION="legacy-before-cicd"
 if [[ -f "$STATE_DIR/current-revision" ]]; then
@@ -44,10 +48,14 @@ if [[ ! -f "$BACKUP_PATH" ]]; then
 fi
 
 STAGED_BINARY="$INSTALL_PATH.new.$$"
+STAGED_ROLLBACK="$ROLLBACK_INSTALL_PATH.new.$$"
 cleanup() {
-  rm -f "$STAGED_BINARY"
+  rm -f "$STAGED_BINARY" "$STAGED_ROLLBACK"
 }
 trap cleanup EXIT
+
+install -o root -g root -m 0755 "$ROLLBACK_HELPER" "$STAGED_ROLLBACK"
+mv -f "$STAGED_ROLLBACK" "$ROLLBACK_INSTALL_PATH"
 
 install -o root -g root -m 0755 "$NEW_BINARY" "$STAGED_BINARY"
 mv -f "$STAGED_BINARY" "$INSTALL_PATH"
@@ -72,9 +80,10 @@ if ! systemctl restart "$SERVICE_NAME" || ! systemctl is-active --quiet "$SERVIC
   exit 1
 fi
 
-printf '%s\n' "$RELEASE_SHA" > "$STATE_DIR/current-revision.tmp"
+printf '%s\\n' "$RELEASE_SHA" > "$STATE_DIR/current-revision.tmp"
 chmod 0640 "$STATE_DIR/current-revision.tmp"
 mv -f "$STATE_DIR/current-revision.tmp" "$STATE_DIR/current-revision"
 
 echo "Tinode service is active at release $RELEASE_SHA."
 echo "The previous binary is backed up at $BACKUP_PATH."
+echo "Rollback helper installed at $ROLLBACK_INSTALL_PATH."
