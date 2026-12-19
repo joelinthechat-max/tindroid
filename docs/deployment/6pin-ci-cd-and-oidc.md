@@ -49,8 +49,9 @@ AWS setup verified in the console on 2026-12-19:
 - AWS CLI v2 is installed on the EC2 host at `/home/ubuntu/.local/bin/aws`.
 
 Still pending verification/configuration:
-- Creation and settings of private S3 bucket `6pin-tinode-deploy-088891618786-eu-north-1` (the create flow was started, but its success confirmation was not captured).
-- Actual SSM `PingStatus=Online` and successful read access from the EC2 role.
+- Private S3 bucket `6pin-tinode-deploy-088891618786-eu-north-1` is confirmed present in `eu-north-1`; versioning is Enabled, default server-side encryption is SSE-S3, Block Public Access is On, and no bucket policy is present.
+- SSM managed node detail confirms `6PIN-Server` has node state `Running`, ping status `Online`, agent version `3.3.4793.0`, and instance profile `6PIN-EC2-SSM-Role`.
+- The EC2 role's scoped release-bucket read policy has been created; the first actual GetObject/read-path test is still pending.
 - GitHub `production` environment, limited to branch `6pin-v1`, and its three variables.
 - Read-only GitHub OIDC preflight passing from `6pin-v1`.
 - A controlled first deployment and rollback test.
