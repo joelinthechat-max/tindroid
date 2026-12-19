@@ -62,7 +62,7 @@ jobs:
           python3 - <<'PY'
           import json, os
           cfg = json.loads(os.environ["GOOGLE_SERVICES_JSON"])
-          assert cfg["project_info"]["project_id"] == "pin-94470", "Unexpected Firebase project"
+          assert cfg["project_info"]["project_id"] == "pin-android-99721", "Unexpected Firebase project"
           clients = cfg.get("client", [])
           assert any(
               c.get("client_info", {}).get("android_client_info", {}).get("package_name")
