@@ -1,6 +1,11 @@
 name: 6PIN AWS OIDC and SSM preflight
 
 on:
+  push:
+    branches:
+      - 6pin-v1
+    paths:
+      - '.github/workflows/6pin-aws-oidc-preflight.yml'
   workflow_dispatch:
 
 permissions:
@@ -19,12 +24,12 @@ jobs:
       AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
 
     steps:
-      - name: Validate repository variables
+      - name: Validate production environment variables
         shell: bash
         run: |
           set -euo pipefail
           test -n "$AWS_ROLE_ARN" || {
-            echo "::error::Set the production environment variable AWS_DEPLOY_ROLE_ARN."
+            echo "::error::Set AWS_DEPLOY_ROLE_ARN in the production environment."
             exit 1
           }
           [[ "$AWS_INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]] || {
@@ -39,8 +44,11 @@ jobs:
           aws-region: eu-north-1
           role-session-name: SixPinGitHubOidcPreflight
 
-      - name: Verify caller identity
-        run: aws sts get-caller-identity
+      - name: Verify the assumed AWS identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws sts get-caller-identity
 
       - name: Verify EC2 is registered and online in Systems Manager
         shell: bash
@@ -57,9 +65,13 @@ jobs:
           echo "SSM managed instance is online: $AWS_INSTANCE_ID"
 
       - name: Verify the dedicated deployment document exists
-        run: aws ssm describe-document --name 6PIN-DeployBackend --query 'Document.Name' --output text
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws ssm describe-document --name 6PIN-DeployBackend --query 'Document.Name' --output text
 
-      - name: Report safe preflight result
+      - name: Report read-only preflight result
+        shell: bash
         run: |
           {
             echo "### 6PIN AWS preflight"
