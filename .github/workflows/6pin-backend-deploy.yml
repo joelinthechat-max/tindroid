@@ -99,7 +99,8 @@ jobs:
   deploy:
     name: Deploy backend through OIDC and Systems Manager
     needs: build-release
-    if: github.ref == 'refs/heads/6pin-v1'
+    # Keep the first production release disabled until the read-only OIDC preflight passes and the first deployment is explicitly enabled.
+    if: github.ref == 'refs/heads/6pin-v1' && vars.AWS_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
