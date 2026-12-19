@@ -1,0 +1,7 @@
+# Verified from Go build information embedded in the production Tinode binary.
+repository=https://github.com/tinode/chat
+module=github.com/tinode/chat
+module_version=v0.25.5
+revision=fd8801cdea3f2984008b0cdf38a253060515ce04
+go_toolchain=go1.26.10
+server_package=./server
