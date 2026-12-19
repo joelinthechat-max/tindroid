@@ -68,7 +68,8 @@ jobs:
             go build -tags=postgres -trimpath -buildvcs=false -o "$RELEASE_DIR/tinode" ./server
           )
           test -s "$RELEASE_DIR/tinode"
-          go version -m "$RELEASE_DIR/tinode" | grep -F           printf '%s\n' "$GITHUB_SHA" > "$RELEASE_DIR/revision.txt"
+          go version -m "$RELEASE_DIR/tinode" | grep -Eq 'build[[:space:]]+-tags=postgres'
+          printf '%s\\n' "$GITHUB_SHA" > "$RELEASE_DIR/revision.txt"
           printf '%s\n' "fd8801cdea3f2984008b0cdf38a253060515ce04" > "$RELEASE_DIR/tinode-source-revision.txt"
           install -m 0755 deployment/aws/apply-tinode-release.sh "$RELEASE_DIR/deploy/aws/apply-tinode-release.sh"
           tar -C "$RELEASE_DIR" -czf "$RUNNER_TEMP/6pin-tinode-release.tar.gz" tinode revision.txt tinode-source-revision.txt deploy/aws/apply-tinode-release.sh
