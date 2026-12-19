@@ -27,17 +27,18 @@ The workflow does not call the live 6PIN HTTPS endpoint, start a Tinode connecti
 
 ## Backend deployment architecture
 
-The backend workflow is staged but intentionally cannot deploy until the actual Tinode backend source is present:
+The backend workflow builds the exact Tinode server source revision identified in the production binary's embedded Go build metadata. The verified production binary reports module github.com/tinode/chat at v0.25.5, source revision fd8801cdea3f2984008b0cdf38a253060515ce04, and Go toolchain go1.26.10. These values are recorded in backend/tinode-source.lock.
 
-- The reviewed, version-pinned Tinode server source must live under backend/tinode/ and include its Go module.
-- Backend changes pushed to 6pin-v1 trigger tests, a Go build, and an immutable, SHA-256-verified release bundle.
+- The workflow checks out tinode/chat at the exact pinned source commit into backend/tinode/ and verifies the checked-out revision, module path, and Go directive before building.
+- The server is built from the actual executable package at ./server (not the repository root).
+- Backend changes pushed to 6pin-v1 trigger tests, a Go build, and an immutable, SHA-256-verified release bundle that also records the upstream Tinode source revision.
 - GitHub Actions uploads the bundle to a private S3 deployment bucket using temporary OIDC credentials.
 - GitHub Actions invokes only the custom Systems Manager document named 6PIN-DeployBackend on the configured EC2 instance.
 - EC2 downloads the exact release bundle through its instance profile, verifies the SHA-256 digest and commit SHA, and invokes the bundled apply script.
 - The apply script preserves the existing Tinode configuration and PostgreSQL data, backs up the previous binary, restarts only the tinode systemd service, and restores the previous binary if the service does not become active.
 - A manual host rollback script is provided at deployment/aws/rollback-tinode.sh.
 
-**This is not active on AWS yet.** There is no backend source tree in the current branch, no release bundle can currently be built, and the SSM document, instance role, and S3 bucket have not been installed or verified. The backend workflow is triggered only by changes under backend/**, so Android-only commits do not restart the production server.
+**This is not active on AWS yet.** The exact upstream Tinode source is now pinned and the release workflow can fetch it reproducibly, but the AWS OIDC provider/role, private S3 bucket, EC2 instance-profile S3 read policy, custom SSM document, and GitHub production environment variables still require creation and verification. The EC2 host has an active Snap-managed SSM Agent and an instance profile named 6PIN-EC2-SSM-Role; SSM registration/Online status has not yet been confirmed. The backend workflow is triggered only by changes under backend/**, so Android-only commits do not restart the production server.
 
 The guarded helper checks the known 6PIN host paths before replacing anything: binary /usr/local/bin/tinode, service tinode, and configuration /etc/tinode/server.conf. It does not edit the Tinode configuration or PostgreSQL.
 
@@ -76,7 +77,7 @@ Before running the preflight or enabling backend deployment:
 5. Attach an instance profile with Systems Manager managed-instance permissions (for example, the AWS-managed AmazonSSMManagedInstanceCore policy) and the scoped S3 GetObject permission in deployment/aws/ec2-instance-deploy-policy.example.json.
 6. Install the SSM document from deployment/aws/6pin-deploy-backend-ssm-document.yaml in the same AWS account and region.
 7. Verify that the current Tinode binary, systemd unit, and configuration paths match the guarded helper.
-8. Bring the exact deployed Tinode source revision into backend/tinode/, review it, and confirm that it builds to the same server family/version before the first automated release.
+8. The backend workflow downloads the exact deployed source from tinode/chat at fd8801cdea3f2984008b0cdf38a253060515ce04 and verifies it against backend/tinode-source.lock. Confirm the CI build and tests pass before the first automated release.
 
 The EC2 instance role needs S3 read access only to 6pin/tinode/*. Keep the bucket private. Do not put database passwords, SMTP passwords, server.conf, or user data in the release archive.
 
