@@ -55,21 +55,21 @@ public class FBaseMessagingService extends FirebaseMessagingService {
     @Override
     public void onNewToken(@NonNull final String token) {
         super.onNewToken(token);
-        Log.d(TAG, "New registration token: " + token);
+        Log.d(TAG, "Firebase registration token refreshed.");
         broadcastToken(token);
     }
 
     @Override
     public void onRegistered(@NonNull final String installationId) {
         super.onRegistered(installationId);
-        Log.d(TAG, "Registered FID: " + installationId);
+        Log.d(TAG, "Firebase installation registered.");
         broadcastToken(installationId);
     }
 
     @Override
     public void onUnregistered(@NonNull final String installationId) {
         super.onUnregistered(installationId);
-        Log.d(TAG, "Unregistered FID: " + installationId);
+        Log.d(TAG, "Firebase installation unregistered.");
         broadcastToken("");
     }
 
