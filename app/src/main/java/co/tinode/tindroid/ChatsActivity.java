@@ -78,6 +78,7 @@ public class ChatsActivity extends BaseActivity
 
         mMeTopic = Cache.getTinode().getOrCreateMeTopic();
         mMeTopicListener = new MeListener();
+
     }
 
     /**

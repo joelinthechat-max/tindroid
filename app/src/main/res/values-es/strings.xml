@@ -380,4 +380,7 @@
     <string name="wp_pattern">Patrón</string>
     <string name="wp_image">Fondo de pantalla</string>
     <string name="note">Nota</string>
+    <string name="login_username_helper">Introduce el nombre de usuario que elegiste al registrarte. No uses tu dirección de correo electrónico.</string>
+    <string name="account_details">Cuenta</string>
+    <string name="email_verification">Verificación de correo electrónico</string>
 </resources>

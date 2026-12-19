@@ -380,4 +380,7 @@
     <string name="wp_pattern">패턴</string>
     <string name="wp_image">배경화면</string>
     <string name="note">메모</string>
+    <string name="login_username_helper">가입할 때 선택한 사용자 이름을 입력하세요. 이메일 주소를 사용하지 마세요.</string>
+    <string name="account_details">계정</string>
+    <string name="email_verification">이메일 인증</string>
 </resources>
