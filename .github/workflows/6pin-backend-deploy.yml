@@ -145,19 +145,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws ssm update-document \\
-            --name 6PIN-DeployBackend \\
-            --document-version '$LATEST' \\
-            --document-format YAML \\
+          aws ssm update-document \
+            --name 6PIN-DeployBackend \
+            --document-version '$LATEST' \
+            --document-format YAML \
             --content file://deployment/aws/6pin-deploy-backend-ssm-document.yaml
-          LATEST_VERSION="$(aws ssm describe-document \\
-            --name 6PIN-DeployBackend \\
+          LATEST_VERSION="$(aws ssm describe-document \
+            --name 6PIN-DeployBackend \
             --query 'Document.LatestVersion' --output text)"
-          aws ssm update-document-default-version \\
-            --name 6PIN-DeployBackend \\
+          aws ssm update-document-default-version \
+            --name 6PIN-DeployBackend \
             --document-version "$LATEST_VERSION"
-          DEFAULT_VERSION="$(aws ssm describe-document \\
-            --name 6PIN-DeployBackend \\
+          DEFAULT_VERSION="$(aws ssm describe-document \
+            --name 6PIN-DeployBackend \
             --query 'Document.DefaultVersion' --output text)"
           test "$DEFAULT_VERSION" = "$LATEST_VERSION"
           echo "Activated 6PIN-DeployBackend SSM document version $DEFAULT_VERSION."
@@ -317,19 +317,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws ssm update-document \\
-            --name 6PIN-DeployBackend \\
-            --document-version '$LATEST' \\
-            --document-format YAML \\
+          aws ssm update-document \
+            --name 6PIN-DeployBackend \
+            --document-version '$LATEST' \
+            --document-format YAML \
             --content file://deployment/aws/6pin-deploy-backend-ssm-document.yaml
-          LATEST_VERSION="$(aws ssm describe-document \\
-            --name 6PIN-DeployBackend \\
+          LATEST_VERSION="$(aws ssm describe-document \
+            --name 6PIN-DeployBackend \
             --query 'Document.LatestVersion' --output text)"
-          aws ssm update-document-default-version \\
-            --name 6PIN-DeployBackend \\
+          aws ssm update-document-default-version \
+            --name 6PIN-DeployBackend \
             --document-version "$LATEST_VERSION"
-          DEFAULT_VERSION="$(aws ssm describe-document \\
-            --name 6PIN-DeployBackend \\
+          DEFAULT_VERSION="$(aws ssm describe-document \
+            --name 6PIN-DeployBackend \
             --query 'Document.DefaultVersion' --output text)"
           test "$DEFAULT_VERSION" = "$LATEST_VERSION"
           echo "Activated 6PIN-DeployBackend SSM document version $DEFAULT_VERSION."
