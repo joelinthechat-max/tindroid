@@ -35,7 +35,23 @@ Install the downloaded service-account file on the EC2 server outside the Git re
 
 The file must be readable only by root and the Tinode service account (for example, root-owned with a dedicated service group and mode `0640`). Never place it in Git, an Android APK, `google-services.json`, a workflow log, or a chat message.
 
-In `/etc/tinode/server.conf`, enable the Tinode `fcm` push adapter and configure its `project_id` and `credentials_file` path to the server-side file. Preserve all existing PostgreSQL, SMTP, TLS, and authentication settings. Validate the config before restarting Tinode.
+In `/etc/tinode/server.conf`, enable the Tinode `fcm` push adapter and configure its `project_id` and `credentials_file` path to the server-side file. For 6PIN, the relevant shape is:
+
+```json
+{
+  "name": "fcm",
+  "config": {
+    "enabled": true,
+    "project_id": "pin-94470",
+    "credentials_file": "/etc/tinode/firebase-admin.json",
+    "android": {
+      "enabled": false
+    }
+  }
+}
+```
+
+Keep `android.enabled` false: Tinode documents this as data-only delivery. Do not let the server send an FCM top-level `notification` payload containing message text or previews; Android may display those automatically while the app is backgrounded or terminated, before client-side sanitization runs. Preserve all existing PostgreSQL, SMTP, TLS, and authentication settings. Validate the config before restarting Tinode.
 
 Official references:
 - Tinode FCM setup: https://github.com/tinode/chat/blob/master/docs/faq.md
