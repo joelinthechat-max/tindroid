@@ -110,8 +110,8 @@ jobs:
           }
           if not project or project == "6pin-ci-placeholder":
               raise SystemExit("Invalid Firebase project ID")
-          if "co.tinode.tindroidx" not in packages:
-              raise SystemExit("Firebase configuration does not include package co.tinode.tindroidx")
+          if "com.sixpin.messenger" not in packages:
+              raise SystemExit("Firebase configuration does not include package com.sixpin.messenger")
           print("Real Firebase Android configuration validated.")
           PY
           elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
@@ -126,7 +126,7 @@ jobs:
               "client_info": {
                 "mobilesdk_app_id": "1:123456789012:android:1234567890abcdef",
                 "android_client_info": {
-                  "package_name": "co.tinode.tindroidx"
+                  "package_name": "com.sixpin.messenger"
                 }
               },
               "api_key": [{
@@ -191,13 +191,13 @@ jobs:
 
           test -s "$APK"
           PACKAGE="$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")"
-          test "$PACKAGE" = "co.tinode.tindroidx"
+          test "$PACKAGE" = "com.sixpin.messenger"
           "$APKSIGNER" verify --verbose "$APK"
           sha256sum "$APK" > app-debug.apk.sha256
 
           {
             echo "### 6PIN debug APK verification"
-            echo 'Package: co.tinode.tindroidx'
+            echo 'Package: com.sixpin.messenger'
             echo 'Signature: verified with Android apksigner'
             echo 'SHA-256 checksum follows.'
             cat app-debug.apk.sha256
