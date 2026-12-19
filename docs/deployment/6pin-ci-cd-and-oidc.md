@@ -23,7 +23,7 @@ It performs:
 5. Application ID, APK signature, and SHA-256 verification.
 6. Upload of the 6PIN-debug-apk artifact.
 
-The workflow does not call the live 6PIN HTTPS endpoint, start a Tinode connection, or run an emulator against production. The generated Firebase placeholder is compile-only and must never be used for runtime services. Debug APK signing is not a Play Store/release signing process.
+The workflow does not call the live 6PIN HTTPS endpoint, start a Tinode connection, or run an emulator against production. Pull-request validation may use a compile-only Firebase placeholder when the repository Actions secret is absent. Push and manual builds from 6pin-v1 require the real GOOGLE_SERVICES_JSON secret; the placeholder must never be used for runtime services. Debug APK signing is not a Play Store/release signing process.
 
 ## Backend deployment architecture
 
@@ -42,7 +42,7 @@ The backend workflow builds the exact Tinode server source revision identified i
 
 AWS resources verified in the console on 2026-12-19:
 - GitHub Actions OIDC provider exists: `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
-- Dedicated role `6PIN-GitHub-Deploy-Role` was created. Its console-displayed trust policy was inspected and confirms audience `sts.amazonaws.com` and exact subject `repo:joelinthechat-max/tindroid:environment:production`. The role has one attached custom permissions policy.
+- Dedicated role `6PIN-GitHub-Deploy-Role` was created. Its console-displayed trust policy was inspected and confirms audience `sts.amazonaws.com` and exact subject `repo:joelinthechat-max@342053109/tindroid@1495496715:environment:production`. The role has one attached custom permissions policy.
 - SSM command document `6PIN-DeployBackend` was created in `eu-north-1`.
 - Private S3 bucket `6pin-tinode-deploy-088891618786-eu-north-1` exists in `eu-north-1`; versioning is Enabled, default encryption is SSE-S3, Block Public Access is On, and no bucket policy is present.
 - Systems Manager node details confirm `6PIN-Server` has state `Running`, ping status `Online`, agent version `3.3.4793.0`, and instance profile `6PIN-EC2-SSM-Role`.
@@ -54,7 +54,7 @@ Still pending:
 - Verify that the EC2 role includes the AWS-managed `AmazonSSMManagedInstanceCore` policy, even though the node currently reports Online.
 - Add an S3 lifecycle rule for old release artifacts (recommended; no lifecycle rule has been confirmed).
 - Create GitHub environment `production`, restrict it to branch `6pin-v1`, and add the three environment variables documented below.
-- Run the read-only GitHub OIDC preflight successfully from `6pin-v1`.
+- Read-only GitHub OIDC preflight passed on run `50493934098`, attempt 2 (OIDC, caller identity, SSM Online, and SSM document checks all succeeded).
 - Review and approve a controlled first deployment and rollback test.
 
 The EC2 host also has its existing Tinode configuration at `/etc/tinode/server.conf`; the deployment document checks the current binary, systemd service, and configuration through the guarded helper. The backend workflow is triggered only by backend/deployment changes, so Android-only commits do not restart the production server.
@@ -71,7 +71,7 @@ Create the AWS IAM identity provider once per AWS account:
 A dedicated role named `6PIN-GitHub-Deploy-Role` has been created in account `088891618786`. Its role ARN is `arn:aws:iam::088891618786:role/6PIN-GitHub-Deploy-Role`. The trust condition must remain restricted to:
 
 - Audience exactly sts.amazonaws.com.
-- Subject exactly repo:joelinthechat-max/tindroid:environment:production.
+- Subject exactly repo:joelinthechat-max@342053109/tindroid@1495496715:environment:production.
 
 Because this uses an environment subject, configure the GitHub production environment so only the 6pin-v1 branch can deploy. Require reviewer approval where the GitHub plan supports it. Do not broaden the trust to every branch.
 
