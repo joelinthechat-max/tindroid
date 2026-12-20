@@ -105,7 +105,7 @@ public final class E2eeCryptoEngine {
             throw new IllegalArgumentException("account scope is required");
         }
         String alias = aliasFor(accountScope);
-        SecretKey wrappingKey = getOrCreateWrappingKey(alias);
+        SecretKey wrappingKey = getExistingWrappingKey(alias);
         return decryptWithKey(envelope, wrappingKey,
                 ("6PIN-state:" + alias).getBytes(StandardCharsets.UTF_8));
     }
@@ -138,6 +138,20 @@ public final class E2eeCryptoEngine {
         cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, nonce));
         cipher.updateAAD(aad);
         return cipher.doFinal(ciphertext);
+    }
+
+    private static SecretKey getExistingWrappingKey(String alias) throws GeneralSecurityException {
+        try {
+            KeyStore keyStore = KeyStore.getInstance(ANDROID_KEY_STORE);
+            keyStore.load(null);
+            if (!keyStore.containsAlias(alias)) {
+                throw new GeneralSecurityException("Local E2EE key is missing; refusing to recreate it");
+            }
+            return ((KeyStore.SecretKeyEntry) keyStore.getEntry(alias, null)).getSecretKey();
+        } catch (java.io.IOException | java.security.cert.CertificateException
+                 | java.security.NoSuchAlgorithmException | java.security.UnrecoverableEntryException e) {
+            throw new GeneralSecurityException("Android Keystore operation failed", e);
+        }
     }
 
     private static SecretKey getOrCreateWrappingKey(String alias) throws GeneralSecurityException {
