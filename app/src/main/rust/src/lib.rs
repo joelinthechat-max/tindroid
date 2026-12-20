@@ -10,7 +10,7 @@ use vodozemac::{
     Curve25519PublicKey,
     megolm::{GroupSession, GroupSessionPickle, InboundGroupSession, InboundGroupSessionPickle,
              MegolmMessage, SessionConfig, SessionKey},
-    olm::{Account, AccountPickle, OlmMessage, PreKeyMessage, Session, SessionPickle},
+    olm::{Account, AccountPickle, OlmMessage, Session, SessionConfig as OlmSessionConfig, SessionPickle},
 };
 
 fn java_arg(env: &mut JNIEnv, value: JString) -> Result<String, String> {
@@ -52,7 +52,7 @@ fn olm_outbound(account_json: &str, remote_identity: &str, remote_one_time: &str
     let account = Account::from_pickle(pickle);
     let identity = public_key(remote_identity)?;
     let one_time = public_key(remote_one_time)?;
-    let session = account.create_outbound_session(SessionConfig::version_1(), identity, one_time)
+    let session = account.create_outbound_session(OlmSessionConfig::version_1(), identity, one_time)
         .map_err(|e| e.to_string())?;
     let session_id = session.session_id();
     let session_pickle = serde_json::to_string(&session.pickle()).map_err(|e| e.to_string())?;
@@ -68,7 +68,7 @@ fn olm_accept_prekey(account_json: &str, remote_identity: &str, message_json: &s
         OlmMessage::PreKey(message) => message,
         OlmMessage::Normal(_) => return Err("Expected an Olm pre-key message".to_owned()),
     };
-    let result = account.create_inbound_session(SessionConfig::version_1(), identity, &prekey)
+    let result = account.create_inbound_session(OlmSessionConfig::version_1(), identity, &prekey)
         .map_err(|e| e.to_string())?;
     let session_id = result.session.session_id();
     let session_pickle = serde_json::to_string(&result.session.pickle()).map_err(|e| e.to_string())?;
@@ -194,11 +194,11 @@ mod tests {
         bob.generate_one_time_keys(1);
         let bob_key = *bob.one_time_keys().values().next().expect("one-time key generated");
         let mut alice_session = alice.create_outbound_session(
-            SessionConfig::version_1(), bob.curve25519_key(), bob_key
+            OlmSessionConfig::version_1(), bob.curve25519_key(), bob_key
         ).expect("outbound session");
         let first = alice_session.encrypt("hello from Alice").expect("Olm encryption");
         let prekey = match first { OlmMessage::PreKey(message) => message, _ => panic!("first message is pre-key") };
-        let inbound = bob.create_inbound_session(SessionConfig::version_1(), alice.curve25519_key(), &prekey)
+        let inbound = bob.create_inbound_session(OlmSessionConfig::version_1(), alice.curve25519_key(), &prekey)
             .expect("inbound session");
         assert_eq!(inbound.plaintext, b"hello from Alice");
         let mut bob_session = inbound.session;
