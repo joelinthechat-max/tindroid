@@ -102,7 +102,7 @@ jobs:
         run: cargo install cargo-ndk --locked
 
       - name: Test Vodozemac native core on the CI host
-        run: cargo test --manifest-path app/src/main/rust/Cargo.toml --locked
+        run: cargo test --manifest-path app/src/main/rust/Cargo.toml
 
       - name: Build Vodozemac JNI libraries for Android
         run: cargo ndk -t arm64-v8a -t x86_64 -o app/src/main/libs build --manifest-path app/src/main/rust/Cargo.toml --release
