@@ -93,8 +93,11 @@ jobs:
           EOF
           chmod 600 app/google-services.json app/release.keystore keystore.properties
 
+      - name: Clean previous Android build outputs
+        run: ./gradlew --no-daemon clean
+
       - name: Build signed release APK
-        run: ./gradlew --no-daemon clean assembleRelease
+        run: ./gradlew --no-daemon --max-workers=2 assembleRelease
 
       - name: Verify release APK signature and package
         shell: bash
