@@ -1,6 +1,6 @@
 # 6PIN V1 end-to-end encryption architecture
 
-**Status:** Proposed architecture; not implemented.  
+**Status:** Architecture plus Android cryptographic foundation implemented; protocol/session integration remains incomplete.  
 **Branch:** `e2ee/vodozemac-architecture`  
 **Scope:** Existing 6PIN V1 messaging only. No new user-facing product features.
 
@@ -66,6 +66,17 @@ Public channels are not private conversations and must be clearly identified as 
 ### Existing plaintext history
 
 Messages created before E2EE activation are legacy plaintext. Identify them as **not end-to-end encrypted**; never silently relabel them as secure. New private-chat sends are blocked until the key exchange completes. No automatic migration can retroactively encrypt content already stored on the server or delivered to another device.
+
+## Implemented Android cryptographic foundation
+
+The Android app now contains `E2eeCryptoEngine` with:
+- AES-256-GCM authenticated encryption/decryption using a versioned `6PE1` envelope and a fresh 96-bit nonce per encryption.
+- Caller-supplied associated data so callers can bind ciphertext to topic/message context.
+- Android Keystore-backed, non-exportable AES-256 wrapping keys for protecting serialized local session state.
+- Fail-closed handling for malformed envelopes, authentication failures, and missing local wrapping keys.
+- JVM unit tests for round-trip encryption, nonce freshness, AAD mismatch, tampering, truncation, and invalid key size.
+
+This is a cryptographic building block only. No Vodozemac account, Olm session, Megolm session, key directory, Tinode send/receive integration, encrypted SQL queue, or attachment pipeline is implemented yet. The app must not claim E2EE and this code must not be treated as a complete secure-messaging protocol.
 
 ## Required code integration points
 
