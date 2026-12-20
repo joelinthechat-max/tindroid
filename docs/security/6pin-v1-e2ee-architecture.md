@@ -105,3 +105,16 @@ This is a cryptographic building block only. No Vodozemac account, Olm session, 
 ## Rollout rule
 
 Do not merge a partial encryption implementation as “E2EE complete” and do not turn on an E2EE-required flag until all acceptance criteria are implemented. Build and test on a dedicated branch first. Keep the existing `6pin-v1` branch and production deployment unchanged until reviewed and approved.
+
+
+## Implementation status — Android native engine
+
+The Android branch now includes a pinned Vodozemac 0.12.0 Rust crate built as an Android JNI shared library. The JNI surface exposes:
+- Olm account creation, identity-key and one-time-key export, outbound session creation, inbound pre-key acceptance, encryption and decryption.
+- Megolm outbound session creation, authenticated session-key export, inbound session creation, encryption and decryption.
+- Serialization and restoration of Olm accounts, Olm sessions, outbound Megolm sessions and inbound Megolm sessions.
+- A Keystore-backed Java state wrapper for protecting serialized pickle JSON before local persistence.
+
+The CI workflow installs the Android NDK and Rust Android targets, runs native Rust tests, builds arm64-v8a and x86_64 JNI libraries, then runs the Android build and unit tests.
+
+**Not yet complete or enabled:** the JNI API is not yet wired into Tinode's Topic.publish/routeData lifecycle or the app's message database/offline queue. The current Tinode SDK stores incoming data before notifying the UI, and its publish path stores outgoing content before network send. A complete integration must encrypt before local persistence, decrypt before display, and update ratchet state transactionally with queued messages. The V1 public-key directory and authenticated device-key verification flow are also not implemented. Until those are finished and two-device tests pass, the app must not claim end-to-end encryption and the existing plaintext path remains a known blocker.
