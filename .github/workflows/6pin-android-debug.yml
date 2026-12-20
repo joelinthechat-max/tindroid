@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 6pin-v1
+      - 'e2ee/**'
   pull_request:
     branches:
       - 6pin-v1
