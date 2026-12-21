@@ -17,6 +17,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Iterator;
 import java.util.UUID;
 
@@ -37,6 +38,11 @@ public class VodozemacOlmPersistenceTest {
         String scope = "e2ee-instrumentation-" + UUID.randomUUID();
         String prefFile = "sixpin-e2ee-instrumentation";
         SharedPreferences prefs = context.getSharedPreferences(prefFile, Context.MODE_PRIVATE);
+        SharedPreferences identityPrefs = context.getSharedPreferences(
+                "sixpin-e2ee-identities", Context.MODE_PRIVATE);
+        String aliceUid = "usr-journal-alice-" + scope;
+        String bobUid = "usr-journal-bob-" + scope;
+        String aliceDevice = "device-alice-" + scope;
 
         try {
             JSONObject alice = nativeObject(VodozemacBridge.nativeCreateAccount());
@@ -70,9 +76,6 @@ public class VodozemacOlmPersistenceTest {
             // Exercise the production inbound write-ahead journal. It must keep
             // the advanced ratchet and sealed rendering copy together until the
             // exact ciphertext is committed to SQLite.
-            String aliceUid = "usr-journal-alice-" + scope;
-            String bobUid = "usr-journal-bob-" + scope;
-            String aliceDevice = "device-alice-" + scope;
             String pendingFingerprint = "fingerprint-" + scope;
             String localScope = "6pin-test-local-copy:" + bobUid + ":" + aliceUid;
             String sealedLocalCopy = Base64.encodeToString(
@@ -140,7 +143,21 @@ public class VodozemacOlmPersistenceTest {
                 editor.remove(scope + suffix);
             }
             editor.commit();
+            String sessionKey = sessionPreferenceKey(bobUid, aliceUid, aliceDevice);
+            identityPrefs.edit()
+                    .remove("account." + bobUid)
+                    .remove("bundle." + bobUid)
+                    .remove(sessionKey)
+                    .remove("pending-inbound." + sessionKey)
+                    .commit();
         }
+    }
+
+    private static String sessionPreferenceKey(String userId, String peerUid, String peerDeviceId)
+            throws Exception {
+        String scope = "6pin-olm-session:" + userId + ":" + peerUid + ":" + peerDeviceId;
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(scope.getBytes(StandardCharsets.UTF_8));
+        return "session." + Base64.encodeToString(hash, Base64.URL_SAFE | Base64.NO_WRAP);
     }
 
     private static JSONObject nativeObject(String raw) throws Exception {
