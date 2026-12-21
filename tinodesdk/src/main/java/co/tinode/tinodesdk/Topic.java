@@ -2273,7 +2273,14 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
         if (isP2PType() && data.from != null && !mTinode.isMe(data.from)) {
             MessageCrypto crypto = mTinode.getMessageCrypto();
             if (crypto == null) {
-                displayContent = new Drafty("Encrypted message (encryption is unavailable)");
+                // Never persist an unencrypted P2P payload if the crypto provider
+                // is unavailable. The remote server may contain legacy messages.
+                data.content = new Drafty("Message not end-to-end encrypted");
+                displayContent = data.content;
+            } else if (!crypto.isEncrypted(data.content)) {
+                // Historical plaintext must not be written to the local message DB.
+                data.content = new Drafty("Message not end-to-end encrypted");
+                displayContent = data.content;
             } else {
                 if (data.head == null) {
                     data.head = new HashMap<>();
