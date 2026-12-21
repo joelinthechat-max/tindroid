@@ -21,6 +21,7 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import co.tinode.tindroid.media.VxCard;
+import co.tinode.tindroid.security.E2eeAccountRepository;
 import co.tinode.tindroid.security.E2eeIdentityTrustStore;
 import co.tinode.tindroid.security.E2eePublicBundle;
 import co.tinode.tinodesdk.ComTopic;
@@ -290,11 +291,10 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
             return;
         }
 
-        String ownUid = Cache.getTinode().getMyId();
-        co.tinode.tinodesdk.MeTopic<VxCard> me = Cache.getTinode().getMeTopic();
-        VxCard ownCard = me != null ? me.getPub() : null;
-        E2eePublicBundle ownBundle = ownCard != null ? ownCard.e2ee : null;
-        if (ownUid == null || ownBundle == null || !ownBundle.isValidFor(ownUid)) {
+        final E2eePublicBundle ownBundle;
+        try {
+            ownBundle = getPublishedLocalBundle();
+        } catch (Exception ex) {
             status.setText(R.string.e2ee_identity_local_unpublished);
             fingerprint.setText("");
             verify.setVisibility(View.GONE);
@@ -337,6 +337,23 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
         }
     }
 
+    private E2eePublicBundle getPublishedLocalBundle() throws Exception {
+        String ownUid = Cache.getTinode().getMyId();
+        if (ownUid == null || ownUid.isEmpty()) {
+            throw new SecurityException("Authenticated local Tinode identity is required");
+        }
+
+        E2eePublicBundle local = new E2eeAccountRepository(requireContext()).getPublicBundle(ownUid);
+        co.tinode.tinodesdk.MeTopic<VxCard> me = Cache.getTinode().getMeTopic();
+        VxCard publishedCard = me != null ? me.getPub() : null;
+        E2eePublicBundle published = publishedCard != null ? publishedCard.e2ee : null;
+        if (published == null || !published.isValidFor(ownUid)
+                || !published.fingerprint().equals(local.fingerprint())) {
+            throw new SecurityException("The local signed identity is not the identity published to Tinode");
+        }
+        return local;
+    }
+
     private void showPeerFingerprintVerification(E2eePublicBundle displayedBundle, String displayedSharedFingerprint) {
         final FragmentActivity activity = getActivity();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
@@ -375,13 +392,14 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
                     // dialog was open cannot be approved using stale displayed data.
                     VxCard currentCard = mTopic != null ? mTopic.getPub() : null;
                     E2eePublicBundle currentBundle = currentCard != null ? currentCard.e2ee : null;
-                    co.tinode.tinodesdk.MeTopic<VxCard> currentMe = Cache.getTinode().getMeTopic();
-                    VxCard currentOwnCard = currentMe != null ? currentMe.getPub() : null;
-                    E2eePublicBundle currentOwnBundle = currentOwnCard != null ? currentOwnCard.e2ee : null;
-                    String currentUid = Cache.getTinode().getMyId();
+                    E2eePublicBundle currentOwnBundle = null;
+                    try {
+                        currentOwnBundle = getPublishedLocalBundle();
+                    } catch (Exception ignored) {
+                        // A missing or replaced local identity invalidates this verification attempt.
+                    }
                     String currentSharedFingerprint = null;
                     if (currentBundle != null && currentOwnBundle != null
-                            && currentUid != null && currentOwnBundle.isValidFor(currentUid)
                             && currentBundle.isValidFor(mTopic.getName())) {
                         currentSharedFingerprint = E2eePublicBundle.sharedFingerprint(
                                 currentOwnBundle, currentBundle);
