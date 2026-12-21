@@ -9,6 +9,7 @@ import java.io.ByteArrayOutputStream;
 
 import androidx.annotation.NonNull;
 import co.tinode.tindroid.Const;
+import co.tinode.tindroid.security.E2eePublicBundle;
 import co.tinode.tindroid.UtilsBitmap;
 import co.tinode.tinodesdk.model.Mergeable;
 import co.tinode.tinodesdk.model.TheCard;
@@ -18,6 +19,9 @@ import co.tinode.tinodesdk.model.TheCard;
  * Adds avatar conversion from bits to Android bitmap and back.
  */
 public class VxCard extends TheCard {
+    // Signed public E2EE device bundle; never contains private key material.
+    public E2eePublicBundle e2ee;
+
     // Cached copy of the image data (photo.data).
     @JsonIgnore
     protected transient Bitmap mImage = null;
@@ -38,6 +42,7 @@ public class VxCard extends TheCard {
     public VxCard copy() {
         VxCard dst = copy(new VxCard(), this);
         dst.mImage = mImage;
+        dst.e2ee = e2ee != null ? e2ee.copy() : null;
         return dst;
     }
 
