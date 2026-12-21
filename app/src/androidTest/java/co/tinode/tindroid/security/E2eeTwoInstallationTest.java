@@ -1,16 +1,31 @@
 package co.tinode.tindroid.security;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Base64;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HashMap;
 import java.util.UUID;
+
+import co.tinode.tindroid.media.VxCard;
+import co.tinode.tinodesdk.ComTopic;
+import co.tinode.tinodesdk.Tinode;
+import co.tinode.tinodesdk.model.Description;
+import co.tinode.tinodesdk.model.PrivateType;
+import co.tinode.tinodesdk.model.Subscription;
 
 /**
  * End-to-end native Olm test using two independently generated account
@@ -19,6 +34,145 @@ import java.util.UUID;
  */
 @RunWith(AndroidJUnit4.class)
 public class E2eeTwoInstallationTest {
+    @Test
+    public void productionCryptoAdaptersExchangePrivateMessageAndRestoreHistory() throws Exception {
+        assertTrue("Vodozemac JNI must be packaged", VodozemacBridge.isAvailable());
+
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String suffix = UUID.randomUUID().toString();
+        String aliceUid = "usr-crypto-alice-" + suffix;
+        String bobUid = "usr-crypto-bob-" + suffix;
+        SharedPreferences identityPrefs = context.getSharedPreferences(
+                "sixpin-e2ee-identities", Context.MODE_PRIVATE);
+        SharedPreferences trustPrefs = context.getSharedPreferences(
+                "sixpin-e2ee-identity-trust", Context.MODE_PRIVATE);
+
+        try {
+            E2eeAccountRepository accounts = new E2eeAccountRepository(context);
+            E2eePublicBundle aliceBundle = accounts.getPublicBundle(aliceUid);
+            E2eePublicBundle bobBundle = accounts.getPublicBundle(bobUid);
+
+            E2eeIdentityTrustStore trust = new E2eeIdentityTrustStore(context);
+            assertEquals(E2eeIdentityTrustStore.State.FIRST_SEEN, trust.check(aliceUid, bobBundle));
+            assertTrue(trust.markVerified(aliceUid, bobBundle.device_id, bobBundle.fingerprint()));
+            assertEquals(E2eeIdentityTrustStore.State.FIRST_SEEN, trust.check(bobUid, aliceBundle));
+            assertTrue(trust.markVerified(bobUid, aliceBundle.device_id, aliceBundle.fingerprint()));
+
+            TestTinode aliceTinode = new TestTinode(aliceUid);
+            TestTinode bobTinode = new TestTinode(bobUid);
+            TestComTopic aliceTopic = new TestComTopic(aliceTinode, "usr" + bobUid);
+            TestComTopic bobTopic = new TestComTopic(bobTinode, "usr" + aliceUid);
+            aliceTopic.addPeer(bobUid, bobBundle);
+            bobTopic.addPeer(aliceUid, aliceBundle);
+
+            E2eeOlmMessageCrypto aliceCrypto = new E2eeOlmMessageCrypto(context, aliceTinode);
+            E2eeOlmMessageCrypto bobCrypto = new E2eeOlmMessageCrypto(context, bobTinode);
+
+            String firstText = "Production Olm path: Alice to Bob";
+            HashMap<String, Object> aliceHeaders = new HashMap<>();
+            Drafty encrypted = aliceCrypto.encrypt(aliceTopic, new Drafty(firstText), aliceHeaders);
+            assertTrue("actual message adapter must return a recognized ciphertext envelope",
+                    aliceCrypto.isEncrypted(encrypted));
+            assertFalse("wire content must not contain the message plaintext", encrypted.txt.contains(firstText));
+            assertFalse("local rendering metadata must be encrypted",
+                    String.valueOf(aliceHeaders.get(E2eeOlmMessageCrypto.LOCAL_COPY_HEADER)).contains(firstText));
+
+            HashMap<String, Object> bobHeaders = new HashMap<>();
+            Drafty received = bobCrypto.decrypt(bobTopic, aliceUid, encrypted, bobHeaders);
+            assertEquals(firstText, received.txt);
+            Drafty restoredBob = bobCrypto.restoreForDisplay(bobTopic, encrypted, bobHeaders);
+            assertEquals("incoming history must restore from the sealed local copy", firstText, restoredBob.txt);
+            bobCrypto.messagePersisted(bobTopic, aliceUid, encrypted);
+
+            String replyText = "Production Olm path: Bob to Alice";
+            HashMap<String, Object> bobReplyHeaders = new HashMap<>();
+            Drafty encryptedReply = bobCrypto.encrypt(bobTopic, new Drafty(replyText), bobReplyHeaders);
+            assertFalse("reply wire content must not contain plaintext", encryptedReply.txt.contains(replyText));
+
+            HashMap<String, Object> aliceReceiveHeaders = new HashMap<>();
+            Drafty aliceReceivedReply = aliceCrypto.decrypt(
+                    aliceTopic, bobUid, encryptedReply, aliceReceiveHeaders);
+            assertEquals(replyText, aliceReceivedReply.txt);
+            Drafty restoredAlice = aliceCrypto.restoreForDisplay(
+                    aliceTopic, encryptedReply, aliceReceiveHeaders);
+            assertEquals("sender/receiver history must restore from local encrypted metadata",
+                    replyText, restoredAlice.txt);
+            aliceCrypto.messagePersisted(aliceTopic, bobUid, encryptedReply);
+        } finally {
+            String aliceDevice = identityPrefs.getString("device-id", "");
+            String bobDevice = aliceDevice;
+            String aliceSessionKey = sessionPreferenceKey(aliceUid, bobUid, bobDevice);
+            String bobSessionKey = sessionPreferenceKey(bobUid, aliceUid, aliceDevice);
+            identityPrefs.edit()
+                    .remove("account." + aliceUid)
+                    .remove("bundle." + aliceUid)
+                    .remove("account." + bobUid)
+                    .remove("bundle." + bobUid)
+                    .remove(aliceSessionKey)
+                    .remove(bobSessionKey)
+                    .remove("pending-inbound." + aliceSessionKey)
+                    .remove("pending-inbound." + bobSessionKey)
+                    .commit();
+            trustPrefs.edit()
+                    .remove("identity." + trustKey(aliceUid, bobDevice))
+                    .remove("verified." + trustKey(aliceUid, bobDevice))
+                    .remove("identity." + trustKey(bobUid, aliceDevice))
+                    .remove("verified." + trustKey(bobUid, aliceDevice))
+                    .commit();
+        }
+    }
+
+    private static String sessionPreferenceKey(String userId, String peerUid, String peerDeviceId)
+            throws Exception {
+        String scope = "6pin-olm-session:" + userId + ":" + peerUid + ":" + peerDeviceId;
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(scope.getBytes(StandardCharsets.UTF_8));
+        return "session." + Base64.encodeToString(hash, Base64.URL_SAFE | Base64.NO_WRAP);
+    }
+
+    private static String trustKey(String userId, String deviceId) throws Exception {
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(
+                (userId + "\n" + deviceId).getBytes(StandardCharsets.UTF_8));
+        StringBuilder hex = new StringBuilder(hash.length * 2);
+        for (byte value : hash) {
+            hex.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
+        }
+        return hex.toString();
+    }
+
+    private static final class TestTinode extends Tinode {
+        private final String userId;
+
+        TestTinode(String userId) {
+            super("6PIN E2EE instrumentation", "test-only-api-key", null, null);
+            this.userId = userId;
+        }
+
+        @Override
+        public String getMyId() {
+            return userId;
+        }
+
+        @Override
+        public boolean isMe(String candidate) {
+            return userId.equals(candidate);
+        }
+    }
+
+    private static final class TestComTopic extends ComTopic<VxCard> {
+        TestComTopic(Tinode tinode, String name) {
+            super(tinode, name, new Description<VxCard, PrivateType>());
+        }
+
+        void addPeer(String peerUid, E2eePublicBundle bundle) {
+            Subscription<VxCard, PrivateType> peer = new Subscription<>();
+            peer.user = peerUid;
+            VxCard card = new VxCard(peerUid);
+            card.e2ee = bundle;
+            peer.pub = card;
+            addSubToCache(peer);
+        }
+    }
+
     @Test
     public void twoIndependentOlmIdentitiesExchangeCiphertextAndRestoreRatchets() throws Exception {
         assertTrue("Vodozemac JNI must be packaged", VodozemacBridge.isAvailable());
