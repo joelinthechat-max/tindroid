@@ -112,12 +112,19 @@ public final class E2eeCryptoEngine {
 
     private static byte[] encryptWithKey(byte[] plaintext, SecretKey key, byte[] aad)
             throws GeneralSecurityException {
-        byte[] nonce = new byte[NONCE_BYTES];
-        RANDOM.nextBytes(nonce);
+        // Android Keystore keys configured with randomizedEncryptionRequired=true
+        // must generate the GCM IV themselves. Supplying a caller-generated IV can
+        // be rejected by the Keystore provider even when the IV is otherwise valid.
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, nonce));
+        cipher.init(Cipher.ENCRYPT_MODE, key);
+        byte[] nonce = cipher.getIV();
+        if (nonce == null || nonce.length != NONCE_BYTES) {
+            throw new GeneralSecurityException("Android Keystore returned an invalid GCM IV");
+        }
         cipher.updateAAD(aad);
         byte[] ciphertext = cipher.doFinal(plaintext);
+        // Persist the provider-generated IV with the ciphertext: decryption must
+        // use this exact nonce, while the next encryption obtains a fresh one.
         return ByteBuffer.allocate(HEADER_BYTES + ciphertext.length)
                 .put(MAGIC).put(nonce).put(ciphertext).array();
     }
