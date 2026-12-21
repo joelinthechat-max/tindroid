@@ -1179,6 +1179,13 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
     }
 
     protected PromisedReply<ServerMessage> publish(final Drafty content, Map<String, Object> head, final long msgId) {
+        // Local-only encrypted rendering metadata is persisted in SQLite but
+        // must never be sent to Tinode or included in an offline retry request.
+        if (head != null && head.containsKey("_6pin_local_copy")) {
+            head = new HashMap<>(head);
+            head.remove("_6pin_local_copy");
+        }
+
         String[] attachments = null;
         if (!content.isPlain()) {
             if (head == null) {
@@ -1205,7 +1212,9 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
                             mStore.msgSyncing(Topic.this, msgId, false);
 
                             // Update cached message.
-                            mTinode.setLastMessage(getName(), mStore.getMessagePreviewById(msgId));
+                            Storage.Message preview = mStore.getMessagePreviewById(msgId);
+                            mTinode.restoreMessageForDisplay(Topic.this, preview);
+                            mTinode.setLastMessage(getName(), preview);
                         }
                         // Rethrow exception to trigger the next possible failure listener.
                         throw err;
@@ -1229,32 +1238,55 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
      * @param extraHeaders additional message headers.
      */
     public PromisedReply<ServerMessage> publish(final Drafty content, final Map<String, Object> extraHeaders) {
-        final Map<String, Object> head;
+        Map<String, Object> mutableHead;
         if (!content.isPlain() || (extraHeaders != null && !extraHeaders.isEmpty())) {
-            head = new HashMap<>();
+            mutableHead = new HashMap<>();
             if (extraHeaders != null) {
-                head.putAll(extraHeaders);
+                mutableHead.putAll(extraHeaders);
             }
             if (!content.isPlain()) {
-                head.put("mime", Drafty.MIME_TYPE);
+                mutableHead.put("mime", Drafty.MIME_TYPE);
             }
-            if (head.get("webrtc") != null) {
-                Drafty.updateVideoEnt(content, head, false);
+            if (mutableHead.get("webrtc") != null) {
+                Drafty.updateVideoEnt(content, mutableHead, false);
             }
         } else {
-            head = null;
+            mutableHead = null;
         }
 
+        Drafty preparedContent = content;
+        if (isP2PType()) {
+            if (mTinode.getMessageCrypto() == null) {
+                return new PromisedReply<>(new IllegalStateException(
+                        "6PIN private messaging encryption is not configured"));
+            }
+            if (mutableHead == null) {
+                mutableHead = new HashMap<>();
+            }
+            try {
+                preparedContent = mTinode.encryptMessage(this, content, mutableHead);
+                mutableHead.put("e2ee", "6pin-olm-v1");
+            } catch (Exception ex) {
+                return new PromisedReply<>(ex);
+            }
+        }
+
+        final Map<String, Object> head = mutableHead;
+        final Drafty wireContent = preparedContent;
         final Storage.Message msg;
         if (mStore != null) {
-            msg = mStore.msgSend(this, content, head);
+            msg = mStore.msgSend(this, wireContent, head);
         } else {
             msg = null;
         }
 
         final long msgId;
         if (msg != null) {
-            // Cache the message.
+            // Keep plaintext only in this transient in-memory object. The database
+            // row and Tinode request contain the encrypted wire payload.
+            if (isP2PType()) {
+                msg.setContent(content);
+            }
             mTinode.setLastMessage(getName(), msg);
             msgId = msg.getDbId();
         } else {
@@ -1262,14 +1294,14 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
         }
 
         if (mAttached > 0) {
-            return publish(content, head, msgId);
+            return publish(wireContent, head, msgId);
         } else {
             return subscribe()
                     .thenApply(new PromisedReply.SuccessListener<>() {
                         @Override
                         public PromisedReply<ServerMessage> onSuccess(ServerMessage result) {
                             mAttached++;
-                            return publish(content, head, msgId);
+                            return publish(wireContent, head, msgId);
                         }
                     })
                     .thenCatch(new PromisedReply.FailureListener<>() {
@@ -1374,7 +1406,9 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
         if (mStore == null) {
             return null;
         }
-        return mStore.getMessageBySeq(this, seq);
+        Storage.Message msg = mStore.getMessageBySeq(this, seq);
+        mTinode.restoreMessageForDisplay(this, msg);
+        return msg;
     }
 
     /**
@@ -2213,14 +2247,40 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
     }
 
     protected void routeData(MsgServerData data) {
+        Drafty displayContent = data.content;
+        if (isP2PType() && data.from != null && !mTinode.isMe(data.from)) {
+            MessageCrypto crypto = mTinode.getMessageCrypto();
+            if (crypto == null) {
+                displayContent = new Drafty("Encrypted message (encryption is unavailable)");
+            } else {
+                if (data.head == null) {
+                    data.head = new HashMap<>();
+                } else {
+                    data.head = new HashMap<>(data.head);
+                }
+                try {
+                    displayContent = mTinode.decryptMessage(this, data.from, data.content, data.head);
+                } catch (Exception ex) {
+                    Log.w(TAG, "Failed to decrypt private message", ex);
+                    displayContent = new Drafty("Encrypted message (unable to decrypt)");
+                }
+            }
+        }
+
         if (mStore != null) {
             Storage.Message msg = mStore.msgReceived(this, getSubscription(data.from), data);
             if (msg != null) {
+                if (isP2PType()) {
+                    msg.setContent(displayContent);
+                }
                 mTinode.setLastMessage(getName(), msg);
                 noteRecv(mTinode.isMe(data.from));
             }
         } else {
             noteRecv(mTinode.isMe(data.from));
+        }
+        if (isP2PType() && displayContent != null) {
+            data.content = displayContent;
         }
         setSeq(data.seq);
         setTouched(data.ts);
