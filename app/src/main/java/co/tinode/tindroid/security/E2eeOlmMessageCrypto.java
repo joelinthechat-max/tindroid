@@ -54,6 +54,10 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             throws Exception {
         requireTopic(topic);
         requireNative();
+        if (headers != null && headers.containsKey("webrtc")) {
+            throw new GeneralSecurityException(
+                    "Calls are disabled until their signalling and media are protected end to end");
+        }
         if (plaintext == null) {
             throw new IllegalArgumentException("Message content is required");
         }
@@ -97,9 +101,8 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         requireTopic(topic);
         requireNative();
         if (!isEncrypted(ciphertext)) {
-            // Existing pre-E2EE messages remain readable, but outgoing P2P
-            // messages are always encrypted by Topic.publish().
-            return ciphertext;
+            throw new GeneralSecurityException(
+                    "Refusing to accept a plaintext message in a 6PIN private conversation");
         }
 
         JSONObject envelope = new JSONObject(ciphertext.txt);
@@ -153,7 +156,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         if (isEncrypted(storedContent)) {
             return new Drafty("Encrypted message (local copy unavailable)");
         }
-        return storedContent;
+        return new Drafty("Older message is not end-to-end encrypted");
     }
 
     @Override
