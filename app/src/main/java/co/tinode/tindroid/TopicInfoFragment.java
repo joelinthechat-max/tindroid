@@ -51,6 +51,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import co.tinode.tindroid.account.ContactsManager;
 import co.tinode.tindroid.db.StoredSubscription;
 import co.tinode.tindroid.media.VxCard;
+import co.tinode.tindroid.security.E2eeAccountRepository;
 import co.tinode.tindroid.security.E2eeIdentityTrustStore;
 import co.tinode.tindroid.security.E2eePublicBundle;
 import co.tinode.tindroid.widgets.HorizontalListDivider;
@@ -345,6 +346,13 @@ public class TopicInfoFragment extends Fragment implements MenuProvider, Message
         }
         final String fingerprint = bundle.fingerprint();
         final String formattedFingerprint = formatE2eeFingerprint(fingerprint);
+        String ownFingerprint;
+        try {
+            ownFingerprint = formatE2eeFingerprint(
+                    new E2eeAccountRepository(activity).getPublicBundle(ownUid).fingerprint());
+        } catch (Exception ex) {
+            ownFingerprint = "Unavailable";
+        }
 
         final String status;
         switch (state) {
@@ -367,8 +375,9 @@ public class TopicInfoFragment extends Fragment implements MenuProvider, Message
 
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle("6PIN security code")
-                .setMessage(status + "\n\n" + formattedFingerprint
-                        + "\n\nCompare every group with your contact using another trusted channel. Copying or viewing the code alone does not verify it.")
+                .setMessage(status + "\n\nYour installation code:\n" + ownFingerprint
+                        + "\n\nContact's installation code:\n" + formattedFingerprint
+                        + "\n\nCompare both codes with your contact using another trusted channel. The code shown as your own here should match the contact's code for you on their device. Viewing a code alone does not verify it.")
                 .setNegativeButton("Copy code", (dialog, which) -> {
                     android.content.ClipboardManager clipboard =
                             (android.content.ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
