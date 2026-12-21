@@ -166,6 +166,7 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
 
             fragment.findViewById(R.id.singleUserPermissionsWrapper).setVisibility(View.VISIBLE);
             fragment.findViewById(R.id.p2pPermissionsWrapper).setVisibility(View.GONE);
+            fragment.findViewById(R.id.e2eeIdentityWrapper).setVisibility(View.GONE);
             blockContact.setVisibility(View.GONE);
             reportContact.setVisibility(View.GONE);
 
