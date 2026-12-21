@@ -21,6 +21,7 @@ import androidx.annotation.Nullable;
 import co.tinode.tindroid.db.BaseDb;
 import co.tinode.tindroid.media.VxCard;
 import co.tinode.tindroid.security.E2eeAccountRepository;
+import co.tinode.tindroid.security.E2eeOlmMessageCrypto;
 import co.tinode.tindroid.services.CallConnection;
 import co.tinode.tinodesdk.ComTopic;
 import co.tinode.tinodesdk.FndTopic;
@@ -66,6 +67,10 @@ public class Cache {
             sInstance.mTinode.setDefaultTypeOfMetaPacket(VxCard.class, PrivateType.class);
             sInstance.mTinode.setMeTypeOfMetaPacket(VxCard.class);
             sInstance.mTinode.setFndTypeOfMetaPacket(VxCard.class);
+            // Private 1:1 messages must use Olm; Topic.publish fails closed if
+            // this provider is unavailable or a peer has no signed key bundle.
+            sInstance.mTinode.setMessageCrypto(new E2eeOlmMessageCrypto(
+                    TindroidApp.getAppContext(), sInstance.mTinode));
 
             // Set device language
             sInstance.mTinode.setLanguage(Locale.getDefault().toString());
