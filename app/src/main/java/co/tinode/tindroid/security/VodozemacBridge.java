@@ -39,6 +39,12 @@ public final class VodozemacBridge {
     public static native String nativeAcceptPreKey(String accountPickleJson,
             String remoteIdentityKeyBase64, String preKeyMessageJson);
 
+    /** Signs a canonical public-key bundle with the account's permanent Ed25519 identity key. */
+    public static native String nativeSign(String accountPickleJson, String message);
+
+    /** Verifies a signed public-key bundle using the advertised Ed25519 fingerprint key. */
+    public static native String nativeVerify(String signingKeyBase64, String message, String signatureBase64);
+
     /** Encrypts one private-chat message; persist the returned updated session pickle. */
     public static native String nativeOlmEncrypt(String sessionPickleJson, String plaintext);
 
