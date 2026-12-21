@@ -291,7 +291,7 @@ public class SqlStore implements Storage {
                 // A prior delivery may already have committed the ciphertext
                 // before the app died while clearing its E2EE recovery journal.
                 // Treat that same server sequence as an idempotent success.
-                msg.id = MessageDb.getExistingMessageIdBySeq(db, topicId, msg.seq);
+                msg.id = MessageDb.getExistingMessageIdBySeq(db, topicId, msg.seq, m.from, m.content);
             }
 
             if (msg.id > 0 && TopicDb.msgReceived(db, topic, msg.ts, msg.seq)) {
