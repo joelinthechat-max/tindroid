@@ -20,6 +20,7 @@ import androidx.annotation.Nullable;
 
 import co.tinode.tindroid.db.BaseDb;
 import co.tinode.tindroid.media.VxCard;
+import co.tinode.tindroid.security.E2eeAccountRepository;
 import co.tinode.tindroid.services.CallConnection;
 import co.tinode.tinodesdk.ComTopic;
 import co.tinode.tinodesdk.FndTopic;
@@ -299,8 +300,9 @@ public class Cache {
         final MeTopic<VxCard> me = getTinode().getOrCreateMeTopic();
         me.addListener(l);
 
+        PromisedReply<ServerMessage> attached;
         if (!me.isAttached()) {
-            return me.subscribe(null, me
+            attached = me.subscribe(null, me
                     .getMetaGetBuilder()
                     .withCred()
                     .withDesc()
@@ -308,8 +310,22 @@ public class Cache {
                     .withTags()
                     .build());
         } else {
-            return new PromisedReply<>((ServerMessage) null);
+            attached = new PromisedReply<>((ServerMessage) null);
         }
+
+        // Publish the signed public device identity in the existing Tinode
+        // contact card after the authenticated 'me' topic is available.
+        return attached.thenApply(new PromisedReply.SuccessListener<>() {
+            @Override
+            public PromisedReply<ServerMessage> onSuccess(ServerMessage result) {
+                String uid = getTinode().getMyId();
+                if (uid == null || uid.isEmpty()) {
+                    return new PromisedReply<>((ServerMessage) null);
+                }
+                return new E2eeAccountRepository(TindroidApp.getAppContext())
+                        .publishOnMeTopic(me, uid);
+            }
+        });
     }
 
     static PromisedReply<ServerMessage> attachFndTopic(@NotNull FndTopic.FndListener<VxCard> l) {
