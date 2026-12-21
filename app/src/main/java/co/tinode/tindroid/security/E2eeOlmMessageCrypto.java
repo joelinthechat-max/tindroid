@@ -11,6 +11,7 @@ import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Map;
+import java.util.Collection;
 
 import co.tinode.tindroid.media.VxCard;
 import co.tinode.tinodesdk.MessageCrypto;
@@ -59,7 +60,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         rejectUnencryptedAttachments(plaintext);
 
         String ownUid = requireOwnUid();
-        String peerUid = topic.getName();
+        String peerUid = resolvePeerUid(topic, ownUid);
         E2eePublicBundle peer = getPeerBundle(topic, peerUid);
         verifyPeerBundle(peer, peerUid);
 
@@ -165,6 +166,33 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         } catch (Exception ignored) {
             return false;
         }
+    }
+
+    private String resolvePeerUid(Topic topic, String ownUid) throws GeneralSecurityException {
+        Collection<?> subscriptions = topic.getSubscriptions();
+        if (subscriptions == null || subscriptions.isEmpty()) {
+            throw new GeneralSecurityException("Peer subscription list is not available yet");
+        }
+        String peerUid = null;
+        for (Object value : subscriptions) {
+            if (!(value instanceof Subscription)) {
+                continue;
+            }
+            Subscription<?, ?> subscription = (Subscription<?, ?>) value;
+            String uid = subscription.user;
+            if (uid == null || uid.isEmpty() || uid.equals(ownUid)) {
+                continue;
+            }
+            if (peerUid != null && !peerUid.equals(uid)) {
+                throw new GeneralSecurityException(
+                        "Expected a single peer in a 1:1 Olm topic; refusing ambiguous routing");
+            }
+            peerUid = uid;
+        }
+        if (peerUid == null) {
+            throw new GeneralSecurityException("The other participant's Tinode UID is not available yet");
+        }
+        return peerUid;
     }
 
     private E2eePublicBundle getPeerBundle(Topic topic, String peerUid) throws Exception {
