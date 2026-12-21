@@ -13,14 +13,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 /**
- * End-to-end native Olm test using two independently generated installation
- * identities. It exercises signed public-key exchange, first-message pre-key
+ * End-to-end native Olm test using two independently generated account
+ * identities in one Android test process. It exercises signed public-key exchange, first-message pre-key
  * delivery, both ratchet directions, and Keystore-sealed offline state.
  */
 @RunWith(AndroidJUnit4.class)
 public class E2eeTwoInstallationTest {
     @Test
-    public void twoIndependentInstallationsExchangeOnlyCiphertextAndRestoreRatchets() throws Exception {
+    public void twoIndependentOlmIdentitiesExchangeCiphertextAndRestoreRatchets() throws Exception {
         assertTrue("Vodozemac JNI must be packaged", VodozemacBridge.isAvailable());
 
         String aliceUid = "usr-alice-" + UUID.randomUUID();
