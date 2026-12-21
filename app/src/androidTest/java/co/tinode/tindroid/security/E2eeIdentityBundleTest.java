@@ -35,6 +35,18 @@ public class E2eeIdentityBundleTest {
             JSONObject accountJson = new JSONObject(VodozemacBridge.nativeCreateAccount());
             E2eePublicBundle first = E2eePublicBundle.create(userId, deviceId, accountJson.toString());
             assertTrue(first.isValidFor(userId));
+
+            JSONObject secondAccountJson = new JSONObject(VodozemacBridge.nativeCreateAccount());
+            E2eePublicBundle second = E2eePublicBundle.create(
+                    "usr-second-identity-test", "device-" + UUID.randomUUID(), secondAccountJson.toString());
+            String sharedAB = E2eePublicBundle.sharedFingerprint(first, second);
+            assertEquals("Both devices must derive the same safety number",
+                    sharedAB, E2eePublicBundle.sharedFingerprint(second, first));
+            JSONObject replacementAccountJson = new JSONObject(VodozemacBridge.nativeCreateAccount());
+            E2eePublicBundle changedSecond = E2eePublicBundle.create(
+                    second.user_id, second.device_id, replacementAccountJson.toString());
+            assertNotEquals("Changing either identity must change the shared safety number",
+                    sharedAB, E2eePublicBundle.sharedFingerprint(first, changedSecond));
             assertFalse(first.isValidFor("usr-another-user"));
             assertEquals(E2eeIdentityTrustStore.State.FIRST_SEEN,
                     new E2eeIdentityTrustStore(context).check(userId, first));

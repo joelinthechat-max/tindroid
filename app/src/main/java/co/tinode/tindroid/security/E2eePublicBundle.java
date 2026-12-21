@@ -112,7 +112,14 @@ public final class E2eePublicBundle {
 
     /** Full SHA-256 fingerprint grouped for manual comparison across a trusted channel. */
     public String formattedFingerprint() {
-        String hex = fingerprint().toUpperCase(Locale.ROOT);
+        return formatFingerprint(fingerprint());
+    }
+
+    public static String formatFingerprint(String value) {
+        if (value == null || !value.matches("[0-9a-fA-F]{64}")) {
+            throw new IllegalArgumentException("A complete SHA-256 fingerprint is required");
+        }
+        String hex = value.toUpperCase(Locale.ROOT);
         StringBuilder formatted = new StringBuilder(hex.length() + 15);
         for (int i = 0; i < hex.length(); i += 4) {
             if (i > 0) {
@@ -121,6 +128,37 @@ public final class E2eePublicBundle {
             formatted.append(hex, i, Math.min(i + 4, hex.length()));
         }
         return formatted.toString();
+    }
+
+    /**
+     * Returns the same safety number on both devices by hashing both verified
+     * account/device fingerprints in deterministic order.
+     */
+    public static String sharedFingerprint(E2eePublicBundle first, E2eePublicBundle second) {
+        if (first == null || second == null
+                || !first.isValidFor(first.user_id) || !second.isValidFor(second.user_id)
+                || first.user_id.equals(second.user_id) && first.device_id.equals(second.device_id)) {
+            throw new IllegalArgumentException("Two valid, distinct 6PIN device identities are required");
+        }
+        String left = first.user_id + "\n" + first.device_id + "\n" + first.fingerprint();
+        String right = second.user_id + "\n" + second.device_id + "\n" + second.fingerprint();
+        if (left.compareTo(right) > 0) {
+            String swap = left;
+            left = right;
+            right = swap;
+        }
+        try {
+            byte[] material = ("6PIN-E2EE-SAFETY-NUMBER\n" + field(left) + field(right))
+                    .getBytes(StandardCharsets.UTF_8);
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(material);
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte b : hash) {
+                hex.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
     }
 
     public E2eePublicBundle copy() {

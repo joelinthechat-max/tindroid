@@ -290,9 +290,30 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
             return;
         }
 
+        String ownUid = Cache.getTinode().getMyId();
+        co.tinode.tinodesdk.MeTopic<VxCard> me = Cache.getTinode().getMeTopic();
+        VxCard ownCard = me != null ? me.getPub() : null;
+        E2eePublicBundle ownBundle = ownCard != null ? ownCard.e2ee : null;
+        if (ownUid == null || ownBundle == null || !ownBundle.isValidFor(ownUid)) {
+            status.setText(R.string.e2ee_identity_local_unpublished);
+            fingerprint.setText("");
+            verify.setVisibility(View.GONE);
+            return;
+        }
+
+        final String sharedFingerprint;
+        try {
+            sharedFingerprint = E2eePublicBundle.sharedFingerprint(ownBundle, bundle);
+        } catch (RuntimeException ex) {
+            status.setText(R.string.e2ee_identity_invalid);
+            fingerprint.setText("");
+            verify.setVisibility(View.GONE);
+            return;
+        }
+
         E2eeIdentityTrustStore trust = new E2eeIdentityTrustStore(requireContext());
         E2eeIdentityTrustStore.State state = trust.check(peerUid, bundle);
-        fingerprint.setText(bundle.formattedFingerprint());
+        fingerprint.setText(E2eePublicBundle.formatFingerprint(sharedFingerprint));
         switch (state) {
             case VERIFIED:
                 status.setText(R.string.e2ee_identity_verified);
@@ -302,7 +323,7 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
             case TRUSTED_TOFU:
                 status.setText(R.string.e2ee_identity_unverified);
                 verify.setVisibility(View.VISIBLE);
-                verify.setOnClickListener(v -> showPeerFingerprintVerification(bundle));
+                verify.setOnClickListener(v -> showPeerFingerprintVerification(bundle, sharedFingerprint));
                 break;
             case IDENTITY_CHANGED:
                 status.setText(R.string.e2ee_identity_changed);
@@ -316,7 +337,7 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
         }
     }
 
-    private void showPeerFingerprintVerification(E2eePublicBundle displayedBundle) {
+    private void showPeerFingerprintVerification(E2eePublicBundle displayedBundle, String displayedSharedFingerprint) {
         final FragmentActivity activity = getActivity();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
@@ -334,7 +355,7 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
         final AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(R.string.e2ee_verify_fingerprint_title)
                 .setMessage(activity.getString(R.string.e2ee_verify_fingerprint_prompt,
-                        displayedBundle.formattedFingerprint()))
+                        E2eePublicBundle.formatFingerprint(displayedSharedFingerprint)))
                 .setView(enteredFingerprint)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.e2ee_verify_fingerprint_action, null)
@@ -344,7 +365,7 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
                     String typed = enteredFingerprint.getText().toString()
                             .replaceAll("[^0-9A-Fa-f]", "")
                             .toUpperCase(java.util.Locale.ROOT);
-                    String expected = displayedBundle.fingerprint().toUpperCase(java.util.Locale.ROOT);
+                    String expected = displayedSharedFingerprint.toUpperCase(java.util.Locale.ROOT);
                     if (!expected.equals(typed)) {
                         enteredFingerprint.setError(getString(R.string.e2ee_verify_fingerprint_mismatch));
                         return;
@@ -354,9 +375,22 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
                     // dialog was open cannot be approved using stale displayed data.
                     VxCard currentCard = mTopic != null ? mTopic.getPub() : null;
                     E2eePublicBundle currentBundle = currentCard != null ? currentCard.e2ee : null;
+                    co.tinode.tinodesdk.MeTopic<VxCard> currentMe = Cache.getTinode().getMeTopic();
+                    VxCard currentOwnCard = currentMe != null ? currentMe.getPub() : null;
+                    E2eePublicBundle currentOwnBundle = currentOwnCard != null ? currentOwnCard.e2ee : null;
+                    String currentUid = Cache.getTinode().getMyId();
+                    String currentSharedFingerprint = null;
+                    if (currentBundle != null && currentOwnBundle != null
+                            && currentUid != null && currentOwnBundle.isValidFor(currentUid)
+                            && currentBundle.isValidFor(mTopic.getName())) {
+                        currentSharedFingerprint = E2eePublicBundle.sharedFingerprint(
+                                currentOwnBundle, currentBundle);
+                    }
                     if (currentBundle == null
                             || !currentBundle.isValidFor(mTopic.getName())
-                            || !currentBundle.fingerprint().equals(displayedBundle.fingerprint())) {
+                            || !currentBundle.fingerprint().equals(displayedBundle.fingerprint())
+                            || currentSharedFingerprint == null
+                            || !currentSharedFingerprint.equals(displayedSharedFingerprint)) {
                         Toast.makeText(activity, R.string.e2ee_identity_changed, Toast.LENGTH_LONG).show();
                         updateE2eeIdentity();
                         dialog.dismiss();
