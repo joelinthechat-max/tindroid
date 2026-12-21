@@ -101,7 +101,7 @@
     <string name="e2ee_identity_changed">WARNING: This identity changed after it was first recorded. Messaging is blocked. Confirm the change through a separate trusted channel and do not accept it from this screen.</string>
     <string name="e2ee_verify_fingerprint_button">Verify identity</string>
     <string name="e2ee_verify_fingerprint_title">Compare shared safety numbers</string>
-    <string name="e2ee_verify_fingerprint_prompt">Compare this shared safety number with the exact same value shown on the other person's device through a separate trusted channel. Then enter that same value below.\n\n%1$s</string>
+    <string name="e2ee_verify_fingerprint_prompt">Compare this shared safety number with the exact same value shown on the other person\'s device through a separate trusted channel. Then enter that same value below.\n\n%1$s</string>
     <string name="e2ee_verify_fingerprint_hint">Enter the shared 64-character safety number</string>
     <string name="e2ee_verify_fingerprint_action">Confirm match</string>
     <string name="e2ee_verify_fingerprint_mismatch">The safety number does not match. Compare all 64 characters.</string>
