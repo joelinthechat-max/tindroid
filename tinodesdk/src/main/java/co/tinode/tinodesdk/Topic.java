@@ -1256,6 +1256,13 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
 
         Drafty preparedContent = content;
         if (isP2PType()) {
+            // An encrypted message must have a durable local outbox record before
+            // it can be sent. Otherwise a transient storage failure could publish
+            // ciphertext which this installation cannot retry or restore.
+            if (mStore == null) {
+                return new PromisedReply<>(new IllegalStateException(
+                        "6PIN encrypted messaging requires an available local message store"));
+            }
             if (mTinode.getMessageCrypto() == null) {
                 return new PromisedReply<>(new IllegalStateException(
                         "6PIN private messaging encryption is not configured"));
@@ -1278,6 +1285,10 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
             msg = mStore.msgSend(this, wireContent, head);
         } else {
             msg = null;
+        }
+        if (isP2PType() && msg == null) {
+            return new PromisedReply<>(new IllegalStateException(
+                    "Encrypted message was not saved to the local outbox; it was not sent"));
         }
 
         final long msgId;
