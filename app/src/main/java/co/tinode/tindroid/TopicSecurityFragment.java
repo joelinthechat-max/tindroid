@@ -4,11 +4,14 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.text.InputType;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.EditText;
+import android.widget.Toast;
 
 import java.util.HashMap;
 
@@ -18,6 +21,8 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import co.tinode.tindroid.media.VxCard;
+import co.tinode.tindroid.security.E2eeIdentityTrustStore;
+import co.tinode.tindroid.security.E2eePublicBundle;
 import co.tinode.tinodesdk.ComTopic;
 import co.tinode.tinodesdk.PromisedReply;
 import co.tinode.tinodesdk.Tinode;
@@ -197,10 +202,12 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
             reportChannel.setVisibility(View.GONE);
             reportContact.setVisibility(View.VISIBLE);
             blockContact.setVisibility(View.VISIBLE);
+            updateE2eeIdentity();
         } else {
             // Slf topic
             fragment.findViewById(R.id.singleUserPermissionsWrapper).setVisibility(View.GONE);
             fragment.findViewById(R.id.p2pPermissionsWrapper).setVisibility(View.GONE);
+            fragment.findViewById(R.id.e2eeIdentityWrapper).setVisibility(View.GONE);
             defaultPermissions.setVisibility(View.GONE);
             deleteGroup.setVisibility(View.GONE);
             reportGroup.setVisibility(View.GONE);
@@ -231,6 +238,9 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
         if (sub != null && sub.acs != null) {
             ((TextView) fragment.findViewById(R.id.userTwo)).setText(sub.acs.getGiven());
         }
+        if (mTopic.isP2PType()) {
+            updateE2eeIdentity();
+        }
     }
 
     // Called when topic description is changed.
@@ -245,6 +255,130 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
 
         ((TextView) fragment.findViewById(R.id.authPermissions)).setText(mTopic.getAuthAcsStr());
         ((TextView) fragment.findViewById(R.id.anonPermissions)).setText(mTopic.getAnonAcsStr());
+    }
+
+    /**
+     * Displays the peer's signed identity and requires an out-of-band fingerprint
+     * comparison before the Olm message path will accept the identity.
+     */
+    private void updateE2eeIdentity() {
+        View fragment = getView();
+        if (fragment == null || mTopic == null || !mTopic.isP2PType()) {
+            return;
+        }
+
+        View wrapper = fragment.findViewById(R.id.e2eeIdentityWrapper);
+        TextView status = fragment.findViewById(R.id.e2eeIdentityStatus);
+        TextView fingerprint = fragment.findViewById(R.id.e2eeIdentityFingerprint);
+        android.widget.Button verify = fragment.findViewById(R.id.e2eeVerifyIdentity);
+        wrapper.setVisibility(View.VISIBLE);
+
+        VxCard peerCard = mTopic.getPub();
+        E2eePublicBundle bundle = peerCard != null ? peerCard.e2ee : null;
+        if (bundle == null) {
+            status.setText(R.string.e2ee_identity_missing);
+            fingerprint.setText("");
+            verify.setVisibility(View.GONE);
+            return;
+        }
+
+        String peerUid = mTopic.getName();
+        if (!bundle.isValidFor(peerUid)) {
+            status.setText(R.string.e2ee_identity_invalid);
+            fingerprint.setText("");
+            verify.setVisibility(View.GONE);
+            return;
+        }
+
+        E2eeIdentityTrustStore trust = new E2eeIdentityTrustStore(requireContext());
+        E2eeIdentityTrustStore.State state = trust.check(peerUid, bundle);
+        fingerprint.setText(bundle.formattedFingerprint());
+        switch (state) {
+            case VERIFIED:
+                status.setText(R.string.e2ee_identity_verified);
+                verify.setVisibility(View.GONE);
+                break;
+            case FIRST_SEEN:
+            case TRUSTED_TOFU:
+                status.setText(R.string.e2ee_identity_unverified);
+                verify.setVisibility(View.VISIBLE);
+                verify.setOnClickListener(v -> showPeerFingerprintVerification(bundle));
+                break;
+            case IDENTITY_CHANGED:
+                status.setText(R.string.e2ee_identity_changed);
+                verify.setVisibility(View.GONE);
+                break;
+            case INVALID:
+            default:
+                status.setText(R.string.e2ee_identity_invalid);
+                verify.setVisibility(View.GONE);
+                break;
+        }
+    }
+
+    private void showPeerFingerprintVerification(E2eePublicBundle displayedBundle) {
+        final FragmentActivity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+
+        final EditText enteredFingerprint = new EditText(activity);
+        enteredFingerprint.setSingleLine(true);
+        enteredFingerprint.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        enteredFingerprint.setHint(R.string.e2ee_verify_fingerprint_hint);
+        enteredFingerprint.setTextSize(14);
+
+        final AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle(R.string.e2ee_verify_fingerprint_title)
+                .setMessage(activity.getString(R.string.e2ee_verify_fingerprint_prompt,
+                        displayedBundle.formattedFingerprint()))
+                .setView(enteredFingerprint)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.e2ee_verify_fingerprint_action, null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(button -> {
+                    String typed = enteredFingerprint.getText().toString()
+                            .replaceAll("[^0-9A-Fa-f]", "")
+                            .toUpperCase(java.util.Locale.ROOT);
+                    String expected = displayedBundle.fingerprint().toUpperCase(java.util.Locale.ROOT);
+                    if (!expected.equals(typed)) {
+                        enteredFingerprint.setError(getString(R.string.e2ee_verify_fingerprint_mismatch));
+                        return;
+                    }
+
+                    // Re-read the current server profile so a key update while the
+                    // dialog was open cannot be approved using stale displayed data.
+                    VxCard currentCard = mTopic != null ? mTopic.getPub() : null;
+                    E2eePublicBundle currentBundle = currentCard != null ? currentCard.e2ee : null;
+                    if (currentBundle == null
+                            || !currentBundle.isValidFor(mTopic.getName())
+                            || !currentBundle.fingerprint().equals(displayedBundle.fingerprint())) {
+                        Toast.makeText(activity, R.string.e2ee_identity_changed, Toast.LENGTH_LONG).show();
+                        updateE2eeIdentity();
+                        dialog.dismiss();
+                        return;
+                    }
+
+                    E2eeIdentityTrustStore trust = new E2eeIdentityTrustStore(activity);
+                    if (!trust.markVerified(mTopic.getName(), currentBundle.device_id,
+                            currentBundle.fingerprint())) {
+                        Toast.makeText(activity, R.string.e2ee_verify_fingerprint_failed,
+                                Toast.LENGTH_LONG).show();
+                        updateE2eeIdentity();
+                        dialog.dismiss();
+                        return;
+                    }
+
+                    Toast.makeText(activity, R.string.e2ee_verify_fingerprint_success,
+                            Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                    updateE2eeIdentity();
+                }));
+        dialog.show();
     }
 
     // Confirmation dialog "Do you really want to do X?"

@@ -118,3 +118,14 @@ The Android branch now includes a pinned Vodozemac 0.12.0 Rust crate built as an
 The CI workflow installs the Android NDK and Rust Android targets, runs native Rust tests, builds arm64-v8a and x86_64 JNI libraries, then runs the Android build and unit tests.
 
 **Not yet complete or enabled:** the JNI API is not yet wired into Tinode's Topic.publish/routeData lifecycle or the app's message database/offline queue. The current Tinode SDK stores incoming data before notifying the UI, and its publish path stores outgoing content before network send. A complete integration must encrypt before local persistence, decrypt before display, and update ratchet state transactionally with queued messages. The V1 public-key directory and authenticated device-key verification flow are also not implemented. Until those are finished and two-device tests pass, the app must not claim end-to-end encryption and the existing plaintext path remains a known blocker.
+
+
+## Authenticated public-key exchange and peer verification
+
+The Android branch publishes a versioned `e2ee` field in the authenticated Tinode user's existing public card. The device's Ed25519 identity key signs a canonical, length-prefixed bundle containing the Tinode UID, stable installation ID, Curve25519 identity key, Ed25519 signing key, and the signed Olm fallback key. Recipients verify that signature natively before they pin or use the bundle.
+
+The conversation security screen displays the peer's complete SHA-256 fingerprint. Each participant must compare the complete fingerprint with the other participant over a separate trusted channel and enter the other device's fingerprint before the local trust record becomes verified. The message crypto provider accepts only the verified, unchanged fingerprint. Invalid signatures, missing bundles, and changed identities fail closed.
+
+Publishing is also fail-closed: the app propagates publication errors, and it refuses to overwrite a different bundle already published for the account. Reinstallation or loss of the local Keystore/account key therefore requires an explicit identity-recovery process; it does not silently replace the identity contacts may have pinned.
+
+**Remaining protocol limitation:** V1 publishes a signed fallback key in the public profile because the current Tinode deployment does not expose an atomic one-time-pre-key claim API. The signed fallback key authenticates the initial Olm session but is reusable; this implementation must not describe it as an atomic one-time key. A future server-side claim/rotation service is required for one-time-key semantics and stronger replay/availability controls. The Android fingerprint confirmation is a manual out-of-band verification workflow, not a server-certified directory.

@@ -91,6 +91,20 @@
     <string name="add_members">Add members</string>
     <string name="id">ID:</string>
     <string name="topic_muted">Muted</string>
+    <string name="e2ee_identity_title">End-to-end encryption identity</string>
+    <string name="e2ee_identity_missing">The other person has not published a signed 6PIN encryption identity yet. Messaging is blocked until it is available.</string>
+    <string name="e2ee_identity_invalid">The other person's encryption identity has an invalid signature. Messaging is blocked.</string>
+    <string name="e2ee_identity_unverified">Not verified. Compare this complete fingerprint with the other person using a separate trusted channel. Both people must verify each other before private messages can be sent or decrypted.</string>
+    <string name="e2ee_identity_verified">Identity verified. 6PIN will block messaging if this fingerprint changes.</string>
+    <string name="e2ee_identity_changed">WARNING: This identity changed after it was first recorded. Messaging is blocked. Confirm the change through a separate trusted channel and do not accept it from this screen.</string>
+    <string name="e2ee_verify_fingerprint_button">Verify identity</string>
+    <string name="e2ee_verify_fingerprint_title">Compare security fingerprints</string>
+    <string name="e2ee_verify_fingerprint_prompt">Compare this full fingerprint with the one shown on the other person's device through a separate trusted channel. Then enter the fingerprint from their device below.\n\n%1$s</string>
+    <string name="e2ee_verify_fingerprint_hint">Enter the other device's 64-character fingerprint</string>
+    <string name="e2ee_verify_fingerprint_action">Confirm match</string>
+    <string name="e2ee_verify_fingerprint_mismatch">The fingerprint does not match. Compare all 64 characters.</string>
+    <string name="e2ee_verify_fingerprint_success">Peer identity verified</string>
+    <string name="e2ee_verify_fingerprint_failed">Could not verify this identity. It may have changed; refresh and compare again.</string>
     <string name="permissions">Permissions</string>
     <string name="your_permissions">Yours</string>
 

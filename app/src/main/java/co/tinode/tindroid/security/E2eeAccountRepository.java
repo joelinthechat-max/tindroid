@@ -150,30 +150,40 @@ public final class E2eeAccountRepository {
         return bundle;
     }
 
-    public synchronized co.tinode.tinodesdk.PromisedReply<co.tinode.tinodesdk.model.ServerMessage> publishOnMeTopic(co.tinode.tinodesdk.MeTopic<VxCard> me, String userId) {
+    public synchronized co.tinode.tinodesdk.PromisedReply<co.tinode.tinodesdk.model.ServerMessage> publishOnMeTopic(
+            co.tinode.tinodesdk.MeTopic<VxCard> me, String userId) {
         try {
             if (me == null || userId == null || userId.isEmpty()) {
-                return new co.tinode.tinodesdk.PromisedReply<>((co.tinode.tinodesdk.model.ServerMessage) null);
+                throw new IllegalArgumentException("Attached Tinode me topic and authenticated user ID are required");
             }
-            E2eePublicBundle bundle = getPublicBundle(userId);
+
+            E2eePublicBundle localBundle = getPublicBundle(userId);
             VxCard current = me.getPub();
             VxCard updated = current != null ? current.copy() : new VxCard();
-            if (updated.e2ee != null && updated.e2ee.fingerprint().equals(bundle.fingerprint())) {
-                return new co.tinode.tinodesdk.PromisedReply<>((co.tinode.tinodesdk.model.ServerMessage) null);
+
+            // Never silently rotate an identity which contacts may already have pinned.
+            // A reinstall, lost Keystore key, or unexpected server-side replacement
+            // requires an explicit recovery process, not an automatic overwrite.
+            if (updated.e2ee != null) {
+                if (!updated.e2ee.isValidFor(userId)) {
+                    throw new GeneralSecurityException(
+                            "The published 6PIN identity bundle is invalid; refusing to overwrite it");
+                }
+                if (!updated.e2ee.fingerprint().equals(localBundle.fingerprint())) {
+                    throw new GeneralSecurityException(
+                            "A different 6PIN device identity is already published; refusing silent key replacement");
+                }
+                return new co.tinode.tinodesdk.PromisedReply<>(
+                        (co.tinode.tinodesdk.model.ServerMessage) null);
             }
-            updated.e2ee = bundle;
-            return me.setDescription(updated, me.getPriv(), null).thenCatch(
-                    new co.tinode.tinodesdk.PromisedReply.FailureListener<>() {
-                        @Override
-                        public <E extends Exception> co.tinode.tinodesdk.PromisedReply<co.tinode.tinodesdk.model.ServerMessage>
-                        onFailure(E err) {
-                            Log.w(TAG, "Could not publish the signed E2EE public identity", err);
-                            return null;
-                        }
-                    });
+
+            updated.e2ee = localBundle;
+            // Propagate publish errors to the caller. Private messaging remains
+            // fail-closed when this public identity could not be published.
+            return me.setDescription(updated, me.getPriv(), null);
         } catch (Exception ex) {
-            Log.w(TAG, "E2EE identity is not ready; account sign-in remains available", ex);
-            return new co.tinode.tinodesdk.PromisedReply<>((co.tinode.tinodesdk.model.ServerMessage) null);
+            Log.w(TAG, "Could not publish the signed E2EE public identity", ex);
+            return new co.tinode.tinodesdk.PromisedReply<>(ex);
         }
     }
 

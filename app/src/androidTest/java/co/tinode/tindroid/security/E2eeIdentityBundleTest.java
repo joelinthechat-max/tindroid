@@ -47,7 +47,19 @@ public class E2eeIdentityBundleTest {
             assertEquals(E2eeIdentityTrustStore.State.INVALID,
                     new E2eeIdentityTrustStore(context).check(userId, altered));
 
+            E2eePublicBundle changedOwner = first.copy();
+            changedOwner.user_id = "usr-another-user";
+            assertFalse("A signature must bind the Tinode account UID",
+                    changedOwner.isValidFor("usr-another-user"));
+
+            E2eePublicBundle changedDevice = first.copy();
+            changedDevice.device_id = deviceId + "-replacement";
+            assertFalse("A signature must bind the installation identity",
+                    changedDevice.isValidFor(userId));
+
             E2eeIdentityTrustStore trust = new E2eeIdentityTrustStore(context);
+            assertFalse("A different typed fingerprint must not verify the peer",
+                    trust.markVerified(userId, deviceId, "00".repeat(32)));
             assertTrue(trust.markVerified(userId, deviceId, first.fingerprint()));
             assertEquals(E2eeIdentityTrustStore.State.VERIFIED, trust.check(userId, first));
 

@@ -110,6 +110,19 @@ public final class E2eePublicBundle {
         }
     }
 
+    /** Full SHA-256 fingerprint grouped for manual comparison across a trusted channel. */
+    public String formattedFingerprint() {
+        String hex = fingerprint().toUpperCase(Locale.ROOT);
+        StringBuilder formatted = new StringBuilder(hex.length() + 15);
+        for (int i = 0; i < hex.length(); i += 4) {
+            if (i > 0) {
+                formatted.append(i % 16 == 0 ? '\n' : ' ');
+            }
+            formatted.append(hex, i, Math.min(i + 4, hex.length()));
+        }
+        return formatted.toString();
+    }
+
     public E2eePublicBundle copy() {
         E2eePublicBundle copy = new E2eePublicBundle();
         copy.version = version;

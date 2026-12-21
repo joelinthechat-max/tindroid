@@ -197,6 +197,55 @@
         </RelativeLayout>
 
         <LinearLayout
+            android:id="@+id/e2eeIdentityWrapper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/activity_padding"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.6dp"
+                android:layout_marginTop="@dimen/activity_padding"
+                android:layout_marginBottom="@dimen/activity_padding"
+                android:background="@color/grey" />
+
+            <TextView
+                style="@style/sectionTitleStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/e2ee_identity_title" />
+
+            <TextView
+                android:id="@+id/e2eeIdentityStatus"
+                style="@style/textPrimary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/e2ee_identity_missing" />
+
+            <TextView
+                android:id="@+id/e2eeIdentityFingerprint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="monospace"
+                android:textColor="?android:textColorPrimary"
+                android:textIsSelectable="true"
+                tools:text="0123 4567 89AB CDEF" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/e2eeVerifyIdentity"
+                style="?attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/e2ee_verify_fingerprint_button"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/defaultPermissionsWrapper"
             android:layout_width="match_parent"
             android:layout_height="match_parent"

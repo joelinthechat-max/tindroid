@@ -39,6 +39,12 @@ public class E2eeTwoInstallationTest {
         assertTrue(bobBundle.isValidFor(bobUid));
         assertFalse(bobBundle.isValidFor(aliceUid));
 
+        // A modified peer key must be rejected before any Olm session is established.
+        E2eePublicBundle tamperedBob = bobBundle.copy();
+        tamperedBob.fallback_key = tamperedBob.fallback_key + "A";
+        assertFalse("Tampered public key material must fail signature verification",
+                tamperedBob.isValidFor(bobUid));
+
         // Installation A starts a fresh Olm session using B's signed public key bundle.
         JSONObject outbound = new JSONObject(VodozemacBridge.nativeCreateOutboundSession(
                 aliceAccount, bobBundle.curve25519, bobBundle.fallback_key));
