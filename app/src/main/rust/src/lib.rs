@@ -213,6 +213,66 @@ pub extern "system" fn Java_co_tinode_tindroid_security_VodozemacBridge_nativeMe
     emit(&mut env, result)
 }
 
+
+fn native_self_test() -> Result<String, String> {
+    let alice = Account::new();
+    let mut bob = Account::new();
+    bob.generate_one_time_keys(1);
+    let bob_one_time = *bob.one_time_keys().values().next()
+        .ok_or_else(|| "Failed to generate a Bob one-time key".to_owned())?;
+
+    let mut alice_session = alice.create_outbound_session(
+        OlmSessionConfig::version_1(),
+        bob.curve25519_key(),
+        bob_one_time,
+    ).map_err(|e| e.to_string())?;
+
+    let first_message = alice_session.encrypt("6PIN JNI Olm smoke test")
+        .map_err(|e| e.to_string())?;
+    let pre_key = match first_message {
+        OlmMessage::PreKey(message) => message,
+        OlmMessage::Normal(_) => return Err("Initial Olm message was not a pre-key message".to_owned()),
+    };
+    let inbound = bob.create_inbound_session(
+        OlmSessionConfig::version_1(),
+        alice.curve25519_key(),
+        &pre_key,
+    ).map_err(|e| e.to_string())?;
+    if inbound.plaintext != b"6PIN JNI Olm smoke test" {
+        return Err("Olm JNI self-test plaintext did not match".to_owned());
+    }
+
+    let mut bob_session = inbound.session;
+    let reply = bob_session.encrypt("6PIN JNI Olm reply").map_err(|e| e.to_string())?;
+    let reply_plaintext = alice_session.decrypt(&reply).map_err(|e| e.to_string())?;
+    if reply_plaintext != b"6PIN JNI Olm reply" {
+        return Err("Olm JNI self-test reply did not match".to_owned());
+    }
+
+    let mut outbound_group = GroupSession::new(SessionConfig::version_1());
+    let group_key = outbound_group.session_key();
+    let mut inbound_group = InboundGroupSession::new(&group_key, SessionConfig::version_1());
+    let group_message = outbound_group.encrypt("6PIN JNI Megolm smoke test");
+    let group_plaintext = inbound_group.decrypt(&group_message).map_err(|e| e.to_string())?;
+    if group_plaintext.plaintext != b"6PIN JNI Megolm smoke test" {
+        return Err("Megolm JNI self-test plaintext did not match".to_owned());
+    }
+
+    Ok(serde_json::json!({
+        "ok": true,
+        "olm_round_trip": true,
+        "megolm_round_trip": true
+    }).to_string())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_co_tinode_tindroid_security_VodozemacBridge_nativeSelfTest(
+    mut env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    emit(&mut env, native_self_test())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -173,11 +173,17 @@ jobs:
       # Android runtime. A host JVM test cannot exercise Android Keystore.
       - name: Run Vodozemac and Keystore tests on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub's Linux runner has no hardware accelerator. Explicitly opt
+          # into the emulator's supported TCG software CPU emulation mode.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          cores: 4
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
           script: ./gradlew --no-daemon connectedDebugAndroidTest
 
