@@ -53,10 +53,10 @@ public class E2eeTwoInstallationTest {
             E2eePublicBundle bobBundle = accounts.getPublicBundle(bobUid);
 
             E2eeIdentityTrustStore trust = new E2eeIdentityTrustStore(context);
-            assertEquals(E2eeIdentityTrustStore.State.FIRST_SEEN, trust.check(aliceUid, bobBundle));
-            assertTrue(trust.markVerified(aliceUid, bobBundle.device_id, bobBundle.fingerprint()));
-            assertEquals(E2eeIdentityTrustStore.State.FIRST_SEEN, trust.check(bobUid, aliceBundle));
-            assertTrue(trust.markVerified(bobUid, aliceBundle.device_id, aliceBundle.fingerprint()));
+            assertEquals(E2eeIdentityTrustStore.State.FIRST_SEEN, trust.check(bobUid, bobBundle));
+            assertTrue(trust.markVerified(bobUid, bobBundle.device_id, bobBundle.fingerprint()));
+            assertEquals(E2eeIdentityTrustStore.State.FIRST_SEEN, trust.check(aliceUid, aliceBundle));
+            assertTrue(trust.markVerified(aliceUid, aliceBundle.device_id, aliceBundle.fingerprint()));
 
             TestTinode aliceTinode = new TestTinode(aliceUid);
             TestTinode bobTinode = new TestTinode(bobUid);
