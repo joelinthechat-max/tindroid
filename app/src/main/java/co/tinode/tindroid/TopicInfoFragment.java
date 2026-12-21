@@ -335,6 +335,14 @@ public class TopicInfoFragment extends Fragment implements MenuProvider, Message
         final E2eePublicBundle bundle = ((VxCard) peerSub.pub).e2ee;
         final E2eeIdentityTrustStore trust = new E2eeIdentityTrustStore(activity);
         final E2eeIdentityTrustStore.State state = trust.check(peerUid, bundle);
+        if (state == E2eeIdentityTrustStore.State.INVALID) {
+            new AlertDialog.Builder(activity)
+                    .setTitle("6PIN security warning")
+                    .setMessage("The contact's signed encryption identity is invalid. Private messaging is blocked.")
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
         final String fingerprint = bundle.fingerprint();
         final String formattedFingerprint = formatE2eeFingerprint(fingerprint);
 
