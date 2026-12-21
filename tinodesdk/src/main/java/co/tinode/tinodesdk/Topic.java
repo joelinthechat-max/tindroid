@@ -2248,6 +2248,28 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
 
     protected void routeData(MsgServerData data) {
         Drafty displayContent = data.content;
+        if (isP2PType() && data.from != null && mTinode.isMe(data.from)) {
+            // Tinode may echo a just-published message. Reuse the already
+            // persisted device-local encrypted copy instead of trying to
+            // decrypt our own outbound Olm ratchet message.
+            Storage.Message sentCopy = mStore != null ? mStore.getMessageBySeq(this, data.seq) : null;
+            if (sentCopy != null) {
+                mTinode.restoreMessageForDisplay(this, sentCopy);
+                displayContent = sentCopy.getContent();
+                if (data.head == null) {
+                    data.head = new HashMap<>();
+                } else {
+                    data.head = new HashMap<>(data.head);
+                }
+                Object localCopy = sentCopy.getHead() != null
+                        ? sentCopy.getHead().get("_6pin_local_copy") : null;
+                if (localCopy != null) {
+                    data.head.put("_6pin_local_copy", localCopy);
+                }
+            } else {
+                displayContent = new Drafty("Encrypted message (local rendering copy unavailable)");
+            }
+        }
         if (isP2PType() && data.from != null && !mTinode.isMe(data.from)) {
             MessageCrypto crypto = mTinode.getMessageCrypto();
             if (crypto == null) {
