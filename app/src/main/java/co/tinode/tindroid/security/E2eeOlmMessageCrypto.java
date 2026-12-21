@@ -10,6 +10,7 @@ import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.util.Map;
 import java.util.Collection;
 
@@ -118,25 +119,65 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         }
 
         String ownUid = requireOwnUid();
+        if (headers == null) {
+            throw new IllegalArgumentException("Message headers are required for inbound encrypted metadata");
+        }
+        String fingerprint = inboundFingerprint(topic.getName(), senderUid, peer.device_id, ciphertext);
+        String pendingLocalCopy = accounts.loadPendingInboundLocalCopy(
+                ownUid, senderUid, peer.device_id, fingerprint);
+        if (pendingLocalCopy != null) {
+            headers.put(LOCAL_COPY_HEADER, pendingLocalCopy);
+            byte[] sealed = Base64.decode(pendingLocalCopy, Base64.NO_WRAP);
+            String clearJson = VodozemacStateStore.open(
+                    sealed, localCopyScope(ownUid, topic.getName()));
+            return mapper.readValue(clearJson, Drafty.class);
+        }
+
         JSONObject message = envelope.getJSONObject("message");
         String session = accounts.loadSessionPickle(ownUid, senderUid, peer.device_id);
         String clearJson;
+        String updatedAccountPickle = null;
         if (session == null) {
             JSONObject accepted = new JSONObject(VodozemacBridge.nativeAcceptPreKey(
                     accounts.getAccountPickle(ownUid), peer.curve25519, message.toString()));
             session = accepted.getString("session_pickle");
             clearJson = accepted.getString("plaintext");
-            accounts.saveAccountPickle(ownUid, accepted.getString("account_pickle"));
+            updatedAccountPickle = accepted.getString("account_pickle");
         } else {
             JSONObject decrypted = new JSONObject(VodozemacBridge.nativeOlmDecrypt(session, message.toString()));
             session = decrypted.getString("session_pickle");
             clearJson = decrypted.getString("plaintext");
         }
-        accounts.saveSessionPickle(ownUid, senderUid, peer.device_id, session);
 
-        Drafty clear = mapper.readValue(clearJson, Drafty.class);
-        putLocalCopy(headers, ownUid, topic.getName(), clearJson);
-        return clear;
+        byte[] sealed = VodozemacStateStore.seal(clearJson, localCopyScope(ownUid, topic.getName()));
+        String encodedLocalCopy = Base64.encodeToString(sealed, Base64.NO_WRAP);
+        // Write-ahead journal couples the advanced ratchet with the recoverable
+        // display copy. It is cleared only after SQLite confirms the ciphertext row.
+        accounts.saveInboundProgress(ownUid, senderUid, peer.device_id, updatedAccountPickle,
+                session, fingerprint, encodedLocalCopy);
+        headers.put(LOCAL_COPY_HEADER, encodedLocalCopy);
+        return mapper.readValue(clearJson, Drafty.class);
+    }
+
+    @Override
+    public synchronized void messagePersisted(Topic topic, String senderUid, Drafty ciphertext)
+            throws Exception {
+        requireTopic(topic);
+        if (!isEncrypted(ciphertext) || senderUid == null || senderUid.isEmpty()) {
+            throw new GeneralSecurityException("Cannot commit a non-encrypted inbound message");
+        }
+        JSONObject envelope = new JSONObject(ciphertext.txt);
+        if (!ENVELOPE_FORMAT.equals(envelope.optString("format"))
+                || !senderUid.equals(envelope.optString("from"))) {
+            throw new GeneralSecurityException("Committed message sender or version mismatch");
+        }
+        String peerDeviceId = envelope.optString("device");
+        if (peerDeviceId.isEmpty()) {
+            throw new GeneralSecurityException("Committed message device identity is missing");
+        }
+        String ownUid = requireOwnUid();
+        String fingerprint = inboundFingerprint(topic.getName(), senderUid, peerDeviceId, ciphertext);
+        accounts.clearPendingInbound(ownUid, senderUid, peerDeviceId, fingerprint);
     }
 
     @Override
@@ -233,6 +274,27 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         }
         byte[] sealed = VodozemacStateStore.seal(clearJson, localCopyScope(ownUid, topic));
         headers.put(LOCAL_COPY_HEADER, Base64.encodeToString(sealed, Base64.NO_WRAP));
+    }
+
+    private static String inboundFingerprint(String topicName, String senderUid,
+                                              String peerDeviceId, Drafty ciphertext)
+            throws GeneralSecurityException {
+        if (topicName == null || senderUid == null || peerDeviceId == null
+                || ciphertext == null || ciphertext.txt == null) {
+            throw new GeneralSecurityException("Cannot fingerprint an incomplete inbound message");
+        }
+        try {
+            String material = senderUid + "\n" + peerDeviceId + "\n" + topicName + "\n" + ciphertext.txt;
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(material.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte value : digest) {
+                hex.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
+            }
+            return hex.toString();
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new GeneralSecurityException("SHA-256 is unavailable", ex);
+        }
     }
 
     private static String localCopyScope(String ownUid, String topic) {
