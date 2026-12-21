@@ -1,10 +1,12 @@
 name: 6PIN Android CI and debug APK
 
 on:
+  # Production branch pushes build directly. Feature branches are validated
+  # through their pull_request synchronize/open events to avoid duplicate
+  # emulator jobs for the same commit.
   push:
     branches:
       - 6pin-v1
-      - 'e2ee/**'
   pull_request:
     branches:
       - 6pin-v1
