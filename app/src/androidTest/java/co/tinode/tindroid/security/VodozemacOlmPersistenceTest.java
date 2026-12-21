@@ -70,6 +70,7 @@ public class VodozemacOlmPersistenceTest {
             // Bob's reply proves both sides now hold matching ratchet state.
             JSONObject firstFromBob = nativeObject(VodozemacBridge.nativeOlmEncrypt(
                     bobSession, "bob-to-alice-1"));
+            bobSession = firstFromBob.getString("session_pickle");
             JSONObject aliceReceived = nativeObject(VodozemacBridge.nativeOlmDecrypt(
                     aliceSession, firstFromBob.getJSONObject("message").toString()));
             assertEquals("bob-to-alice-1", aliceReceived.getString("plaintext"));
@@ -85,6 +86,7 @@ public class VodozemacOlmPersistenceTest {
             // Continue in both directions after restoring the ratchets.
             JSONObject secondFromAlice = nativeObject(VodozemacBridge.nativeOlmEncrypt(
                     aliceSession, "alice-to-bob-after-restore"));
+            aliceSession = secondFromAlice.getString("session_pickle");
             JSONObject bobReceived = nativeObject(VodozemacBridge.nativeOlmDecrypt(
                     bobSession, secondFromAlice.getJSONObject("message").toString()));
             assertEquals("alice-to-bob-after-restore", bobReceived.getString("plaintext"));
@@ -92,6 +94,7 @@ public class VodozemacOlmPersistenceTest {
 
             JSONObject secondFromBob = nativeObject(VodozemacBridge.nativeOlmEncrypt(
                     bobSession, "bob-to-alice-after-restore"));
+            bobSession = secondFromBob.getString("session_pickle");
             JSONObject aliceReceivedAgain = nativeObject(VodozemacBridge.nativeOlmDecrypt(
                     aliceSession, secondFromBob.getJSONObject("message").toString()));
             assertEquals("bob-to-alice-after-restore", aliceReceivedAgain.getString("plaintext"));
