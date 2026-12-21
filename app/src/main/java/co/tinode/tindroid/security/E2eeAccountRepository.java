@@ -97,27 +97,25 @@ public final class E2eeAccountRepository {
         return bundle;
     }
 
-    public synchronized boolean publishOnMeTopic(co.tinode.tinodesdk.MeTopic<VxCard> me, String userId) {
+    public synchronized co.tinode.tinodesdk.PromisedReply<co.tinode.tinodesdk.model.ServerMessage> publishOnMeTopic(co.tinode.tinodesdk.MeTopic<VxCard> me, String userId) {
         try {
             if (me == null || userId == null || userId.isEmpty()) {
-                return false;
+                return new co.tinode.tinodesdk.PromisedReply<>((co.tinode.tinodesdk.model.ServerMessage) null);
             }
             E2eePublicBundle bundle = getPublicBundle(userId);
             VxCard current = me.getPub();
             VxCard updated = current != null ? current.copy() : new VxCard();
             if (updated.e2ee != null && updated.e2ee.fingerprint().equals(bundle.fingerprint())) {
-                return true;
+                return new co.tinode.tinodesdk.PromisedReply<>((co.tinode.tinodesdk.model.ServerMessage) null);
             }
             updated.e2ee = bundle;
-            me.setDescription(updated, me.getPriv(), null)
-                    .thenCatch(err -> {
-                        Log.w(TAG, "Could not publish the signed E2EE public identity", err);
-                        return null;
-                    });
-            return true;
+            return me.setDescription(updated, me.getPriv(), null).thenCatch(err -> {
+                Log.w(TAG, "Could not publish the signed E2EE public identity", err);
+                return null;
+            });
         } catch (Exception ex) {
             Log.w(TAG, "E2EE identity is not ready; account sign-in remains available", ex);
-            return false;
+            return new co.tinode.tinodesdk.PromisedReply<>((co.tinode.tinodesdk.model.ServerMessage) null);
         }
     }
 
