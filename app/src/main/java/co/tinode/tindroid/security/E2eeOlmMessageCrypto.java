@@ -212,12 +212,14 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             throw new GeneralSecurityException("Peer E2EE public identity signature is invalid");
         }
         E2eeIdentityTrustStore.State state = trust.check(expectedUid, bundle);
-        if (state == E2eeIdentityTrustStore.State.INVALID
-                || state == E2eeIdentityTrustStore.State.IDENTITY_CHANGED) {
-            throw new GeneralSecurityException("Peer E2EE identity changed; refusing to encrypt or decrypt");
+        if (state != E2eeIdentityTrustStore.State.VERIFIED) {
+            if (state == E2eeIdentityTrustStore.State.IDENTITY_CHANGED) {
+                throw new GeneralSecurityException(
+                        "Peer E2EE identity changed; refusing to encrypt or decrypt");
+            }
+            throw new GeneralSecurityException(
+                    "Peer E2EE identity is not manually verified. Compare both security codes in chat information before messaging.");
         }
-        // FIRST_SEEN is pinned once and becomes TRUSTED_TOFU on subsequent checks.
-        // A changed key is never silently accepted.
         Log.d(TAG, "Peer identity state: " + state);
     }
 
