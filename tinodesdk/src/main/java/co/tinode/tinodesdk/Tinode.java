@@ -874,8 +874,6 @@ public class Tinode {
         if (message == null || message.isEmpty())
             return;
 
-        Log.d(TAG, "in: " + message);
-
         mNotifier.onRawMessage(message);
 
         if (message.length() == 1 && message.charAt(0) == '0') {
@@ -2095,7 +2093,6 @@ public class Tinode {
         if (mConnection == null || !mConnection.isConnected()) {
             throw new NotConnectedException("No connection");
         }
-        Log.d(TAG, "out: " + message);
         mConnection.send(message);
     }
 

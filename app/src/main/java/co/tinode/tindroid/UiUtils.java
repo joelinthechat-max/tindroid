@@ -88,6 +88,7 @@ import co.tinode.tindroid.widgets.OnlineDrawable;
 import co.tinode.tindroid.widgets.RoundImageDrawable;
 import co.tinode.tindroid.widgets.UrlLayerDrawable;
 import co.tinode.tinodesdk.ComTopic;
+import co.tinode.tinodesdk.E2eeSendGate;
 import co.tinode.tinodesdk.MeTopic;
 import co.tinode.tinodesdk.NotConnectedException;
 import co.tinode.tinodesdk.PromisedReply;
@@ -1358,7 +1359,9 @@ public class UiUtils {
             }
             Log.d(TAG, mActivity.getLocalClassName() + ": promise rejected", err);
             mActivity.runOnUiThread(() -> {
-                if (err instanceof NotConnectedException) {
+                if (err instanceof E2eeSendGate.E2eeUnavailableException) {
+                    Toast.makeText(mActivity, R.string.e2ee_send_unavailable, Toast.LENGTH_LONG).show();
+                } else if (err instanceof NotConnectedException) {
                     Toast.makeText(mActivity, R.string.no_connection, Toast.LENGTH_SHORT).show();
                 } else {
                     Toast.makeText(mActivity, R.string.action_failed, Toast.LENGTH_SHORT).show();

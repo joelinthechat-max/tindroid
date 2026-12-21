@@ -1178,7 +1178,36 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
         }
     }
 
+    private static boolean isCallStartControl(Drafty content, Map<String, Object> head) {
+        if (content == null || head == null || !"started".equals(head.get("webrtc")) ||
+                !" ".equals(content.txt)) {
+            return false;
+        }
+
+        Drafty.Entity[] entities = content.getEntities();
+        Drafty.Style[] styles = content.getStyles();
+        if (entities == null || entities.length != 1 || !"VC".equals(entities[0].tp) ||
+                styles == null || styles.length != 1 || styles[0].tp != null ||
+                styles[0].at != 0 || styles[0].len != 1 || !Integer.valueOf(0).equals(styles[0].key)) {
+            return false;
+        }
+
+        Map<String, Object> data = entities[0].data;
+        return data == null || (data.size() == 2 && "started".equals(data.get("state")) &&
+                Boolean.FALSE.equals(data.get("incoming")));
+    }
+
     protected PromisedReply<ServerMessage> publish(final Drafty content, Map<String, Object> head, final long msgId) {
+        if (!E2eeSendGate.isReady() && !isCallStartControl(content, head)) {
+            // A queued legacy message may have been marked as in-flight before
+            // reaching this retry path. Restore it locally; do not discard user data.
+            if (mStore != null && msgId >= 0) {
+                mStore.msgSyncing(this, msgId, false);
+                mTinode.setLastMessage(getName(), mStore.getMessagePreviewById(msgId));
+            }
+            return E2eeSendGate.<ServerMessage>blockedReply();
+        }
+
         String[] attachments = null;
         if (!content.isPlain()) {
             if (head == null) {
@@ -1229,6 +1258,12 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
      * @param extraHeaders additional message headers.
      */
     public PromisedReply<ServerMessage> publish(final Drafty content, final Map<String, Object> extraHeaders) {
+        // Reject before the local outbox is written. The internal overload below
+        // also checks, so legacy plaintext queue entries cannot be replayed.
+        if (!E2eeSendGate.isReady() && !isCallStartControl(content, extraHeaders)) {
+            return E2eeSendGate.<ServerMessage>blockedReply();
+        }
+
         final Map<String, Object> head;
         if (!content.isPlain() || (extraHeaders != null && !extraHeaders.isEmpty())) {
             head = new HashMap<>();

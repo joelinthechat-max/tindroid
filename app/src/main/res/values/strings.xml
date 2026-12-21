@@ -162,6 +162,8 @@
     <string name="hint_search_tags">Search by tags</string>
     <string name="topic_not_found_or_invalid">Conversation not found or invalid</string>
     <string name="sending_disabled">Not available</string>
+    <string name="e2ee_send_unavailable">End-to-end encryption is not available yet. Sending is disabled to prevent plaintext delivery.</string>
+    <string name="legacy_message_not_e2ee">Not end-to-end encrypted</string>
     <string name="download_title">6PIN download</string>
     <string name="some_permissions_missing">Please grant all requested permissions.</string>
     <string name="unable_to_attach_file">Unable to attach this file</string>
