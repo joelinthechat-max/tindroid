@@ -109,10 +109,15 @@ public final class E2eeAccountRepository {
                 return new co.tinode.tinodesdk.PromisedReply<>((co.tinode.tinodesdk.model.ServerMessage) null);
             }
             updated.e2ee = bundle;
-            return me.setDescription(updated, me.getPriv(), null).thenCatch(err -> {
-                Log.w(TAG, "Could not publish the signed E2EE public identity", err);
-                return null;
-            });
+            return me.setDescription(updated, me.getPriv(), null).thenCatch(
+                    new co.tinode.tinodesdk.PromisedReply.FailureListener<>() {
+                        @Override
+                        public co.tinode.tinodesdk.PromisedReply<co.tinode.tinodesdk.model.ServerMessage>
+                        onFailure(Exception err) {
+                            Log.w(TAG, "Could not publish the signed E2EE public identity", err);
+                            return null;
+                        }
+                    });
         } catch (Exception ex) {
             Log.w(TAG, "E2EE identity is not ready; account sign-in remains available", ex);
             return new co.tinode.tinodesdk.PromisedReply<>((co.tinode.tinodesdk.model.ServerMessage) null);
