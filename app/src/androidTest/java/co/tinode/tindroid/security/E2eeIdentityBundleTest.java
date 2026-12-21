@@ -1,0 +1,64 @@
+package co.tinode.tindroid.security;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.UUID;
+
+/** Tests signed public identity bundles and fail-closed device identity pinning. */
+@RunWith(AndroidJUnit4.class)
+public class E2eeIdentityBundleTest {
+    @Test
+    public void signatureAndIdentityPinningRejectTamperingAndKeyReplacement() throws Exception {
+        assertTrue("Vodozemac JNI library must be packaged", VodozemacBridge.isAvailable());
+
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String userId = "usr-identity-test";
+        String deviceId = "device-" + UUID.randomUUID();
+        String prefsName = "sixpin-e2ee-trust-instrumentation";
+        SharedPreferences prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+
+        try {
+            JSONObject accountJson = new JSONObject(VodozemacBridge.nativeCreateAccount());
+            E2eePublicBundle first = E2eePublicBundle.create(userId, deviceId, accountJson.toString());
+            assertTrue(first.isValidFor(userId));
+            assertFalse(first.isValidFor("usr-another-user"));
+            assertEquals(E2eeIdentityTrustStore.State.FIRST_SEEN,
+                    new E2eeIdentityTrustStore(context).check(userId, first));
+            assertEquals(E2eeIdentityTrustStore.State.TRUSTED_TOFU,
+                    new E2eeIdentityTrustStore(context).check(userId, first));
+
+            E2eePublicBundle altered = first.copy();
+            altered.fallback_key = altered.fallback_key + "A";
+            assertFalse("Changed fallback keys must invalidate the signature", altered.isValidFor(userId));
+            assertEquals(E2eeIdentityTrustStore.State.INVALID,
+                    new E2eeIdentityTrustStore(context).check(userId, altered));
+
+            E2eeIdentityTrustStore trust = new E2eeIdentityTrustStore(context);
+            assertTrue(trust.markVerified(userId, deviceId, first.fingerprint()));
+            assertEquals(E2eeIdentityTrustStore.State.VERIFIED, trust.check(userId, first));
+
+            JSONObject replacementAccount = new JSONObject(VodozemacBridge.nativeCreateAccount());
+            E2eePublicBundle replacement = E2eePublicBundle.create(
+                    userId, deviceId, replacementAccount.toString());
+            assertNotEquals(first.fingerprint(), replacement.fingerprint());
+            assertEquals("Changed keys must be blocked instead of silently re-pinned",
+                    E2eeIdentityTrustStore.State.IDENTITY_CHANGED, trust.check(userId, replacement));
+        } finally {
+            prefs.edit().clear().commit();
+        }
+    }
+}
