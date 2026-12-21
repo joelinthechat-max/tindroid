@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_version">Version</string>
+    <string name="e2ee_send_unavailable">端到端加密尚不可用。为避免以明文发送消息，已停用发送功能。</string>
+    <string name="legacy_message_not_e2ee">未进行端到端加密</string>
 
     <string name="login_hint">登录</string>
     <string name="password_hint">密码</string>

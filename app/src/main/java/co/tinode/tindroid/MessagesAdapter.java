@@ -698,6 +698,22 @@ public class MessagesAdapter extends RecyclerView.Adapter<MessagesAdapter.ViewHo
                     ((SpannableStringBuilder) text).setSpan(style, 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
             }
+            if (m.getHeader("webrtc") == null) {
+                // No received message has been authenticated/decrypted by an
+                // E2EE protocol on this branch. Keep its content visible as
+                // legacy history, but never let the UI imply it was protected.
+                String warning = mActivity.getString(R.string.legacy_message_not_e2ee);
+                SpannableStringBuilder labeled = new SpannableStringBuilder(warning)
+                        .append('\n')
+                        .append(text);
+                labeled.setSpan(new StyleSpan(Typeface.BOLD), 0, warning.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                labeled.setSpan(new RelativeSizeSpan(0.85f), 0, warning.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                labeled.setSpan(new ForegroundColorSpan(Color.GRAY), 0, warning.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                text = labeled;
+            }
             holder.mText.setText(text);
         }
 

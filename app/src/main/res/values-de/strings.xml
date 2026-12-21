@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_version">Version</string>
+    <string name="e2ee_send_unavailable">Ende-zu-Ende-Verschlüsselung ist noch nicht verfügbar. Das Senden ist deaktiviert, um Nachrichten nicht unverschlüsselt zu übertragen.</string>
+    <string name="legacy_message_not_e2ee">Nicht Ende-zu-Ende verschlüsselt</string>
 
     <string name="login_hint">Benutzer</string>
     <string name="password_hint">Passwort</string>

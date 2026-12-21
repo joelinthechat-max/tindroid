@@ -53,6 +53,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 import co.tinode.tindroid.db.BaseDb;
 import co.tinode.tindroid.media.VxCard;
+import co.tinode.tinodesdk.E2eeSendGate;
 import co.tinode.tinodesdk.LargeFileHelper;
 import co.tinode.tinodesdk.PromisedReply;
 import co.tinode.tinodesdk.Storage;
@@ -203,6 +204,11 @@ public class AttachmentHandler extends Worker {
     }
 
     static Operation enqueueMsgAttachmentUploadRequest(AppCompatActivity activity, String operation, Bundle args) {
+        if (!E2eeSendGate.isReady()) {
+            Toast.makeText(activity, R.string.e2ee_send_unavailable, Toast.LENGTH_LONG).show();
+            return null;
+        }
+
         String topicName = args.getString(AttachmentHandler.ARG_TOPIC_NAME);
         // Create a new message which will be updated with upload progress.
         Drafty content = new Drafty();
@@ -478,6 +484,15 @@ public class AttachmentHandler extends Worker {
 
     // This is long-running/blocking call. It should not be called on UI thread.
     private ListenableWorker.Result uploadMessageAttachment(final Context context, final Data args) {
+        // WorkManager jobs may survive an app update. Check again before opening
+        // source files or making any upload request.
+        if (!E2eeSendGate.isReady()) {
+            return ListenableWorker.Result.failure(new Data.Builder()
+                    .putBoolean(ARG_FATAL, true)
+                    .putString(ARG_ERROR, context.getString(R.string.e2ee_send_unavailable))
+                    .build());
+        }
+
         Storage store = BaseDb.getInstance().getStore();
 
         // File upload "file", "image", "audio", "video".

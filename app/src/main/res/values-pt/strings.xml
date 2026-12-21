@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_version">Versão</string>
+    <string name="e2ee_send_unavailable">A criptografia de ponta a ponta ainda não está disponível. O envio foi desativado para evitar mensagens sem criptografia.</string>
+    <string name="legacy_message_not_e2ee">Não criptografada de ponta a ponta</string>
 
     <string name="login_hint">Usuário</string>
     <string name="password_hint">Senha</string>

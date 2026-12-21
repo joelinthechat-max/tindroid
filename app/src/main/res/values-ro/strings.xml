@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_version">Versiune</string>
+    <string name="e2ee_send_unavailable">Criptarea cap la cap nu este încă disponibilă. Trimiterea este dezactivată pentru a preveni transmiterea mesajelor în clar.</string>
+    <string name="legacy_message_not_e2ee">Necriptat cap la cap</string>
 
     <string name="login_hint">Conectare</string>
     <string name="password_hint">Parola</string>

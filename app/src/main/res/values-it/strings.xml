@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_version">Versione</string>
+    <string name="e2ee_send_unavailable">La crittografia end-to-end non è ancora disponibile. L’invio è disattivato per evitare la trasmissione di messaggi in chiaro.</string>
+    <string name="legacy_message_not_e2ee">Non crittografato end-to-end</string>
 
     <string name="login_hint">Login</string>
     <string name="password_hint">Password</string>

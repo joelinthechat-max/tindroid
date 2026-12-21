@@ -2,6 +2,8 @@
 <resources>
 
     <string name="app_version">Versi</string>
+    <string name="e2ee_send_unavailable">Enkripsi end-to-end belum tersedia. Pengiriman dinonaktifkan untuk mencegah pesan terkirim tanpa enkripsi.</string>
+    <string name="legacy_message_not_e2ee">Tidak dienkripsi end-to-end</string>
 
     <string name="login_hint">Nama pengguna</string>
     <string name="password_hint">Kata sandi</string>
