@@ -476,15 +476,26 @@ public class MessageDb implements BaseColumns {
     }
 
     /** Find an already-committed server message after an idempotent redelivery. */
-    static long getExistingMessageIdBySeq(SQLiteDatabase db, long topicId, int seq) {
-        if (topicId <= 0 || seq <= 0) {
+    static long getExistingMessageIdBySeq(SQLiteDatabase db, long topicId, int seq,
+                                          String expectedSender, Drafty expectedContent) {
+        if (topicId <= 0 || seq <= 0 || expectedSender == null || expectedContent == null) {
             return -1;
         }
-        try (Cursor cursor = db.query(TABLE_NAME, new String[]{_ID},
+        String expectedSerializedContent = BaseDb.serialize(expectedContent);
+        if (expectedSerializedContent == null) {
+            return -1;
+        }
+        try (Cursor cursor = db.query(TABLE_NAME,
+                new String[]{_ID, COLUMN_NAME_CONTENT, COLUMN_NAME_SENDER},
                 COLUMN_NAME_TOPIC_ID + "=? AND " + COLUMN_NAME_SEQ + "=?",
                 new String[]{Long.toString(topicId), Integer.toString(seq)},
                 null, null, null, "1")) {
-            return cursor.moveToFirst() ? cursor.getLong(0) : -1;
+            if (!cursor.moveToFirst()) {
+                return -1;
+            }
+            boolean sameSender = expectedSender.equals(cursor.getString(2));
+            boolean sameCiphertext = expectedSerializedContent.equals(cursor.getString(1));
+            return sameSender && sameCiphertext ? cursor.getLong(0) : -1;
         }
     }
 
