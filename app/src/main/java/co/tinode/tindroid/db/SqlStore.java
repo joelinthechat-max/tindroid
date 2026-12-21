@@ -282,6 +282,7 @@ public class SqlStore implements Storage {
         msg.topicId = topicId;
         msg.userId = userId;
         msg.status = BaseDb.Status.SYNCED;
+        boolean stored = false;
         try {
             db.beginTransaction();
 
@@ -289,6 +290,7 @@ public class SqlStore implements Storage {
 
             if (msg.id > 0 && TopicDb.msgReceived(db, topic, msg.ts, msg.seq)) {
                 db.setTransactionSuccessful();
+                stored = true;
             }
 
         } catch (SQLException ex) {
@@ -297,7 +299,9 @@ public class SqlStore implements Storage {
             db.endTransaction();
         }
 
-        return msg;
+        // A caller may advance encrypted ratchet state only after SQLite confirms
+        // the message and topic receive cursor in the same committed transaction.
+        return stored ? msg : null;
     }
 
     private Storage.Message insertMessage(Topic topic, Drafty data, Map<String, Object> head,
