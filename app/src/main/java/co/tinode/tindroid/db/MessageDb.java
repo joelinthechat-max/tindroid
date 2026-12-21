@@ -475,6 +475,19 @@ public class MessageDb implements BaseColumns {
                 COLUMN_NAME_EFFECTIVE_SEQ + "=" + effSeq, null);
     }
 
+    /** Find an already-committed server message after an idempotent redelivery. */
+    static long getExistingMessageIdBySeq(SQLiteDatabase db, long topicId, int seq) {
+        if (topicId <= 0 || seq <= 0) {
+            return -1;
+        }
+        try (Cursor cursor = db.query(TABLE_NAME, new String[]{_ID},
+                COLUMN_NAME_TOPIC_ID + "=? AND " + COLUMN_NAME_SEQ + "=?",
+                new String[]{Long.toString(topicId), Integer.toString(seq)},
+                null, null, null, "1")) {
+            return cursor.moveToFirst() ? cursor.getLong(0) : -1;
+        }
+    }
+
     /**
      * Get a list of the latest message for every topic, sent or received.
      * <a href="https://stackoverflow.com/a/2111420">See explanation here</a>
