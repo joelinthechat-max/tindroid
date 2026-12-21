@@ -20,6 +20,15 @@ public interface MessageCrypto {
     Drafty decrypt(Topic topic, String senderUid, Drafty ciphertext,
                    Map<String, Object> headers) throws Exception;
 
+    /**
+     * Called only after the received ciphertext and its sealed local rendering copy
+     * are durably committed by the local message store. Implementations may then
+     * clear any write-ahead recovery record for this exact ciphertext.
+     */
+    default void messagePersisted(Topic topic, String senderUid, Drafty ciphertext) throws Exception {
+        // Stateless crypto providers do not need a commit acknowledgement.
+    }
+
     /** Restore content for display from a stored ciphertext row without changing the row. */
     Drafty restoreForDisplay(Topic topic, Drafty storedContent,
                              Map<String, Object> headers) throws Exception;
