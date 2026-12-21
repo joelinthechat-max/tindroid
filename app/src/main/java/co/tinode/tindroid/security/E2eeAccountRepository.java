@@ -166,7 +166,8 @@ public final class E2eeAccountRepository {
                     new co.tinode.tinodesdk.PromisedReply.FailureListener<>() {
                         @Override
                         public co.tinode.tinodesdk.PromisedReply<co.tinode.tinodesdk.model.ServerMessage>
-                        onFailure(Exception err) {
+                        public <E extends Exception> co.tinode.tinodesdk.PromisedReply<co.tinode.tinodesdk.model.ServerMessage>
+                        onFailure(E err) {
                             Log.w(TAG, "Could not publish the signed E2EE public identity", err);
                             return null;
                         }
