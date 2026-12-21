@@ -2270,6 +2270,7 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
                 displayContent = new Drafty("Encrypted message (local rendering copy unavailable)");
             }
         }
+        boolean encryptedIncoming = false;
         if (isP2PType() && data.from != null && !mTinode.isMe(data.from)) {
             MessageCrypto crypto = mTinode.getMessageCrypto();
             if (crypto == null) {
@@ -2282,6 +2283,7 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
                 data.content = new Drafty("Message not end-to-end encrypted");
                 displayContent = data.content;
             } else {
+                encryptedIncoming = true;
                 if (data.head == null) {
                     data.head = new HashMap<>();
                 } else {
@@ -2290,22 +2292,44 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
                 try {
                     displayContent = mTinode.decryptMessage(this, data.from, data.content, data.head);
                 } catch (Exception ex) {
-                    Log.w(TAG, "Failed to decrypt private message", ex);
-                    displayContent = new Drafty("Encrypted message (unable to decrypt)");
+                    // Do not persist a placeholder or advance the receive cursor:
+                    // the sender's encrypted message must remain recoverable.
+                    Log.w(TAG, "Failed to decrypt private message; leaving it unacknowledged", ex);
+                    return;
                 }
             }
         }
 
         if (mStore != null) {
             Storage.Message msg = mStore.msgReceived(this, getSubscription(data.from), data);
+            if (encryptedIncoming) {
+                if (msg == null || msg.getDbId() <= 0) {
+                    Log.w(TAG, "Encrypted message was not committed; leaving it unacknowledged");
+                    return;
+                }
+                try {
+                    mTinode.onMessagePersisted(this, data.from, data.content);
+                } catch (Exception ex) {
+                    // The journal remains. A server redelivery can restore the
+                    // already-advanced ratchet and retry the SQLite commit.
+                    Log.w(TAG, "Could not clear inbound E2EE recovery journal", ex);
+                    return;
+                }
+            }
             if (msg != null) {
                 if (isP2PType()) {
                     msg.setContent(displayContent);
                 }
                 mTinode.setLastMessage(getName(), msg);
                 noteRecv(mTinode.isMe(data.from));
+            } else if (encryptedIncoming) {
+                return;
             }
         } else {
+            if (encryptedIncoming) {
+                Log.w(TAG, "No local message store; leaving encrypted message unacknowledged");
+                return;
+            }
             noteRecv(mTinode.isMe(data.from));
         }
         if (isP2PType() && displayContent != null) {
