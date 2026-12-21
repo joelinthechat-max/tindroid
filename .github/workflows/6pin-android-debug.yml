@@ -169,6 +169,18 @@ jobs:
       - name: Run Android unit tests
         run: ./gradlew --no-daemon test
 
+      # Run the native Olm + Android Keystore persistence test on a real
+      # Android runtime. A host JVM test cannot exercise Android Keystore.
+      - name: Run Vodozemac and Keystore tests on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          script: ./gradlew --no-daemon connectedDebugAndroidTest
+
       - name: Run Android lint and print the full report on failure
         shell: bash
         run: |
