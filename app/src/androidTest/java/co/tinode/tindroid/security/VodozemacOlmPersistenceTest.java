@@ -67,6 +67,37 @@ public class VodozemacOlmPersistenceTest {
             bobAccount = bobInbound.getString("account_pickle");
             String bobSession = bobInbound.getString("session_pickle");
 
+            // Exercise the production inbound write-ahead journal. It must keep
+            // the advanced ratchet and sealed rendering copy together until the
+            // exact ciphertext is committed to SQLite.
+            String aliceUid = "usr-journal-alice-" + scope;
+            String bobUid = "usr-journal-bob-" + scope;
+            String aliceDevice = "device-alice-" + scope;
+            String pendingFingerprint = "fingerprint-" + scope;
+            String localScope = "6pin-test-local-copy:" + bobUid + ":" + aliceUid;
+            String sealedLocalCopy = Base64.encodeToString(
+                    VodozemacStateStore.seal("test local rendering copy", localScope), Base64.NO_WRAP);
+            E2eeAccountRepository repository = new E2eeAccountRepository(context);
+            repository.saveInboundProgress(bobUid, aliceUid, aliceDevice, bobAccount,
+                    bobSession, pendingFingerprint, sealedLocalCopy);
+            assertEquals("advanced Olm ratchet must be durable",
+                    bobSession, repository.loadSessionPickle(bobUid, aliceUid, aliceDevice));
+            assertEquals("the exact pending ciphertext must be recoverable",
+                    sealedLocalCopy, repository.loadPendingInboundLocalCopy(
+                            bobUid, aliceUid, aliceDevice, pendingFingerprint));
+            assertEquals("updated Olm account must be durable",
+                    bobAccount, repository.getAccountPickle(bobUid));
+            try {
+                repository.loadPendingInboundLocalCopy(
+                        bobUid, aliceUid, aliceDevice, pendingFingerprint + "-different");
+                throw new AssertionError("A different message must not advance past the pending journal");
+            } catch (java.security.GeneralSecurityException expected) {
+                // Expected: the ratchet stays blocked until the pending message is stored.
+            }
+            repository.clearPendingInbound(bobUid, aliceUid, aliceDevice, pendingFingerprint);
+            assertEquals(null, repository.loadPendingInboundLocalCopy(
+                    bobUid, aliceUid, aliceDevice, pendingFingerprint));
+
             // Bob's reply proves both sides now hold matching ratchet state.
             JSONObject firstFromBob = nativeObject(VodozemacBridge.nativeOlmEncrypt(
                     bobSession, "bob-to-alice-1"));
