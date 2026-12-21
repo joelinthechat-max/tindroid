@@ -1,0 +1,244 @@
+package co.tinode.tindroid.security;
+
+import android.content.Context;
+import android.util.Base64;
+import android.util.Log;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.util.Map;
+
+import co.tinode.tindroid.media.VxCard;
+import co.tinode.tinodesdk.MessageCrypto;
+import co.tinode.tinodesdk.Subscription;
+import co.tinode.tinodesdk.Tinode;
+import co.tinode.tinodesdk.Topic;
+import co.tinode.tinodesdk.model.Drafty;
+
+/**
+ * Olm-backed 1:1 text-message transformation for 6PIN.
+ *
+ * The Tinode payload is always the Olm ciphertext envelope. A separate
+ * Android-Keystore-sealed local copy lets the sender and receiver render
+ * message history without putting plaintext into SQLite or the server.
+ *
+ * Media entities are deliberately rejected until attachment encryption is
+ * implemented; they are never silently uploaded in plaintext.
+ */
+public final class E2eeOlmMessageCrypto implements MessageCrypto {
+    public static final String ENVELOPE_FORMAT = "6pin-olm-v1";
+    public static final String LOCAL_COPY_HEADER = "_6pin_local_copy";
+    private static final String TAG = "6PIN-E2EE";
+
+    private final Context context;
+    private final Tinode tinode;
+    private final E2eeAccountRepository accounts;
+    private final E2eeIdentityTrustStore trust;
+    private final ObjectMapper mapper;
+
+    public E2eeOlmMessageCrypto(Context context, Tinode tinode) {
+        this.context = context.getApplicationContext();
+        this.tinode = tinode;
+        this.accounts = new E2eeAccountRepository(this.context);
+        this.trust = new E2eeIdentityTrustStore(this.context);
+        this.mapper = Tinode.getJsonMapper();
+    }
+
+    @Override
+    public synchronized Drafty encrypt(Topic topic, Drafty plaintext, Map<String, Object> headers)
+            throws Exception {
+        requireTopic(topic);
+        requireNative();
+        if (plaintext == null) {
+            throw new IllegalArgumentException("Message content is required");
+        }
+        rejectUnencryptedAttachments(plaintext);
+
+        String ownUid = requireOwnUid();
+        String peerUid = topic.getName();
+        E2eePublicBundle peer = getPeerBundle(topic, peerUid);
+        verifyPeerBundle(peer, peerUid);
+
+        String session = accounts.loadSessionPickle(ownUid, peerUid, peer.device_id);
+        if (session == null) {
+            String accountPickle = accounts.getAccountPickle(ownUid);
+            JSONObject created = new JSONObject(VodozemacBridge.nativeCreateOutboundSession(
+                    accountPickle, peer.curve25519, peer.fallback_key));
+            session = created.getString("session_pickle");
+        }
+
+        String clearJson = mapper.writeValueAsString(plaintext);
+        JSONObject encrypted = new JSONObject(VodozemacBridge.nativeOlmEncrypt(session, clearJson));
+        session = encrypted.getString("session_pickle");
+        // Persist the ratchet before the ciphertext can be sent or queued.
+        accounts.saveSessionPickle(ownUid, peerUid, peer.device_id, session);
+
+        E2eePublicBundle own = accounts.getPublicBundle(ownUid);
+        JSONObject envelope = new JSONObject();
+        envelope.put("format", ENVELOPE_FORMAT);
+        envelope.put("from", ownUid);
+        envelope.put("device", own.device_id);
+        envelope.put("bundle", new JSONObject(mapper.writeValueAsString(own)));
+        envelope.put("message", encrypted.getJSONObject("message"));
+
+        putLocalCopy(headers, ownUid, topic.getName(), clearJson);
+        headers.put("e2ee", ENVELOPE_FORMAT);
+        return new Drafty(envelope.toString());
+    }
+
+    @Override
+    public synchronized Drafty decrypt(Topic topic, String senderUid, Drafty ciphertext,
+                                        Map<String, Object> headers) throws Exception {
+        requireTopic(topic);
+        requireNative();
+        if (!isEncrypted(ciphertext)) {
+            // Existing pre-E2EE messages remain readable, but outgoing P2P
+            // messages are always encrypted by Topic.publish().
+            return ciphertext;
+        }
+
+        JSONObject envelope = new JSONObject(ciphertext.txt);
+        if (!ENVELOPE_FORMAT.equals(envelope.optString("format"))
+                || !senderUid.equals(envelope.optString("from"))) {
+            throw new GeneralSecurityException("Encrypted message sender or version mismatch");
+        }
+        E2eePublicBundle peer = mapper.readValue(
+                envelope.getJSONObject("bundle").toString(), E2eePublicBundle.class);
+        verifyPeerBundle(peer, senderUid);
+        if (!peer.device_id.equals(envelope.optString("device"))) {
+            throw new GeneralSecurityException("Encrypted message device identity mismatch");
+        }
+
+        String ownUid = requireOwnUid();
+        JSONObject message = envelope.getJSONObject("message");
+        String session = accounts.loadSessionPickle(ownUid, senderUid, peer.device_id);
+        String clearJson;
+        if (session == null) {
+            JSONObject accepted = new JSONObject(VodozemacBridge.nativeAcceptPreKey(
+                    accounts.getAccountPickle(ownUid), peer.curve25519, message.toString()));
+            session = accepted.getString("session_pickle");
+            clearJson = accepted.getString("plaintext");
+            accounts.saveAccountPickle(ownUid, accepted.getString("account_pickle"));
+        } else {
+            JSONObject decrypted = new JSONObject(VodozemacBridge.nativeOlmDecrypt(session, message.toString()));
+            session = decrypted.getString("session_pickle");
+            clearJson = decrypted.getString("plaintext");
+        }
+        accounts.saveSessionPickle(ownUid, senderUid, peer.device_id, session);
+
+        Drafty clear = mapper.readValue(clearJson, Drafty.class);
+        putLocalCopy(headers, ownUid, topic.getName(), clearJson);
+        return clear;
+    }
+
+    @Override
+    public Drafty restoreForDisplay(Topic topic, Drafty storedContent, Map<String, Object> headers)
+            throws Exception {
+        if (storedContent == null || headers == null) {
+            return storedContent;
+        }
+        Object local = headers.get(LOCAL_COPY_HEADER);
+        if (local instanceof String && !((String) local).isEmpty()) {
+            String ownUid = requireOwnUid();
+            byte[] sealed = Base64.decode((String) local, Base64.NO_WRAP);
+            String clearJson = VodozemacStateStore.open(sealed, localCopyScope(
+                    ownUid, topic != null ? topic.getName() : ""));
+            return mapper.readValue(clearJson, Drafty.class);
+        }
+        if (isEncrypted(storedContent)) {
+            return new Drafty("Encrypted message (local copy unavailable)");
+        }
+        return storedContent;
+    }
+
+    @Override
+    public boolean isEncrypted(Drafty content) {
+        if (content == null || content.txt == null || !content.txt.startsWith("{")) {
+            return false;
+        }
+        try {
+            return ENVELOPE_FORMAT.equals(new JSONObject(content.txt).optString("format"));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private E2eePublicBundle getPeerBundle(Topic topic, String peerUid) throws Exception {
+        Subscription<?, ?> subscription = topic.getSubscription(peerUid);
+        if (subscription == null || !(subscription.pub instanceof VxCard)) {
+            throw new GeneralSecurityException("Peer public profile is not available yet");
+        }
+        E2eePublicBundle bundle = ((VxCard) subscription.pub).e2ee;
+        if (bundle == null) {
+            throw new GeneralSecurityException("Peer has not published a signed 6PIN E2EE identity");
+        }
+        return bundle;
+    }
+
+    private void verifyPeerBundle(E2eePublicBundle bundle, String expectedUid) throws Exception {
+        if (bundle == null || !bundle.isValidFor(expectedUid)) {
+            throw new GeneralSecurityException("Peer E2EE public identity signature is invalid");
+        }
+        E2eeIdentityTrustStore.State state = trust.check(expectedUid, bundle);
+        if (state == E2eeIdentityTrustStore.State.INVALID
+                || state == E2eeIdentityTrustStore.State.IDENTITY_CHANGED) {
+            throw new GeneralSecurityException("Peer E2EE identity changed; refusing to encrypt or decrypt");
+        }
+        // FIRST_SEEN is pinned once and becomes TRUSTED_TOFU on subsequent checks.
+        // A changed key is never silently accepted.
+        Log.d(TAG, "Peer identity state: " + state);
+    }
+
+    private void putLocalCopy(Map<String, Object> headers, String ownUid, String topic,
+                              String clearJson) throws GeneralSecurityException {
+        if (headers == null) {
+            throw new IllegalArgumentException("Message headers are required for local ciphertext metadata");
+        }
+        byte[] sealed = VodozemacStateStore.seal(clearJson, localCopyScope(ownUid, topic));
+        headers.put(LOCAL_COPY_HEADER, Base64.encodeToString(sealed, Base64.NO_WRAP));
+    }
+
+    private static String localCopyScope(String ownUid, String topic) {
+        return "6pin-local-message:" + ownUid + ":" + topic;
+    }
+
+    private String requireOwnUid() throws GeneralSecurityException {
+        String uid = tinode.getMyId();
+        if (uid == null || uid.isEmpty()) {
+            throw new GeneralSecurityException("Tinode authentication is required for E2EE");
+        }
+        return uid;
+    }
+
+    private static void requireNative() throws GeneralSecurityException {
+        if (!VodozemacBridge.isAvailable()) {
+            throw new GeneralSecurityException("Vodozemac native engine is unavailable");
+        }
+    }
+
+    private static void requireTopic(Topic topic) throws GeneralSecurityException {
+        if (topic == null || !topic.isP2PType()) {
+            throw new GeneralSecurityException("Olm is enabled only for 1:1 private topics");
+        }
+    }
+
+    private static void rejectUnencryptedAttachments(Drafty content) throws GeneralSecurityException {
+        Drafty.Entity[] entities = content.getEntities();
+        if (entities == null) {
+            return;
+        }
+        for (Drafty.Entity entity : entities) {
+            if (entity != null && entity.tp != null
+                    && ("IM".equals(entity.tp) || "EX".equals(entity.tp)
+                    || "AU".equals(entity.tp) || "VD".equals(entity.tp)
+                    || "VC".equals(entity.tp))) {
+                throw new GeneralSecurityException(
+                        "Media and file messages are blocked until attachment encryption is available");
+            }
+        }
+    }
+}
