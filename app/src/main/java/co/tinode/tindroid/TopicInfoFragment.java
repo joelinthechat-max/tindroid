@@ -51,6 +51,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import co.tinode.tindroid.account.ContactsManager;
 import co.tinode.tindroid.db.StoredSubscription;
 import co.tinode.tindroid.media.VxCard;
+import co.tinode.tindroid.security.E2eeIdentityTrustStore;
+import co.tinode.tindroid.security.E2eePublicBundle;
 import co.tinode.tindroid.widgets.HorizontalListDivider;
 import co.tinode.tinodesdk.ComTopic;
 import co.tinode.tinodesdk.NotConnectedException;
@@ -174,9 +176,14 @@ public class TopicInfoFragment extends Fragment implements MenuProvider, Message
             }
         });
 
-        view.findViewById(R.id.permissions).setOnClickListener(v ->
+        view.findViewById(R.id.permissions).setOnClickListener(v -> {
+            if (mTopic != null && mTopic.isP2PType()) {
+                showE2eeIdentityDialog();
+            } else {
                 ((MessageActivity) activity).showFragment(MessageActivity.FRAGMENT_PERMISSIONS, null,
-                        true));
+                        true);
+            }
+        });
 
         view.findViewById(R.id.buttonAddMembers).setOnClickListener(v ->
                 ((MessageActivity) activity).showFragment(MessageActivity.FRAGMENT_EDIT_MEMBERS,
@@ -286,6 +293,111 @@ public class TopicInfoFragment extends Fragment implements MenuProvider, Message
             }
         });
         confirmBuilder.show();
+    }
+
+    /**
+     * Shows the peer's signed E2EE fingerprint and lets users compare it out of band.
+     * A changed fingerprint is always a hard warning; it cannot be accepted from this dialog.
+     */
+    private void showE2eeIdentityDialog() {
+        final FragmentActivity activity = requireActivity();
+        if (mTopic == null || !mTopic.isP2PType()) {
+            return;
+        }
+
+        final String ownUid = Cache.getTinode().getMyId();
+        Subscription<?, ?> peerSub = null;
+        Collection<?> subscriptions = mTopic.getSubscriptions();
+        if (subscriptions != null) {
+            for (Object item : subscriptions) {
+                if (item instanceof Subscription) {
+                    Subscription<?, ?> candidate = (Subscription<?, ?>) item;
+                    if (candidate.user != null && !candidate.user.isEmpty()
+                            && !candidate.user.equals(ownUid)) {
+                        peerSub = candidate;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (peerSub == null || !(peerSub.pub instanceof VxCard)
+                || ((VxCard) peerSub.pub).e2ee == null) {
+            new AlertDialog.Builder(activity)
+                    .setTitle("6PIN end-to-end encryption")
+                    .setMessage("This contact has not published a signed 6PIN encryption identity yet. Private messages stay blocked until the identity is available.")
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+
+        final String peerUid = peerSub.user;
+        final E2eePublicBundle bundle = ((VxCard) peerSub.pub).e2ee;
+        final E2eeIdentityTrustStore trust = new E2eeIdentityTrustStore(activity);
+        final E2eeIdentityTrustStore.State state = trust.check(peerUid, bundle);
+        final String fingerprint = bundle.fingerprint();
+        final String formattedFingerprint = formatE2eeFingerprint(fingerprint);
+
+        final String status;
+        switch (state) {
+            case FIRST_SEEN:
+                status = "New identity — compare this code with your contact before trusting it.";
+                break;
+            case TRUSTED_TOFU:
+                status = "Identity pinned on first use. Compare this code to verify it manually.";
+                break;
+            case VERIFIED:
+                status = "Verified — this exact identity fingerprint was manually confirmed.";
+                break;
+            case IDENTITY_CHANGED:
+                status = "WARNING: this contact's encryption identity changed. Private messaging is blocked.";
+                break;
+            default:
+                status = "Invalid signed identity. Private messaging is blocked.";
+                break;
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
+                .setTitle("6PIN security code")
+                .setMessage(status + "\n\n" + formattedFingerprint
+                        + "\n\nCompare every group with your contact using another trusted channel. Copying or viewing the code alone does not verify it.")
+                .setNegativeButton("Copy code", (dialog, which) -> {
+                    android.content.ClipboardManager clipboard =
+                            (android.content.ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText("6PIN security fingerprint", fingerprint));
+                        Toast.makeText(activity, "Security code copied", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNeutralButton(android.R.string.cancel, null);
+
+        if (state == E2eeIdentityTrustStore.State.FIRST_SEEN
+                || state == E2eeIdentityTrustStore.State.TRUSTED_TOFU) {
+            builder.setPositiveButton("I've compared it", (dialog, which) ->
+                    new AlertDialog.Builder(activity)
+                            .setTitle("Confirm identity verification")
+                            .setMessage("Only confirm if every group matched the code shown by your contact through a trusted separate channel.")
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton("Verify identity", (confirm, choice) -> {
+                                boolean marked = trust.markVerified(peerUid, bundle.device_id, fingerprint);
+                                Toast.makeText(activity, marked
+                                        ? "Encryption identity verified"
+                                        : "Could not verify this identity", Toast.LENGTH_LONG).show();
+                            })
+                            .show());
+        }
+        builder.show();
+    }
+
+    private static String formatE2eeFingerprint(String fingerprint) {
+        StringBuilder formatted = new StringBuilder();
+        for (int i = 0; i < fingerprint.length(); i += 8) {
+            if (formatted.length() > 0) {
+                formatted.append(' ');
+            }
+            formatted.append(fingerprint, i, Math.min(i + 8, fingerprint.length()));
+        }
+        return formatted.toString();
     }
 
     // Dialog-menu with actions for individual subscribers, like "send message", "change permissions", "ban", etc.
