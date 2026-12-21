@@ -66,7 +66,7 @@ public class E2eeTwoInstallationTest {
 
         // Installation B validates A's bundle before accepting its first Olm pre-key message.
         JSONObject parsedEnvelope = new JSONObject(wirePayload);
-        E2eePublicBundle receivedAlice = co.tinode.tindroid.TindroidApp.getObjectMapper()
+        E2eePublicBundle receivedAlice = co.tinode.tinodesdk.Tinode.getJsonMapper()
                 .readValue(parsedEnvelope.getJSONObject("bundle").toString(), E2eePublicBundle.class);
         assertTrue(receivedAlice.isValidFor(aliceUid));
         JSONObject accepted = new JSONObject(VodozemacBridge.nativeAcceptPreKey(
