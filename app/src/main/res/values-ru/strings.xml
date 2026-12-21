@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_version">Версия</string>
+    <string name="e2ee_send_unavailable">Сквозное шифрование пока недоступно. Отправка отключена, чтобы не передавать сообщения в открытом виде.</string>
+    <string name="legacy_message_not_e2ee">Не защищено сквозным шифрованием</string>
     <string name="login_hint">Логин</string>
     <string name="password_hint">Пароль</string>
     <string name="new_message_hint">Новое сообщение</string>

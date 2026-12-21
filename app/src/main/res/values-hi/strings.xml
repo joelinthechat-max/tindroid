@@ -2,6 +2,9 @@
 <resources>
 
     <string name="app_version">संस्करण</string>
+    <string name="e2ee_send_unavailable">एंड-टू-एंड एन्क्रिप्शन अभी उपलब्ध नहीं है। बिना एन्क्रिप्ट किए संदेश भेजने से रोकने के लिए भेजना बंद है।</string>
+    <string name="legacy_message_not_e2ee">एंड-टू-एंड एन्क्रिप्टेड नहीं</string>
+
     <string name="login_hint">लॉग इन करें</string>
     <string name="password_hint">पासवर्ड</string>
     <string name="new_message_hint">नया सन्देश</string>

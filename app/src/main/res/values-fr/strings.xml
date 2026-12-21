@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_version">Version</string>
+    <string name="e2ee_send_unavailable">Le chiffrement de bout en bout n’est pas encore disponible. L’envoi est désactivé pour éviter la transmission de messages en clair.</string>
+    <string name="legacy_message_not_e2ee">Non chiffré de bout en bout</string>
 
     <string name="login_hint">Connexion</string>
     <string name="password_hint">Mot de passe</string>

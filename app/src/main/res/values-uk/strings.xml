@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_version">Версія</string>
+    <string name="e2ee_send_unavailable">Наскрізне шифрування поки недоступне. Надсилання вимкнено, щоб запобігти передаванню повідомлень у відкритому вигляді.</string>
+    <string name="legacy_message_not_e2ee">Не зашифровано наскрізним шифруванням</string>
     <string name="login_hint">Логін</string>
     <string name="password_hint">Пароль</string>
     <string name="new_message_hint">Нове повідомлення</string>

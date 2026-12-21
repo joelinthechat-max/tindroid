@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_version">Versión</string>
+    <string name="e2ee_send_unavailable">El cifrado de extremo a extremo aún no está disponible. El envío está desactivado para evitar transmitir mensajes sin cifrar.</string>
+    <string name="legacy_message_not_e2ee">No cifrado de extremo a extremo</string>
 
     <string name="login_hint">Usuario</string>
     <string name="password_hint">Contraseña</string>
