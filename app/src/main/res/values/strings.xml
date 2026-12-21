@@ -91,11 +91,12 @@
     <string name="add_members">Add members</string>
     <string name="id">ID:</string>
     <string name="topic_muted">Muted</string>
+    <string name="e2ee_identity_publish_failed">Could not load or publish your signed encryption identity. Private messaging remains blocked until verification is available.</string>
     <string name="e2ee_identity_title">End-to-end encryption identity</string>
     <string name="e2ee_identity_local_unpublished">Your signed encryption identity is not published yet. Messaging verification is unavailable until it has been published successfully.</string>
     <string name="e2ee_identity_missing">The other person has not published a signed 6PIN encryption identity yet. Messaging is blocked until it is available.</string>
-    <string name="e2ee_identity_invalid">The other person's encryption identity has an invalid signature. Messaging is blocked.</string>
-    <string name="e2ee_identity_unverified">Not verified. Compare this shared safety number with the exact same value shown on the other person's device through a separate trusted channel. Both people must verify before private messages can be sent or decrypted.</string>
+    <string name="e2ee_identity_invalid">The other person\\'s encryption identity has an invalid signature. Messaging is blocked.</string>
+    <string name="e2ee_identity_unverified">Not verified. Compare this shared safety number with the exact same value shown on the other person\\'s device through a separate trusted channel. Both people must verify before private messages can be sent or decrypted.</string>
     <string name="e2ee_identity_verified">Identity verified. 6PIN will block messaging if either signed identity changes.</string>
     <string name="e2ee_identity_changed">WARNING: This identity changed after it was first recorded. Messaging is blocked. Confirm the change through a separate trusted channel and do not accept it from this screen.</string>
     <string name="e2ee_verify_fingerprint_button">Verify identity</string>

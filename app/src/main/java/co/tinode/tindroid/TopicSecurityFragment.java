@@ -396,7 +396,7 @@ public class TopicSecurityFragment extends Fragment implements MessageActivity.D
                     E2eePublicBundle currentOwnBundle = null;
                     try {
                         currentOwnBundle = getPublishedLocalBundle();
-                    } catch (Exception ignored) {
+                    } catch (Exception localIdentityError) {
                         // A missing or replaced local identity invalidates this verification attempt.
                     }
                     String currentSharedFingerprint = null;
