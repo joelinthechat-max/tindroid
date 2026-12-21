@@ -263,7 +263,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             if (entity != null && entity.tp != null
                     && ("IM".equals(entity.tp) || "EX".equals(entity.tp)
                     || "AU".equals(entity.tp) || "VD".equals(entity.tp)
-                    || "VC".equals(entity.tp))) {
+                    || "VC".equals(entity.tp) || "FM".equals(entity.tp))) {
                 throw new GeneralSecurityException(
                         "Media and file messages are blocked until attachment encryption is available");
             }
