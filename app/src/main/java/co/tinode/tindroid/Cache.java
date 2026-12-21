@@ -71,6 +71,9 @@ public class Cache {
             // this provider is unavailable or a peer has no signed key bundle.
             sInstance.mTinode.setMessageCrypto(new E2eeOlmMessageCrypto(
                     TindroidApp.getAppContext(), sInstance.mTinode));
+            // Tinode may have loaded local chat previews in its constructor,
+            // before this provider was installed.
+            sInstance.mTinode.restoreCachedMessagePreviews();
 
             // Set device language
             sInstance.mTinode.setLanguage(Locale.getDefault().toString());
