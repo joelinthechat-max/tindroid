@@ -55,7 +55,7 @@ public class E2eeTwoInstallationTest {
                 .put("from", aliceUid)
                 .put("device", aliceDevice)
                 .put("bundle", new JSONObject(
-                        co.tinode.tindroid.TindroidApp.getObjectMapper()
+                        co.tinode.tinodesdk.Tinode.getJsonMapper()
                                 .writeValueAsString(aliceBundle)))
                 .put("message", first.getJSONObject("message"));
 
