@@ -622,6 +622,13 @@ public class Tinode {
         return crypto.decrypt(topic, senderUid, ciphertext, headers);
     }
 
+    void onMessagePersisted(Topic topic, String senderUid, Drafty ciphertext) throws Exception {
+        MessageCrypto crypto = mMessageCrypto;
+        if (crypto != null) {
+            crypto.messagePersisted(topic, senderUid, ciphertext);
+        }
+    }
+
     /** Convert a stored ciphertext row to a transient display copy only. */
     public void restoreMessageForDisplay(Topic topic, Storage.Message message) {
         MessageCrypto crypto = mMessageCrypto;
