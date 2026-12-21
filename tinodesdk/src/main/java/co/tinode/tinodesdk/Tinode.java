@@ -595,6 +595,15 @@ public class Tinode {
         return mMessageCrypto;
     }
 
+    /** Restore ciphertext-backed chat-list previews after the provider is installed. */
+    public void restoreCachedMessagePreviews() {
+        for (Pair<Topic, Storage.Message> pair : mTopics.values()) {
+            if (pair != null && pair.first != null && pair.second != null) {
+                restoreMessageForDisplay(pair.first, pair.second);
+            }
+        }
+    }
+
     Drafty encryptMessage(Topic topic, Drafty plaintext, Map<String, Object> headers) throws Exception {
         MessageCrypto crypto = mMessageCrypto;
         if (crypto == null) {
