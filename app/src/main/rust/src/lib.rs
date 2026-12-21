@@ -8,6 +8,8 @@ use jni::JNIEnv;
 use vodozemac::{
     base64_decode,
     Curve25519PublicKey,
+    Ed25519PublicKey,
+    Ed25519Signature,
     megolm::{GroupSession, GroupSessionPickle, InboundGroupSession, InboundGroupSessionPickle,
              MegolmMessage, SessionConfig, SessionKey},
     olm::{Account, AccountPickle, OlmMessage, Session, SessionConfig as OlmSessionConfig, SessionPickle},
@@ -79,6 +81,24 @@ fn olm_accept_prekey(account_json: &str, remote_identity: &str, message_json: &s
         "session_pickle":session_pickle,
         "account_pickle":updated_account,
         "plaintext":plaintext
+    }).to_string())
+}
+
+fn olm_sign(account_json: &str, message: &str) -> Result<String, String> {
+    let pickle: AccountPickle = serde_json::from_str(account_json).map_err(|e| e.to_string())?;
+    let account = Account::from_pickle(pickle);
+    let signature = account.sign(message.as_bytes());
+    Ok(serde_json::json!({
+        "signing_key": account.ed25519_key().to_base64(),
+        "signature": signature.to_base64()
+    }).to_string())
+}
+
+fn olm_verify(signing_key: &str, message: &str, signature: &str) -> Result<String, String> {
+    let key = Ed25519PublicKey::from_base64(signing_key).map_err(|e| e.to_string())?;
+    let signature = Ed25519Signature::from_base64(signature).map_err(|e| e.to_string())?;
+    Ok(serde_json::json!({
+        "valid": key.verify(message.as_bytes(), &signature).is_ok()
     }).to_string())
 }
 
@@ -154,6 +174,16 @@ pub extern "system" fn Java_co_tinode_tindroid_security_VodozemacBridge_nativeAc
     emit(&mut env, result)
 }
 #[no_mangle]
+pub extern "system" fn Java_co_tinode_tindroid_security_VodozemacBridge_nativeSign(mut env: JNIEnv, _class: JClass, account: JString, message: JString) -> jstring {
+    let result = (|| olm_sign(&java_arg(&mut env, account)?, &java_arg(&mut env, message)?))();
+    emit(&mut env, result)
+}
+#[no_mangle]
+pub extern "system" fn Java_co_tinode_tindroid_security_VodozemacBridge_nativeVerify(mut env: JNIEnv, _class: JClass, key: JString, message: JString, signature: JString) -> jstring {
+    let result = (|| olm_verify(&java_arg(&mut env, key)?, &java_arg(&mut env, message)?, &java_arg(&mut env, signature)?))();
+    emit(&mut env, result)
+}
+#[no_mangle]
 pub extern "system" fn Java_co_tinode_tindroid_security_VodozemacBridge_nativeOlmEncrypt(mut env: JNIEnv, _class: JClass, session: JString, plaintext: JString) -> jstring {
     let result = (|| olm_encrypt(&java_arg(&mut env, session)?, &java_arg(&mut env, plaintext)?))();
     emit(&mut env, result)
@@ -186,6 +216,16 @@ pub extern "system" fn Java_co_tinode_tindroid_security_VodozemacBridge_nativeMe
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn account_signatures_verify_and_reject_tampering() {
+        let account = Account::new();
+        let message = b"6PIN public identity bundle v1";
+        let signature = account.sign(message);
+        let public_key = account.ed25519_key();
+        assert!(public_key.verify(message, &signature).is_ok());
+        assert!(public_key.verify(b"tampered bundle", &signature).is_err());
+    }
 
     #[test]
     fn olm_and_megolm_session_round_trips() {
