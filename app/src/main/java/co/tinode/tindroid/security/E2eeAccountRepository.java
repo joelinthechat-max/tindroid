@@ -78,6 +78,59 @@ public final class E2eeAccountRepository {
         return pickle;
     }
 
+    public synchronized void saveAccountPickle(String userId, String accountPickle) throws Exception {
+        requireUser(userId);
+        if (accountPickle == null || accountPickle.isEmpty()) {
+            throw new IllegalArgumentException("Updated Olm account pickle is required");
+        }
+        byte[] sealed = VodozemacStateStore.seal(accountPickle, accountScope(userId));
+        if (!prefs.edit().putString(ACCOUNT_PREFIX + userId,
+                Base64.encodeToString(sealed, Base64.NO_WRAP)).commit()) {
+            throw new GeneralSecurityException("Could not persist the updated Olm account");
+        }
+    }
+
+    public synchronized String loadSessionPickle(String userId, String peerUid, String peerDeviceId)
+            throws Exception {
+        requireUser(userId);
+        String key = sessionPreferenceKey(userId, peerUid, peerDeviceId);
+        String encoded = prefs.getString(key, null);
+        if (encoded == null) {
+            return null;
+        }
+        return VodozemacStateStore.open(Base64.decode(encoded, Base64.NO_WRAP),
+                sessionScope(userId, peerUid, peerDeviceId));
+    }
+
+    public synchronized void saveSessionPickle(String userId, String peerUid, String peerDeviceId,
+                                                 String sessionPickle) throws Exception {
+        requireUser(userId);
+        if (sessionPickle == null || sessionPickle.isEmpty()) {
+            throw new IllegalArgumentException("Updated Olm session pickle is required");
+        }
+        byte[] sealed = VodozemacStateStore.seal(sessionPickle,
+                sessionScope(userId, peerUid, peerDeviceId));
+        if (!prefs.edit().putString(sessionPreferenceKey(userId, peerUid, peerDeviceId),
+                Base64.encodeToString(sealed, Base64.NO_WRAP)).commit()) {
+            throw new GeneralSecurityException("Could not persist the updated Olm session");
+        }
+    }
+
+    private static String sessionScope(String userId, String peerUid, String peerDeviceId) {
+        return "6pin-olm-session:" + userId + ":" + peerUid + ":" + peerDeviceId;
+    }
+
+    private static String sessionPreferenceKey(String userId, String peerUid, String peerDeviceId) {
+        try {
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(sessionScope(userId, peerUid, peerDeviceId)
+                            .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return "session." + Base64.encodeToString(hash, Base64.URL_SAFE | Base64.NO_WRAP);
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
+    }
+
     public synchronized E2eePublicBundle getPublicBundle(String userId) throws Exception {
         requireUser(userId);
         String json = prefs.getString(BUNDLE_PREFIX + userId, null);
