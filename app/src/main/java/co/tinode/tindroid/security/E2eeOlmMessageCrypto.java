@@ -14,7 +14,7 @@ import java.util.Map;
 
 import co.tinode.tindroid.media.VxCard;
 import co.tinode.tinodesdk.MessageCrypto;
-import co.tinode.tinodesdk.Subscription;
+import co.tinode.tinodesdk.model.Subscription;
 import co.tinode.tinodesdk.Tinode;
 import co.tinode.tinodesdk.Topic;
 import co.tinode.tinodesdk.model.Drafty;
