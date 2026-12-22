@@ -23,6 +23,7 @@ import java.util.UUID;
 import co.tinode.tindroid.media.VxCard;
 import co.tinode.tinodesdk.ComTopic;
 import co.tinode.tinodesdk.Tinode;
+import co.tinode.tinodesdk.model.Drafty;
 import co.tinode.tinodesdk.model.Description;
 import co.tinode.tinodesdk.model.PrivateType;
 import co.tinode.tinodesdk.model.Subscription;
@@ -111,6 +112,17 @@ public class E2eeTwoInstallationTest {
             assertEquals("sender/receiver history must restore from local encrypted metadata",
                     replyText, restoredAlice.txt);
             aliceCrypto.messagePersisted(aliceTopic, bobUid, encryptedReply);
+
+            // A sealed local rendering copy must not be reusable with a different
+            // valid ciphertext from the same peer and topic.
+            Drafty laterCiphertext = aliceCrypto.encrypt(
+                    aliceTopic, new Drafty("A different private message"), new HashMap<>());
+            try {
+                bobCrypto.restoreForDisplay(bobTopic, laterCiphertext, bobHeaders);
+                throw new AssertionError("A local copy must be bound to the exact stored ciphertext");
+            } catch (java.security.GeneralSecurityException expected) {
+                // Expected: AES-GCM associated data includes the ciphertext fingerprint.
+            }
         } finally {
             String aliceDevice = identityPrefs.getString("device-id", "");
             String bobDevice = aliceDevice;

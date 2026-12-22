@@ -1,6 +1,6 @@
 # 6PIN V1 end-to-end encryption architecture
 
-**Status:** Architecture plus Android cryptographic foundation implemented; protocol/session integration remains incomplete.  
+**Status:** 1:1 private text-message Olm integration and authenticated identity handling are implemented on this feature branch. Production acceptance remains incomplete: real two-device verification, atomic one-time-pre-key service, crash-atomic outbound outbox persistence, group/media encryption, deployment checks, and independent review are still required.  
 **Branch:** `e2ee/vodozemac-architecture`  
 **Scope:** Existing 6PIN V1 messaging only. No new user-facing product features.
 
@@ -76,7 +76,7 @@ The Android app now contains `E2eeCryptoEngine` with:
 - Fail-closed handling for malformed envelopes, authentication failures, and missing local wrapping keys.
 - JVM unit tests for round-trip encryption, nonce freshness, AAD mismatch, tampering, truncation, and invalid key size.
 
-This is a cryptographic building block only. No Vodozemac account, Olm session, Megolm session, key directory, Tinode send/receive integration, encrypted SQL queue, or attachment pipeline is implemented yet. The app must not claim E2EE and this code must not be treated as a complete secure-messaging protocol.
+The AES-GCM engine is one part of the implementation. This feature branch also includes Vodozemac accounts and Olm sessions, signed identity bundles, manual safety-number verification, the Tinode 1:1 private-text send/receive boundary, encrypted local display copies, encrypted SQLite message bodies, and fail-closed private-message handling. Megolm group integration and attachment encryption are not implemented. This branch is not production-ready and must not be advertised as a complete secure-messaging protocol.
 
 ## Required code integration points
 
@@ -117,7 +117,9 @@ The Android branch now includes a pinned Vodozemac 0.12.0 Rust crate built as an
 
 The CI workflow installs the Android NDK and Rust Android targets, runs native Rust tests, builds arm64-v8a and x86_64 JNI libraries, then runs the Android build and unit tests.
 
-**Not yet complete or enabled:** the JNI API is not yet wired into Tinode's Topic.publish/routeData lifecycle or the app's message database/offline queue. The current Tinode SDK stores incoming data before notifying the UI, and its publish path stores outgoing content before network send. A complete integration must encrypt before local persistence, decrypt before display, and update ratchet state transactionally with queued messages. The V1 public-key directory and authenticated device-key verification flow are also not implemented. Until those are finished and two-device tests pass, the app must not claim end-to-end encryption and the existing plaintext path remains a known blocker.
+**Implemented in this branch:** the Vodozemac adapter is wired into Tinode's private 1:1 `Topic.publish` and receive/history path. Private text is encrypted before the local outbox and server request; incoming private text is decrypted only for in-memory rendering, while SQLite retains the ciphertext and a Keystore-sealed local rendering copy. Incoming ratchet progress has a write-ahead recovery journal, exact ciphertext redelivery is idempotent, and sends fail closed when a durable local outbox row cannot be created. Signed identity publication is triggered from the authenticated `me`-topic lifecycle and peer identity changes are blocked.
+
+**Still incomplete:** the deployed server has no atomic one-time-pre-key claim/rotation endpoint, and the current signed fallback key is reusable. Outbound ratchet advancement and outbox insertion are not a single crash-atomic transaction. The current emulator test uses two independent identities in one test process, not two separate installations or real Tinode accounts. Private group sends/receives are blocked until Megolm is integrated. Attachments/media are blocked. The deployed FCM configuration has not been verified to be data-only. These gaps require real two-device tests, ciphertext inspection on the wire and in SQLite, offline/restart/retry tests, and independent review before production use.
 
 
 ## Authenticated public-key exchange and peer verification
@@ -127,5 +129,7 @@ The Android branch publishes a versioned `e2ee` field in the authenticated Tinod
 The conversation security screen displays a shared 256-bit safety number derived from both signed account/device bundles. Both devices derive the same value regardless of which identity is local or remote. Each participant must compare that complete value over a separate trusted channel and enter the matching number before the peer's local trust record becomes verified. The message crypto provider accepts only the verified, unchanged fingerprint. Invalid signatures, missing bundles, and changed identities fail closed.
 
 Publishing is also fail-closed: the app propagates publication errors, and it refuses to overwrite a different bundle already published for the account. Reinstallation or loss of the local Keystore/account key therefore requires an explicit identity-recovery process; it does not silently replace the identity contacts may have pinned.
+
+**Deployment dependency:** the live Tinode FCM configuration must use data-only Android delivery (keep Android notification payload generation disabled) and must not add message text or previews to push data. This repository change does not inspect or modify the live AWS server configuration.
 
 **Remaining protocol limitation:** V1 publishes a signed fallback key in the public profile because the current Tinode deployment does not expose an atomic one-time-pre-key claim API. The signed fallback key authenticates the initial Olm session but is reusable; this implementation must not describe it as an atomic one-time key. A future server-side claim/rotation service is required for one-time-key semantics and stronger replay/availability controls. The Android fingerprint confirmation is a manual out-of-band verification workflow, not a server-certified directory.

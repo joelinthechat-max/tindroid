@@ -1255,6 +1255,10 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
         }
 
         Drafty preparedContent = content;
+        if (getName() != null && isGrpType(getName()) && !isChannel(getName())) {
+            return new PromisedReply<>(new IllegalStateException(
+                    "Private group messaging is disabled until Megolm group encryption is implemented"));
+        }
         if (isP2PType()) {
             // An encrypted message must have a durable local outbox record before
             // it can be sent. Otherwise a transient storage failure could publish
@@ -2282,7 +2286,13 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
             }
         }
         boolean encryptedIncoming = false;
-        if (isP2PType() && data.from != null && !mTinode.isMe(data.from)) {
+        if (getName() != null && isGrpType(getName()) && !isChannel(getName())) {
+            // Never cache or display plaintext from a private group while group
+            // encryption is not implemented. Public channels remain separate.
+            data.content = new Drafty(
+                    "Private group messages are unavailable until group encryption is implemented");
+            displayContent = data.content;
+        } else if (isP2PType() && data.from != null && !mTinode.isMe(data.from)) {
             MessageCrypto crypto = mTinode.getMessageCrypto();
             if (crypto == null) {
                 // Never persist an unencrypted P2P payload if the crypto provider

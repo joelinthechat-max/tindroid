@@ -29,6 +29,7 @@ import co.tinode.tinodesdk.MeTopic;
 import co.tinode.tinodesdk.PromisedReply;
 import co.tinode.tinodesdk.Storage;
 import co.tinode.tinodesdk.Tinode;
+import co.tinode.tinodesdk.model.Description;
 import co.tinode.tinodesdk.model.MsgServerData;
 import co.tinode.tinodesdk.model.MsgServerInfo;
 import co.tinode.tinodesdk.model.PrivateType;
@@ -54,6 +55,8 @@ public class Cache {
 
     private boolean mFCMTokenRequested = false;
 
+    private boolean mE2eeIdentityPublishInFlight = false;
+
     private final Map<String, Bundle> mDataBundles = new HashMap<>();
 
     @SuppressLint("UnsafeOptInUsageError")
@@ -74,6 +77,23 @@ public class Cache {
             // Tinode may have loaded local chat previews in its constructor,
             // before this provider was installed.
             sInstance.mTinode.restoreCachedMessagePreviews();
+
+            // Publish this installation's signed E2EE identity after the
+            // authenticated 'me' topic has attached or its public profile refreshed.
+            MeTopic<VxCard> meTopic = sInstance.mTinode.getOrCreateMeTopic();
+            meTopic.addListener(new MeTopic.MeListener<VxCard>() {
+                @Override
+                public void onSubscribe(int code, String text) {
+                    if (code >= 200 && code < 300) {
+                        publishE2eeIdentity(meTopic);
+                    }
+                }
+
+                @Override
+                public void onMetaDesc(Description<VxCard, PrivateType> desc) {
+                    publishE2eeIdentity(meTopic);
+                }
+            });
 
             // Set device language
             sInstance.mTinode.setLanguage(Locale.getDefault().toString());
@@ -118,6 +138,42 @@ public class Cache {
         }
 
         return sInstance.mTinode;
+    }
+
+    private static void publishE2eeIdentity(MeTopic<VxCard> meTopic) {
+        Tinode tinode = sInstance.mTinode;
+        if (tinode == null || meTopic == null) {
+            return;
+        }
+        String userId = tinode.getMyId();
+        if (userId == null || userId.isEmpty()) {
+            return;
+        }
+
+        synchronized (sInstance) {
+            if (sInstance.mE2eeIdentityPublishInFlight) {
+                return;
+            }
+            sInstance.mE2eeIdentityPublishInFlight = true;
+        }
+
+        PromisedReply<ServerMessage> publication =
+                new E2eeAccountRepository(TindroidApp.getAppContext())
+                        .publishOnMeTopic(meTopic, userId);
+        publication.thenCatch(new PromisedReply.FailureListener<>() {
+            @Override
+            public <E extends Exception> PromisedReply<ServerMessage> onFailure(E err) {
+                Log.e(TAG, "Could not publish local E2EE identity; private chats remain blocked", err);
+                return null;
+            }
+        }).thenFinally(new PromisedReply.FinalListener() {
+            @Override
+            public void onFinally() {
+                synchronized (sInstance) {
+                    sInstance.mE2eeIdentityPublishInFlight = false;
+                }
+            }
+        });
     }
 
     public static void initFCM() {

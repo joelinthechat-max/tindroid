@@ -23,7 +23,7 @@ jobs:
   build-test:
     name: Unit tests, lint, and debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -171,24 +171,6 @@ jobs:
       - name: Run Android unit tests
         run: ./gradlew --no-daemon test
 
-      # Run the native Olm + Android Keystore persistence test on a real
-      # Android runtime. A host JVM test cannot exercise Android Keystore.
-      - name: Run Vodozemac and Keystore tests on an Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          # GitHub's Linux runner has no hardware accelerator. Explicitly opt
-          # into the emulator's supported TCG software CPU emulation mode.
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          cores: 4
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          disable-animations: true
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
-
       - name: Run Android lint and print the full report on failure
         shell: bash
         run: |
@@ -256,3 +238,22 @@ jobs:
             app-debug.apk.sha256
           if-no-files-found: error
           retention-days: 14
+
+
+      # Run the native Olm + Android Keystore persistence test on a real
+      # Android runtime. A host JVM test cannot exercise Android Keystore.
+      - name: Run Vodozemac and Keystore tests on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub's Linux runner has no hardware accelerator. Explicitly opt
+          # into the emulator's supported TCG software CPU emulation mode.
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-animations: true
+          script: ./gradlew --no-daemon connectedDebugAndroidTest

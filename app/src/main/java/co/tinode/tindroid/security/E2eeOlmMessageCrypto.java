@@ -78,22 +78,25 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         }
 
         String clearJson = mapper.writeValueAsString(plaintext);
+        E2eePublicBundle own = accounts.getPublicBundle(ownUid);
         JSONObject encrypted = new JSONObject(VodozemacBridge.nativeOlmEncrypt(session, clearJson));
         session = encrypted.getString("session_pickle");
-        // Persist the ratchet before the ciphertext can be sent or queued.
-        accounts.saveSessionPickle(ownUid, peerUid, peer.device_id, session);
 
-        E2eePublicBundle own = accounts.getPublicBundle(ownUid);
         JSONObject envelope = new JSONObject();
         envelope.put("format", ENVELOPE_FORMAT);
         envelope.put("from", ownUid);
         envelope.put("device", own.device_id);
         envelope.put("bundle", new JSONObject(mapper.writeValueAsString(own)));
         envelope.put("message", encrypted.getJSONObject("message"));
+        Drafty ciphertext = new Drafty(envelope.toString());
 
-        putLocalCopy(headers, ownUid, topic.getName(), clearJson);
+        // Seal the local copy against this exact envelope before persisting the
+        // advanced ratchet. A failure here must not consume an outbound message key.
+        String fingerprint = ciphertextFingerprint(topic.getName(), ownUid, own.device_id, ciphertext);
+        putLocalCopy(headers, ownUid, topic.getName(), clearJson, fingerprint);
+        accounts.saveSessionPickle(ownUid, peerUid, peer.device_id, session);
         headers.put("e2ee", ENVELOPE_FORMAT);
-        return new Drafty(envelope.toString());
+        return ciphertext;
     }
 
     @Override
@@ -122,14 +125,14 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         if (headers == null) {
             throw new IllegalArgumentException("Message headers are required for inbound encrypted metadata");
         }
-        String fingerprint = inboundFingerprint(topic.getName(), senderUid, peer.device_id, ciphertext);
+        String fingerprint = ciphertextFingerprint(topic.getName(), senderUid, peer.device_id, ciphertext);
         String pendingLocalCopy = accounts.loadPendingInboundLocalCopy(
                 ownUid, senderUid, peer.device_id, fingerprint);
         if (pendingLocalCopy != null) {
             headers.put(LOCAL_COPY_HEADER, pendingLocalCopy);
             byte[] sealed = Base64.decode(pendingLocalCopy, Base64.NO_WRAP);
             String clearJson = VodozemacStateStore.open(
-                    sealed, localCopyScope(ownUid, topic.getName()));
+                    sealed, localCopyScope(ownUid, topic.getName(), fingerprint));
             return mapper.readValue(clearJson, Drafty.class);
         }
 
@@ -149,7 +152,8 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             clearJson = decrypted.getString("plaintext");
         }
 
-        byte[] sealed = VodozemacStateStore.seal(clearJson, localCopyScope(ownUid, topic.getName()));
+        byte[] sealed = VodozemacStateStore.seal(
+                clearJson, localCopyScope(ownUid, topic.getName(), fingerprint));
         String encodedLocalCopy = Base64.encodeToString(sealed, Base64.NO_WRAP);
         // Write-ahead journal couples the advanced ratchet with the recoverable
         // display copy. It is cleared only after SQLite confirms the ciphertext row.
@@ -176,7 +180,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             throw new GeneralSecurityException("Committed message device identity is missing");
         }
         String ownUid = requireOwnUid();
-        String fingerprint = inboundFingerprint(topic.getName(), senderUid, peerDeviceId, ciphertext);
+        String fingerprint = ciphertextFingerprint(topic.getName(), senderUid, peerDeviceId, ciphertext);
         accounts.clearPendingInbound(ownUid, senderUid, peerDeviceId, fingerprint);
     }
 
@@ -188,10 +192,18 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         }
         Object local = headers.get(LOCAL_COPY_HEADER);
         if (local instanceof String && !((String) local).isEmpty()) {
+            if (!isEncrypted(storedContent) || topic == null) {
+                throw new GeneralSecurityException("Local encrypted message copy is not bound to ciphertext");
+            }
+            JSONObject envelope = new JSONObject(storedContent.txt);
+            String senderUid = envelope.optString("from");
+            String peerDeviceId = envelope.optString("device");
+            String fingerprint = ciphertextFingerprint(
+                    topic.getName(), senderUid, peerDeviceId, storedContent);
             String ownUid = requireOwnUid();
             byte[] sealed = Base64.decode((String) local, Base64.NO_WRAP);
-            String clearJson = VodozemacStateStore.open(sealed, localCopyScope(
-                    ownUid, topic != null ? topic.getName() : ""));
+            String clearJson = VodozemacStateStore.open(
+                    sealed, localCopyScope(ownUid, topic.getName(), fingerprint));
             return mapper.readValue(clearJson, Drafty.class);
         }
         if (isEncrypted(storedContent)) {
@@ -268,15 +280,16 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
     }
 
     private void putLocalCopy(Map<String, Object> headers, String ownUid, String topic,
-                              String clearJson) throws GeneralSecurityException {
-        if (headers == null) {
-            throw new IllegalArgumentException("Message headers are required for local ciphertext metadata");
+                              String clearJson, String fingerprint) throws GeneralSecurityException {
+        if (headers == null || fingerprint == null || fingerprint.isEmpty()) {
+            throw new IllegalArgumentException("Message headers and ciphertext fingerprint are required");
         }
-        byte[] sealed = VodozemacStateStore.seal(clearJson, localCopyScope(ownUid, topic));
+        byte[] sealed = VodozemacStateStore.seal(
+                clearJson, localCopyScope(ownUid, topic, fingerprint));
         headers.put(LOCAL_COPY_HEADER, Base64.encodeToString(sealed, Base64.NO_WRAP));
     }
 
-    private static String inboundFingerprint(String topicName, String senderUid,
+    private static String ciphertextFingerprint(String topicName, String senderUid,
                                               String peerDeviceId, Drafty ciphertext)
             throws GeneralSecurityException {
         if (topicName == null || senderUid == null || peerDeviceId == null
@@ -297,8 +310,8 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         }
     }
 
-    private static String localCopyScope(String ownUid, String topic) {
-        return "6pin-local-message:" + ownUid + ":" + topic;
+    private static String localCopyScope(String ownUid, String topic, String fingerprint) {
+        return "6pin-local-message:" + ownUid + ":" + topic + ":" + fingerprint;
     }
 
     private String requireOwnUid() throws GeneralSecurityException {
