@@ -82,49 +82,12 @@ public class Cache {
             sInstance.mTinode.addListener(new Tinode.EventListener() {
                 @Override
                 public void onDataMessage(MsgServerData data) {
-                    if (Cache.getTinode().isMe(data.from)) {
-                        return;
+                    // Incoming WebRTC control messages are not end-to-end
+                    // encrypted by the current 1:1 Olm implementation. Do not
+                    // initiate or advance calls through this plaintext path.
+                    if (data != null && data.getStringHeader("webrtc") != null) {
+                        Log.w(TAG, "Ignoring incoming unencrypted call signalling; E2EE calling is not implemented");
                     }
-                    String webrtc = data.getStringHeader("webrtc");
-                    MsgServerData.WebRTC callState = MsgServerData.parseWebRTC(webrtc);
-
-                    ComTopic topic = (ComTopic) Cache.getTinode().getTopic(data.topic);
-                    if (topic == null) {
-                        return;
-                    }
-
-                    int effectiveSeq = UiUtils.parseSeqReference(data.getStringHeader("replace"));
-                    if (effectiveSeq <= 0) {
-                        effectiveSeq = data.seq;
-                    }
-                    // Check if we have a later version of the message (which means the call
-                    // has been not yet either accepted or finished).
-                    Storage.Message msg = topic.getMessage(effectiveSeq);
-                    if (msg != null) {
-                        webrtc = msg.getStringHeader("webrtc");
-                        if (webrtc != null && MsgServerData.parseWebRTC(webrtc) != callState) {
-                            return;
-                        }
-                    }
-
-                    switch (callState) {
-                        case STARTED:
-                            CallManager.acceptIncomingCall(TindroidApp.getAppContext(),
-                                    data.topic, data.seq, data.getBooleanHeader(Tinode.CALL_AUDIO_ONLY));
-                            break;
-                        case ACCEPTED:
-                        case DECLINED:
-                        case MISSED:
-                        case DISCONNECTED:
-                            CallInProgress call = Cache.getCallInProgress();
-                            if (call != null && !call.isOutgoingCall()) {
-                                CallManager.dismissIncomingCall(TindroidApp.getAppContext(), data.topic, data.seq);
-                            }
-                            break;
-                        default:
-                            break;
-                    }
-
                 }
 
                 @Override
