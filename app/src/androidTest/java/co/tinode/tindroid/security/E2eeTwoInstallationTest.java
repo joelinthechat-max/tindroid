@@ -51,6 +51,9 @@ public class E2eeTwoInstallationTest {
             E2eeAccountRepository accounts = new E2eeAccountRepository(context);
             E2eePublicBundle aliceBundle = accounts.getPublicBundle(aliceUid);
             E2eePublicBundle bobBundle = accounts.getPublicBundle(bobUid);
+            assertEquals("shared safety number must be symmetric on both devices",
+                    E2eePublicBundle.sharedFingerprint(aliceBundle, bobBundle),
+                    E2eePublicBundle.sharedFingerprint(bobBundle, aliceBundle));
 
             E2eeIdentityTrustStore trust = new E2eeIdentityTrustStore(context);
             assertEquals(E2eeIdentityTrustStore.State.FIRST_SEEN, trust.check(bobUid, bobBundle));
@@ -82,6 +85,16 @@ public class E2eeTwoInstallationTest {
             assertEquals(firstText, received.txt);
             Drafty restoredBob = bobCrypto.restoreForDisplay(bobTopic, encrypted, bobHeaders);
             assertEquals("incoming history must restore from the sealed local copy", firstText, restoredBob.txt);
+
+            // Simulate Tinode redelivering the same ciphertext before SQLite
+            // acknowledges the row. The adapter must replay its sealed copy
+            // without attempting to decrypt with an already-advanced ratchet.
+            HashMap<String, Object> replayHeaders = new HashMap<>();
+            Drafty replayed = bobCrypto.decrypt(bobTopic, aliceUid, encrypted, replayHeaders);
+            assertEquals("same-ciphertext redelivery must recover the pending plaintext",
+                    firstText, replayed.txt);
+            assertEquals("redelivered local history must still restore",
+                    firstText, bobCrypto.restoreForDisplay(bobTopic, encrypted, replayHeaders).txt);
             bobCrypto.messagePersisted(bobTopic, aliceUid, encrypted);
 
             String replyText = "Production Olm path: Bob to Alice";
