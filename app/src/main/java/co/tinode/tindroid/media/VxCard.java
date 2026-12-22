@@ -73,8 +73,13 @@ public class VxCard extends TheCard {
         // Tinode merges updated metadata; otherwise peer keys can vanish from
         // the in-memory subscription and all private messaging will fail.
         if (source.e2ee != null && (e2ee == null
+                || e2ee.version != source.e2ee.version
                 || !Objects.equals(e2ee.user_id, source.e2ee.user_id)
                 || !Objects.equals(e2ee.device_id, source.e2ee.device_id)
+                || !Objects.equals(e2ee.curve25519, source.e2ee.curve25519)
+                || !Objects.equals(e2ee.ed25519, source.e2ee.ed25519)
+                || !Objects.equals(e2ee.fallback_key_id, source.e2ee.fallback_key_id)
+                || !Objects.equals(e2ee.fallback_key, source.e2ee.fallback_key)
                 || !Objects.equals(e2ee.signature, source.e2ee.signature))) {
             e2ee = source.e2ee.copy();
             changed = true;
