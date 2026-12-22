@@ -3,6 +3,7 @@ package co.tinode.tindroid.security;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -16,6 +17,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.UUID;
+
+import co.tinode.tindroid.media.VxCard;
 
 /** Tests signed public identity bundles and fail-closed device identity pinning. */
 @RunWith(AndroidJUnit4.class)
@@ -81,6 +84,21 @@ public class E2eeIdentityBundleTest {
             assertNotEquals(first.fingerprint(), replacement.fingerprint());
             assertEquals("Changed keys must be blocked instead of silently re-pinned",
                     E2eeIdentityTrustStore.State.IDENTITY_CHANGED, trust.check(userId, replacement));
+
+            // Public-card merges must retain a first published bundle and surface
+            // a changed signature so the trust store can block the changed identity.
+            VxCard cachedCard = new VxCard("peer");
+            VxCard fetchedCard = new VxCard("peer");
+            fetchedCard.e2ee = first;
+            assertTrue(cachedCard.merge(fetchedCard));
+            assertNotNull(cachedCard.e2ee);
+            assertEquals(first.signature, cachedCard.e2ee.signature);
+
+            VxCard refreshedCard = new VxCard("peer");
+            refreshedCard.e2ee = replacement;
+            assertTrue(cachedCard.merge(refreshedCard));
+            assertEquals("A changed server bundle must replace the cached copy for identity-change detection",
+                    replacement.signature, cachedCard.e2ee.signature);
         } finally {
             prefs.edit().clear().commit();
         }
