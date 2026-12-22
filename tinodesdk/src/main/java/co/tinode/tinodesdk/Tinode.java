@@ -54,6 +54,7 @@ import co.tinode.tinodesdk.model.AuthScheme;
 import co.tinode.tinodesdk.model.ClientMessage;
 import co.tinode.tinodesdk.model.Credential;
 import co.tinode.tinodesdk.model.Description;
+import co.tinode.tinodesdk.model.Drafty;
 import co.tinode.tinodesdk.model.MetaSetDesc;
 import co.tinode.tinodesdk.model.MsgClientAcc;
 import co.tinode.tinodesdk.model.MsgClientDel;
@@ -190,6 +191,7 @@ public class Tinode {
     private final Object mConnLock = new Object();
     private final HashMap<Topic.TopicType, JavaType> mTypeOfMetaPacket;
     private final Storage mStore;
+    private volatile MessageCrypto mMessageCrypto;
     private final String mApiKey;
     private final String mAppName;
     private final ListenerNotifier mNotifier;
@@ -585,6 +587,65 @@ public class Tinode {
         mOsVersion = os;
     }
 
+    /** Install the application's end-to-end message transformer. */
+    public void setMessageCrypto(MessageCrypto crypto) {
+        mMessageCrypto = crypto;
+    }
+
+    public MessageCrypto getMessageCrypto() {
+        return mMessageCrypto;
+    }
+
+    /** Restore ciphertext-backed chat-list previews after the provider is installed. */
+    public void restoreCachedMessagePreviews() {
+        for (Pair<Topic, Storage.Message> pair : mTopics.values()) {
+            if (pair != null && pair.first != null && pair.second != null) {
+                restoreMessageForDisplay(pair.first, pair.second);
+            }
+        }
+    }
+
+    Drafty encryptMessage(Topic topic, Drafty plaintext, Map<String, Object> headers) throws Exception {
+        MessageCrypto crypto = mMessageCrypto;
+        if (crypto == null) {
+            throw new IllegalStateException("Private messaging encryption is not configured");
+        }
+        return crypto.encrypt(topic, plaintext, headers);
+    }
+
+    Drafty decryptMessage(Topic topic, String senderUid, Drafty ciphertext,
+                          Map<String, Object> headers) throws Exception {
+        MessageCrypto crypto = mMessageCrypto;
+        if (crypto == null) {
+            throw new IllegalStateException("Private messaging decryption is not configured");
+        }
+        return crypto.decrypt(topic, senderUid, ciphertext, headers);
+    }
+
+    void onMessagePersisted(Topic topic, String senderUid, Drafty ciphertext) throws Exception {
+        MessageCrypto crypto = mMessageCrypto;
+        if (crypto != null) {
+            crypto.messagePersisted(topic, senderUid, ciphertext);
+        }
+    }
+
+    /** Convert a stored ciphertext row to a transient display copy only. */
+    public void restoreMessageForDisplay(Topic topic, Storage.Message message) {
+        MessageCrypto crypto = mMessageCrypto;
+        if (crypto == null || topic == null || message == null || message.getContent() == null) {
+            return;
+        }
+        if (!topic.isP2PType()) {
+            return;
+        }
+        try {
+            message.setContent(crypto.restoreForDisplay(topic, message.getContent(), message.getHead()));
+        } catch (Exception ex) {
+            Log.w(TAG, "Failed to restore encrypted message for display", ex);
+            message.setContent(new Drafty("Encrypted message (unable to decrypt)"));
+        }
+    }
+
     private <ML extends Iterator<Storage.Message> & Closeable> void loadTopics() {
         if (mStore != null && mStore.isReady() && !mTopicsLoaded) {
             Topic[] topics = mStore.topicGetAll(this);
@@ -604,6 +665,7 @@ public class Tinode {
                     if (topic != null) {
                         Pair<Topic, Storage.Message> pair = mTopics.get(topic);
                         if (pair != null) {
+                            restoreMessageForDisplay(pair.first, msg);
                             pair.second = msg;
                         }
                     }

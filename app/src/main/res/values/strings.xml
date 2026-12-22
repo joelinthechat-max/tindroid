@@ -91,6 +91,22 @@
     <string name="add_members">Add members</string>
     <string name="id">ID:</string>
     <string name="topic_muted">Muted</string>
+    <string name="e2ee_identity_publish_failed" translatable="false">Could not load or publish your signed encryption identity. Private messaging remains blocked until verification is available.</string>
+    <string name="e2ee_identity_title" translatable="false">End-to-end encryption identity</string>
+    <string name="e2ee_identity_local_unpublished" translatable="false">Your signed encryption identity is not published yet. Messaging verification is unavailable until it has been published successfully.</string>
+    <string name="e2ee_identity_missing" translatable="false">The other person has not published a signed 6PIN encryption identity yet. Messaging is blocked until it is available.</string>
+    <string name="e2ee_identity_invalid" translatable="false">The other person\'s encryption identity has an invalid signature. Messaging is blocked.</string>
+    <string name="e2ee_identity_unverified" translatable="false">Not verified. Compare this shared safety number with the exact same value shown on the other person\'s device through a separate trusted channel. Both people must verify before private messages can be sent or decrypted.</string>
+    <string name="e2ee_identity_verified" translatable="false">Identity verified. 6PIN will block messaging if either signed identity changes.</string>
+    <string name="e2ee_identity_changed" translatable="false">WARNING: This identity changed after it was first recorded. Messaging is blocked. Confirm the change through a separate trusted channel and do not accept it from this screen.</string>
+    <string name="e2ee_verify_fingerprint_button" translatable="false">Verify identity</string>
+    <string name="e2ee_verify_fingerprint_title" translatable="false">Compare shared safety numbers</string>
+    <string name="e2ee_verify_fingerprint_prompt" translatable="false">Compare this shared safety number with the exact same value shown on the other person\'s device through a separate trusted channel. Then enter that same value below.\n\n%1$s</string>
+    <string name="e2ee_verify_fingerprint_hint" translatable="false">Enter the shared 64-character safety number</string>
+    <string name="e2ee_verify_fingerprint_action" translatable="false">Confirm match</string>
+    <string name="e2ee_verify_fingerprint_mismatch" translatable="false">The safety number does not match. Compare all 64 characters.</string>
+    <string name="e2ee_verify_fingerprint_success" translatable="false">Peer identity verified</string>
+    <string name="e2ee_verify_fingerprint_failed" translatable="false">Could not verify this identity. It may have changed; refresh and compare again.</string>
     <string name="permissions">Permissions</string>
     <string name="your_permissions">Yours</string>
 

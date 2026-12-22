@@ -20,6 +20,8 @@ import androidx.annotation.Nullable;
 
 import co.tinode.tindroid.db.BaseDb;
 import co.tinode.tindroid.media.VxCard;
+import co.tinode.tindroid.security.E2eeAccountRepository;
+import co.tinode.tindroid.security.E2eeOlmMessageCrypto;
 import co.tinode.tindroid.services.CallConnection;
 import co.tinode.tinodesdk.ComTopic;
 import co.tinode.tinodesdk.FndTopic;
@@ -27,6 +29,7 @@ import co.tinode.tinodesdk.MeTopic;
 import co.tinode.tinodesdk.PromisedReply;
 import co.tinode.tinodesdk.Storage;
 import co.tinode.tinodesdk.Tinode;
+import co.tinode.tinodesdk.model.Description;
 import co.tinode.tinodesdk.model.MsgServerData;
 import co.tinode.tinodesdk.model.MsgServerInfo;
 import co.tinode.tinodesdk.model.PrivateType;
@@ -52,6 +55,8 @@ public class Cache {
 
     private boolean mFCMTokenRequested = false;
 
+    private boolean mE2eeIdentityPublishInFlight = false;
+
     private final Map<String, Bundle> mDataBundles = new HashMap<>();
 
     @SuppressLint("UnsafeOptInUsageError")
@@ -65,6 +70,30 @@ public class Cache {
             sInstance.mTinode.setDefaultTypeOfMetaPacket(VxCard.class, PrivateType.class);
             sInstance.mTinode.setMeTypeOfMetaPacket(VxCard.class);
             sInstance.mTinode.setFndTypeOfMetaPacket(VxCard.class);
+            // Private 1:1 messages must use Olm; Topic.publish fails closed if
+            // this provider is unavailable or a peer has no signed key bundle.
+            sInstance.mTinode.setMessageCrypto(new E2eeOlmMessageCrypto(
+                    TindroidApp.getAppContext(), sInstance.mTinode));
+            // Tinode may have loaded local chat previews in its constructor,
+            // before this provider was installed.
+            sInstance.mTinode.restoreCachedMessagePreviews();
+
+            // Publish this installation's signed E2EE identity after the
+            // authenticated 'me' topic has attached or its public profile refreshed.
+            MeTopic<VxCard> meTopic = sInstance.mTinode.getOrCreateMeTopic();
+            meTopic.addListener(new MeTopic.MeListener<VxCard>() {
+                @Override
+                public void onSubscribe(int code, String text) {
+                    if (code >= 200 && code < 300) {
+                        publishE2eeIdentity(meTopic);
+                    }
+                }
+
+                @Override
+                public void onMetaDesc(Description<VxCard, PrivateType> desc) {
+                    publishE2eeIdentity(meTopic);
+                }
+            });
 
             // Set device language
             sInstance.mTinode.setLanguage(Locale.getDefault().toString());
@@ -73,49 +102,12 @@ public class Cache {
             sInstance.mTinode.addListener(new Tinode.EventListener() {
                 @Override
                 public void onDataMessage(MsgServerData data) {
-                    if (Cache.getTinode().isMe(data.from)) {
-                        return;
+                    // Incoming WebRTC control messages are not end-to-end
+                    // encrypted by the current 1:1 Olm implementation. Do not
+                    // initiate or advance calls through this plaintext path.
+                    if (data != null && data.getStringHeader("webrtc") != null) {
+                        Log.w(TAG, "Ignoring incoming unencrypted call signalling; E2EE calling is not implemented");
                     }
-                    String webrtc = data.getStringHeader("webrtc");
-                    MsgServerData.WebRTC callState = MsgServerData.parseWebRTC(webrtc);
-
-                    ComTopic topic = (ComTopic) Cache.getTinode().getTopic(data.topic);
-                    if (topic == null) {
-                        return;
-                    }
-
-                    int effectiveSeq = UiUtils.parseSeqReference(data.getStringHeader("replace"));
-                    if (effectiveSeq <= 0) {
-                        effectiveSeq = data.seq;
-                    }
-                    // Check if we have a later version of the message (which means the call
-                    // has been not yet either accepted or finished).
-                    Storage.Message msg = topic.getMessage(effectiveSeq);
-                    if (msg != null) {
-                        webrtc = msg.getStringHeader("webrtc");
-                        if (webrtc != null && MsgServerData.parseWebRTC(webrtc) != callState) {
-                            return;
-                        }
-                    }
-
-                    switch (callState) {
-                        case STARTED:
-                            CallManager.acceptIncomingCall(TindroidApp.getAppContext(),
-                                    data.topic, data.seq, data.getBooleanHeader(Tinode.CALL_AUDIO_ONLY));
-                            break;
-                        case ACCEPTED:
-                        case DECLINED:
-                        case MISSED:
-                        case DISCONNECTED:
-                            CallInProgress call = Cache.getCallInProgress();
-                            if (call != null && !call.isOutgoingCall()) {
-                                CallManager.dismissIncomingCall(TindroidApp.getAppContext(), data.topic, data.seq);
-                            }
-                            break;
-                        default:
-                            break;
-                    }
-
                 }
 
                 @Override
@@ -146,6 +138,42 @@ public class Cache {
         }
 
         return sInstance.mTinode;
+    }
+
+    private static void publishE2eeIdentity(MeTopic<VxCard> meTopic) {
+        Tinode tinode = sInstance.mTinode;
+        if (tinode == null || meTopic == null) {
+            return;
+        }
+        String userId = tinode.getMyId();
+        if (userId == null || userId.isEmpty()) {
+            return;
+        }
+
+        synchronized (sInstance) {
+            if (sInstance.mE2eeIdentityPublishInFlight) {
+                return;
+            }
+            sInstance.mE2eeIdentityPublishInFlight = true;
+        }
+
+        PromisedReply<ServerMessage> publication =
+                new E2eeAccountRepository(TindroidApp.getAppContext())
+                        .publishOnMeTopic(meTopic, userId);
+        publication.thenCatch(new PromisedReply.FailureListener<>() {
+            @Override
+            public <E extends Exception> PromisedReply<ServerMessage> onFailure(E err) {
+                Log.e(TAG, "Could not publish local E2EE identity; private chats remain blocked", err);
+                return null;
+            }
+        }).thenFinally(new PromisedReply.FinalListener() {
+            @Override
+            public void onFinally() {
+                synchronized (sInstance) {
+                    sInstance.mE2eeIdentityPublishInFlight = false;
+                }
+            }
+        });
     }
 
     public static void initFCM() {
@@ -299,8 +327,9 @@ public class Cache {
         final MeTopic<VxCard> me = getTinode().getOrCreateMeTopic();
         me.addListener(l);
 
+        PromisedReply<ServerMessage> attached;
         if (!me.isAttached()) {
-            return me.subscribe(null, me
+            attached = me.subscribe(null, me
                     .getMetaGetBuilder()
                     .withCred()
                     .withDesc()
@@ -308,8 +337,22 @@ public class Cache {
                     .withTags()
                     .build());
         } else {
-            return new PromisedReply<>((ServerMessage) null);
+            attached = new PromisedReply<>((ServerMessage) null);
         }
+
+        // Publish the signed public device identity in the existing Tinode
+        // contact card after the authenticated 'me' topic is available.
+        return attached.thenApply(new PromisedReply.SuccessListener<>() {
+            @Override
+            public PromisedReply<ServerMessage> onSuccess(ServerMessage result) {
+                String uid = getTinode().getMyId();
+                if (uid == null || uid.isEmpty()) {
+                    return new PromisedReply<>((ServerMessage) null);
+                }
+                return new E2eeAccountRepository(TindroidApp.getAppContext())
+                        .publishOnMeTopic(me, uid);
+            }
+        });
     }
 
     static PromisedReply<ServerMessage> attachFndTopic(@NotNull FndTopic.FndListener<VxCard> l) {

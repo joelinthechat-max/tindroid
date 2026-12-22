@@ -1,6 +1,9 @@
 name: 6PIN Android CI and debug APK
 
 on:
+  # Production branch pushes build directly. Feature branches are validated
+  # through their pull_request synchronize/open events to avoid duplicate
+  # emulator jobs for the same commit.
   push:
     branches:
       - 6pin-v1
@@ -20,7 +23,7 @@ jobs:
   build-test:
     name: Unit tests, lint, and debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -85,6 +88,28 @@ jobs:
         shell: bash
         run: |
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install Android NDK for Vodozemac
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$SDKMANAGER" --install "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - name: Set up Rust stable and Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Test Vodozemac native core on the CI host
+        run: cargo test --manifest-path app/src/main/rust/Cargo.toml
+
+      - name: Build Vodozemac JNI libraries for Android
+        working-directory: app/src/main/rust
+        run: cargo ndk -t arm64-v8a -t x86_64 -o ../libs build --release
 
       # Keep Firebase configuration out of Git. Release/push builds must use the
       # project's real Android config; draft PRs may use a compile-only placeholder.
@@ -213,3 +238,22 @@ jobs:
             app-debug.apk.sha256
           if-no-files-found: error
           retention-days: 14
+
+
+      # Run the native Olm + Android Keystore persistence test on a real
+      # Android runtime. A host JVM test cannot exercise Android Keystore.
+      - name: Run Vodozemac and Keystore tests on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub's Linux runner has no hardware accelerator. Explicitly opt
+          # into the emulator's supported TCG software CPU emulation mode.
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-animations: true
+          script: ./gradlew --no-daemon connectedDebugAndroidTest
