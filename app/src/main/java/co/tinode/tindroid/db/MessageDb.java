@@ -21,6 +21,7 @@ import java.util.List;
 
 import androidx.loader.content.CursorLoader;
 import co.tinode.tinodesdk.Topic;
+import co.tinode.tinodesdk.model.Drafty;
 import co.tinode.tinodesdk.model.MsgRange;
 
 /**
