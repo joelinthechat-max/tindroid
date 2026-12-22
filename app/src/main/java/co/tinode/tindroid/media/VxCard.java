@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.io.ByteArrayOutputStream;
+import java.util.Objects;
 
 import androidx.annotation.NonNull;
 import co.tinode.tindroid.Const;
@@ -66,7 +67,18 @@ public class VxCard extends TheCard {
             return false;
         }
 
+        VxCard source = (VxCard) another;
         boolean changed = super.merge(another);
+        // The signed E2EE bundle is part of the public card. Preserve it when
+        // Tinode merges updated metadata; otherwise peer keys can vanish from
+        // the in-memory subscription and all private messaging will fail.
+        if (source.e2ee != null && (e2ee == null
+                || !Objects.equals(e2ee.user_id, source.e2ee.user_id)
+                || !Objects.equals(e2ee.device_id, source.e2ee.device_id)
+                || !Objects.equals(e2ee.signature, source.e2ee.signature))) {
+            e2ee = source.e2ee.copy();
+            changed = true;
+        }
         if (changed) {
             constructBitmap();
         }
