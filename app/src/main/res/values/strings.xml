@@ -402,23 +402,23 @@
     <string name="wp_image">Wallpaper</string>
     <string name="note">Note</string>
 
-    <string name="coming_soon">Coming soon</string>
-    <string name="coming_soon_eyebrow">NEXT FOR 6PIN</string>
-    <string name="coming_soon_title">More ways to stay connected</string>
-    <string name="coming_soon_description">These features are planned for future 6PIN updates. They are not available in this version yet.</string>
+    <string name="coming_soon" translatable="false">Coming soon</string>
+    <string name="coming_soon_eyebrow" translatable="false">NEXT FOR 6PIN</string>
+    <string name="coming_soon_title" translatable="false">More ways to stay connected</string>
+    <string name="coming_soon_description" translatable="false">These features are planned for future 6PIN updates. They are not available in this version yet.</string>
     <string name="coming_soon_e2ee">End-to-end encryption</string>
     <string name="coming_soon_e2ee_detail">Private conversations with verified encryption keys.</string>
-    <string name="coming_soon_reactions">Message reactions</string>
-    <string name="coming_soon_reactions_detail">React to messages with a quick emoji.</string>
-    <string name="coming_soon_disappearing">Disappearing messages</string>
-    <string name="coming_soon_disappearing_detail">Choose how long selected messages remain visible.</string>
-    <string name="coming_soon_app_lock">App lock</string>
-    <string name="coming_soon_app_lock_detail">Add an app PIN or biometric unlock.</string>
-    <string name="coming_soon_backup">Encrypted backups</string>
-    <string name="coming_soon_backup_detail">Back up and restore your conversations securely.</string>
-    <string name="coming_soon_devices">Linked devices</string>
-    <string name="coming_soon_devices_detail">Use your 6PIN account on additional devices.</string>
-    <string name="coming_soon_data">Low-data mode</string>
-    <string name="coming_soon_data_detail">Reduce media downloads and mobile data usage.</string>
+    <string name="coming_soon_reactions" translatable="false">Message reactions</string>
+    <string name="coming_soon_reactions_detail" translatable="false">React to messages with a quick emoji.</string>
+    <string name="coming_soon_disappearing" translatable="false">Disappearing messages</string>
+    <string name="coming_soon_disappearing_detail" translatable="false">Choose how long selected messages remain visible.</string>
+    <string name="coming_soon_app_lock" translatable="false">App lock</string>
+    <string name="coming_soon_app_lock_detail" translatable="false">Add an app PIN or biometric unlock.</string>
+    <string name="coming_soon_backup" translatable="false">Encrypted backups</string>
+    <string name="coming_soon_backup_detail" translatable="false">Back up and restore your conversations securely.</string>
+    <string name="coming_soon_devices" translatable="false">Linked devices</string>
+    <string name="coming_soon_devices_detail" translatable="false">Use your 6PIN account on additional devices.</string>
+    <string name="coming_soon_data" translatable="false">Low-data mode</string>
+    <string name="coming_soon_data_detail" translatable="false">Reduce media downloads and mobile data usage.</string>
 
 </resources>
