@@ -45,6 +45,7 @@ public class ChatsActivity extends BaseActivity
     static final String FRAGMENT_ACC_PERSONAL = "acc_personal";
     static final String FRAGMENT_ACC_SECURITY = "acc_security";
     static final String FRAGMENT_ACC_ABOUT = "acc_about";
+    static final String FRAGMENT_COMING_SOON = "coming_soon";
     static final String FRAGMENT_ARCHIVE = "archive";
     static final String FRAGMENT_BANNED = "banned";
     static final String FRAGMENT_WALLPAPERS = "wallpapers";
@@ -185,6 +186,9 @@ public class ChatsActivity extends BaseActivity
                     break;
                 case FRAGMENT_ACC_ABOUT:
                     fragment = new AccAboutFragment();
+                    break;
+                case FRAGMENT_COMING_SOON:
+                    fragment = new ComingSoonFragment();
                     break;
                 case FRAGMENT_ARCHIVE:
                 case FRAGMENT_BANNED:

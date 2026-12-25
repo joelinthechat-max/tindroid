@@ -63,6 +63,9 @@ public class AccHelpFragment extends Fragment {
         fragment.findViewById(R.id.aboutTheApp).setOnClickListener(v ->
                 ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACC_ABOUT, null));
 
+        fragment.findViewById(R.id.comingSoon).setOnClickListener(v ->
+                ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_COMING_SOON, null));
+
         fragment.findViewById(R.id.ossLicenses).setOnClickListener(v -> {
             OssLicensesMenuActivity.setActivityTitle(getString(R.string.licenses));
             activity.startActivity(new Intent(activity, OssLicensesMenuActivity.class));
