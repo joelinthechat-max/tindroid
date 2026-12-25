@@ -5,6 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/colorChatBackground"
     tools:context=".MessagesFragment">
 
     <ImageView
@@ -67,12 +68,16 @@
         android:id="@+id/sendMessageFragment"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
         android:layout_marginTop="4dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="6dp"
+        card_view:cardCornerRadius="18dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         card_view:cardBackgroundColor="?android:colorBackground"
-        card_view:cardElevation="@dimen/cardview_elevation"
+        card_view:cardElevation="3dp"
         card_view:cardUseCompatPadding="true"
         tools:layout="@layout/fragment_send_message">
 
