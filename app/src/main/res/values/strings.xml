@@ -406,8 +406,8 @@
     <string name="coming_soon_eyebrow" translatable="false">NEXT FOR 6PIN</string>
     <string name="coming_soon_title" translatable="false">More ways to stay connected</string>
     <string name="coming_soon_description" translatable="false">These features are planned for future 6PIN updates. They are not available in this version yet.</string>
-    <string name="coming_soon_e2ee">End-to-end encryption</string>
-    <string name="coming_soon_e2ee_detail">Private conversations with verified encryption keys.</string>
+    <string name="coming_soon_e2ee" translatable="false">End-to-end encryption</string>
+    <string name="coming_soon_e2ee_detail" translatable="false">Private conversations with verified encryption keys.</string>
     <string name="coming_soon_reactions" translatable="false">Message reactions</string>
     <string name="coming_soon_reactions_detail" translatable="false">React to messages with a quick emoji.</string>
     <string name="coming_soon_disappearing" translatable="false">Disappearing messages</string>
