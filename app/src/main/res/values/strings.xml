@@ -403,7 +403,7 @@
     <string name="note">Note</string>
 
     <string name="coming_soon">Coming soon</string>
-    <string name="coming_soon_eyebrow">WHAT'S NEXT FOR 6PIN</string>
+    <string name="coming_soon_eyebrow">NEXT FOR 6PIN</string>
     <string name="coming_soon_title">More ways to stay connected</string>
     <string name="coming_soon_description">These features are planned for future 6PIN updates. They are not available in this version yet.</string>
     <string name="coming_soon_e2ee">End-to-end encryption</string>
