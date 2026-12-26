@@ -338,6 +338,10 @@ public final class E2eeMegolmGroupManager {
             throws Exception {
         requireGroupTopic(topic);
         requireNative();
+        if (headers != null && headers.containsKey("webrtc")) {
+            throw new GeneralSecurityException(
+                    "Group calls are disabled until call signalling and media are protected end to end");
+        }
         if (!isEncryptedMessage(ciphertext)) {
             throw new GeneralSecurityException("Refusing plaintext in a private group conversation");
         }
@@ -407,6 +411,8 @@ public final class E2eeMegolmGroupManager {
                     "Authenticated Megolm payload metadata does not match the outer envelope");
         }
         String clearJson = authenticatedPayload.getString("drafty_json");
+        Drafty clearContent = mapper.readValue(clearJson, Drafty.class);
+        E2eeOlmMessageCrypto.rejectUnencryptedAttachments(clearContent);
         String localCopy = Base64.encodeToString(VodozemacStateStore.seal(
                 clearJson, localCopyScope(ownUid, topic.getName(), fingerprint)), Base64.NO_WRAP);
         JSONObject pending = new JSONObject();
@@ -423,7 +429,7 @@ public final class E2eeMegolmGroupManager {
             throw new GeneralSecurityException("Could not persist Megolm receive progress");
         }
         headers.put(LOCAL_COPY_HEADER, localCopy);
-        return mapper.readValue(clearJson, Drafty.class);
+        return clearContent;
     }
 
     public synchronized void messagePersisted(Topic topic, String senderUid, Drafty ciphertext)
@@ -473,7 +479,9 @@ public final class E2eeMegolmGroupManager {
         String ownUid = requireOwnUid();
         String clearJson = VodozemacStateStore.open(Base64.decode((String) local, Base64.NO_WRAP),
                 localCopyScope(ownUid, topic.getName(), fingerprint));
-        return mapper.readValue(clearJson, Drafty.class);
+        Drafty clearContent = mapper.readValue(clearJson, Drafty.class);
+        E2eeOlmMessageCrypto.rejectUnencryptedAttachments(clearContent);
+        return clearContent;
     }
 
     private PromisedReply<ServerMessage> publishKeyShareForMembers(
