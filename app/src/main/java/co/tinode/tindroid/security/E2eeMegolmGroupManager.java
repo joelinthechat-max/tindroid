@@ -275,6 +275,19 @@ public final class E2eeMegolmGroupManager {
             return;
         }
 
+        // The journal couples the advanced Olm account with the inbound Megolm
+        // session before either is committed. If the process dies after the
+        // account pickle is saved but before the replay marker is written, the
+        // exact control redelivery can finish the same journal without trying
+        // to consume the fallback key a second time.
+        String journalKey = PENDING_PREFIX + "control." + controlFingerprint;
+        String journalRaw = prefs.getString(journalKey, null);
+        if (journalRaw != null) {
+            completeControlJournal(ownUid, journalKey, processedKey,
+                    new JSONObject(journalRaw));
+            return;
+        }
+
         JSONObject accepted = nativeObject(VodozemacBridge.nativeAcceptPreKey(
                 accounts.getAccountPickle(ownUid), peer.curve25519,
                 envelope.getJSONObject("message").toString()));
@@ -294,42 +307,79 @@ public final class E2eeMegolmGroupManager {
         if (sessionId.isEmpty() || sessionKey.isEmpty() || rosterHash.isEmpty()) {
             throw new GeneralSecurityException("Megolm key-share is incomplete");
         }
-        JSONObject inbound = nativeObject(VodozemacBridge.nativeMegolmInboundCreate(sessionKey));
-        if (!sessionId.equals(inbound.getString("session_id"))) {
-            throw new GeneralSecurityException("Megolm session key does not match its advertised session ID");
-        }
 
         String inboundKey = inboundKey(topic.getName(), senderUid, peer.device_id, sessionId);
         String existingMeta = prefs.getString(INBOUND_META_PREFIX + inboundKey, null);
+        JSONObject metadata;
+        String sealedInbound = null;
         if (existingMeta != null) {
-            JSONObject metadata = new JSONObject(existingMeta);
+            metadata = new JSONObject(existingMeta);
             if (!sessionId.equals(metadata.optString("session_id"))
+                    || !senderUid.equals(metadata.optString("sender_uid"))
+                    || !peer.device_id.equals(metadata.optString("sender_device"))
                     || !hash(sessionKey).equals(metadata.optString("session_key_hash"))) {
                 throw new GeneralSecurityException("A different key was presented for an existing Megolm session");
             }
+            // Never reset an already-advanced inbound Megolm ratchet when the
+            // same session key is re-shared.
         } else {
+            JSONObject inbound = nativeObject(VodozemacBridge.nativeMegolmInboundCreate(sessionKey));
+            if (!sessionId.equals(inbound.getString("session_id"))) {
+                throw new GeneralSecurityException("Megolm session key does not match its advertised session ID");
+            }
             String scope = inboundScope(topic.getName(), senderUid, peer.device_id, sessionId);
             byte[] sealed = VodozemacStateStore.seal(inbound.getString("session_pickle"), scope);
-            JSONObject metadata = new JSONObject();
+            sealedInbound = Base64.encodeToString(sealed, Base64.NO_WRAP);
+            metadata = new JSONObject();
             metadata.put("session_id", sessionId);
             metadata.put("sender_uid", senderUid);
             metadata.put("sender_device", peer.device_id);
             metadata.put("roster_hash", rosterHash);
             metadata.put("session_key_hash", hash(sessionKey));
-            if (!prefs.edit()
-                    .putString(INBOUND_PREFIX + inboundKey, Base64.encodeToString(sealed, Base64.NO_WRAP))
-                    .putString(INBOUND_META_PREFIX + inboundKey, metadata.toString())
-                    .commit()) {
-                throw new GeneralSecurityException("Could not persist the Megolm inbound session");
-            }
         }
 
-        // Save the updated Olm account after accepting the pre-key. If the
-        // app crashes before the processed marker, redelivery remains recoverable.
-        accounts.saveAccountPickle(ownUid, accepted.getString("account_pickle"));
-        if (!prefs.edit().putBoolean(processedKey, true).commit()) {
-            throw new GeneralSecurityException("Could not persist Megolm control replay protection");
+        String accountScope = controlAccountScope(ownUid, controlFingerprint);
+        byte[] sealedAccount = VodozemacStateStore.seal(
+                accepted.getString("account_pickle"), accountScope);
+        JSONObject journal = new JSONObject();
+        journal.put("fingerprint", controlFingerprint);
+        journal.put("account_pickle", Base64.encodeToString(sealedAccount, Base64.NO_WRAP));
+        journal.put("inbound_key", inboundKey);
+        journal.put("inbound_pickle", sealedInbound != null ? sealedInbound : JSONObject.NULL);
+        journal.put("inbound_metadata", existingMeta == null ? metadata.toString() : JSONObject.NULL);
+        if (!prefs.edit().putString(journalKey, journal.toString()).commit()) {
+            throw new GeneralSecurityException("Could not persist the Megolm key-share recovery journal");
         }
+        completeControlJournal(ownUid, journalKey, processedKey, journal);
+    }
+
+    private void completeControlJournal(String ownUid, String journalKey,
+                                         String processedKey, JSONObject journal) throws Exception {
+        String fingerprint = journal.getString("fingerprint");
+        String accountScope = controlAccountScope(ownUid, fingerprint);
+        String accountPickle = VodozemacStateStore.open(
+                Base64.decode(journal.getString("account_pickle"), Base64.NO_WRAP), accountScope);
+
+        // Separate preference files cannot share one transaction. Re-applying
+        // the saved account pickle is idempotent, while the journal remains until
+        // the inbound session and replay marker commit together in this file.
+        accounts.saveAccountPickle(ownUid, accountPickle);
+
+        SharedPreferences.Editor editor = prefs.edit();
+        String inboundKey = journal.getString("inbound_key");
+        if (!journal.isNull("inbound_pickle")) {
+            editor.putString(INBOUND_PREFIX + inboundKey, journal.getString("inbound_pickle"));
+        }
+        if (!journal.isNull("inbound_metadata")) {
+            editor.putString(INBOUND_META_PREFIX + inboundKey, journal.getString("inbound_metadata"));
+        }
+        if (!editor.putBoolean(processedKey, true).remove(journalKey).commit()) {
+            throw new GeneralSecurityException("Could not commit Megolm control replay protection");
+        }
+    }
+
+    private static String controlAccountScope(String ownUid, String fingerprint) {
+        return "6pin-megolm-control-account:" + ownUid + ":" + fingerprint;
     }
 
     /** Decrypt a group ciphertext and write a recovery journal before SQLite commits it. */
