@@ -353,7 +353,7 @@ public final class E2eeMegolmGroupManager {
         completeControlJournal(ownUid, journalKey, processedKey, journal);
     }
 
-    private void completeControlJournal(String ownUid, String journalKey,
+    void completeControlJournal(String ownUid, String journalKey,
                                          String processedKey, JSONObject journal) throws Exception {
         String fingerprint = journal.getString("fingerprint");
         String accountScope = controlAccountScope(ownUid, fingerprint);
@@ -378,7 +378,7 @@ public final class E2eeMegolmGroupManager {
         }
     }
 
-    private static String controlAccountScope(String ownUid, String fingerprint) {
+    static String controlAccountScope(String ownUid, String fingerprint) {
         return "6pin-megolm-control-account:" + ownUid + ":" + fingerprint;
     }
 
