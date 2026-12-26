@@ -149,7 +149,7 @@ public class ChatsAdapter extends RecyclerView.Adapter<ChatsAdapter.ViewHolder> 
     @Override
     public int getItemViewType(int position) {
         if (getActualItemCount() == 0) {
-            return R.layout.chat_list_item_empty;
+            return R.layout.contact_empty;
         }
         return R.layout.chat_list_item;
     }
