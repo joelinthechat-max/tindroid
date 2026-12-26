@@ -2390,7 +2390,7 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
             }
         }
         boolean encryptedIncoming = false;
-        if (privateGroup && data.from != null && !mTinode.isMe(data.from)) {
+        if (privateGroup && !mTinode.isMe(data.from)) {
             if (messageCrypto == null || !messageCrypto.isGroupEncrypted(data.content)) {
                 // Legacy plaintext and unknown group envelopes are never persisted.
                 data.content = new Drafty("Message not end-to-end encrypted");
