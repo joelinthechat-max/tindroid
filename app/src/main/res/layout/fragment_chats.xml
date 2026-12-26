@@ -113,8 +113,8 @@
             app:icon="@drawable/ic_plus_white"
             app:iconTint="#FFFFFF"
             app:iconPadding="8dp"
-            app:insetTop="0dp"
-            app:insetBottom="0dp" />
+            android:insetTop="0dp"
+            android:insetBottom="0dp" />
 
         <LinearLayout
             android:id="@+id/profileButton"
