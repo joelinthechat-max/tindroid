@@ -139,7 +139,9 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             byte[] sealed = Base64.decode(pendingLocalCopy, Base64.NO_WRAP);
             String clearJson = VodozemacStateStore.open(
                     sealed, localCopyScope(ownUid, topic.getName(), fingerprint));
-            return mapper.readValue(clearJson, Drafty.class);
+            Drafty clearContent = mapper.readValue(clearJson, Drafty.class);
+            rejectUnencryptedAttachments(clearContent);
+            return clearContent;
         }
 
         JSONObject message = envelope.getJSONObject("message");
@@ -220,7 +222,9 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             byte[] sealed = Base64.decode((String) local, Base64.NO_WRAP);
             String clearJson = VodozemacStateStore.open(
                     sealed, localCopyScope(ownUid, topic.getName(), fingerprint));
-            return mapper.readValue(clearJson, Drafty.class);
+            Drafty clearContent = mapper.readValue(clearJson, Drafty.class);
+            rejectUnencryptedAttachments(clearContent);
+            return clearContent;
         }
         if (isEncrypted(storedContent)) {
             return new Drafty("Encrypted message (local copy unavailable)");
