@@ -89,22 +89,17 @@ public final class E2eeMegolmGroupManager {
         if (headers == null) {
             throw new IllegalArgumentException("Message headers are required for encrypted group sends");
         }
+        if (headers.containsKey("webrtc")) {
+            throw new GeneralSecurityException(
+                    "Group calls are disabled until call signalling and media are protected end to end");
+        }
 
         // A server refresh is mandatory before deciding whether the group key
         // can be reused. If the roster cannot be refreshed, no group message is sent.
-        return topic.subscribe().thenApply(new PromisedReply.SuccessListener<>() {
+        return topic.refreshSubscriptions().thenApply(new PromisedReply.SuccessListener<>() {
             @Override
             public PromisedReply<ServerMessage> onSuccess(ServerMessage ignored) throws Exception {
-                MsgGetMeta query = topic.getMetaGetBuilder().withSub().build();
-                PromisedReply<ServerMessage> refreshed = query != null
-                        ? topic.getMeta(query) : new PromisedReply<>((ServerMessage) null);
-                return refreshed.thenApply(new PromisedReply.SuccessListener<>() {
-                    @Override
-                    public PromisedReply<ServerMessage> onSuccess(ServerMessage refreshedResult)
-                            throws Exception {
-                        return publishWithFreshRoster(topic, plaintext, headers);
-                    }
-                });
+                return publishWithFreshRoster(topic, plaintext, headers);
             }
         });
     }
@@ -578,7 +573,7 @@ public final class E2eeMegolmGroupManager {
     }
 
     private static void requireGroupTopic(Topic topic) throws GeneralSecurityException {
-        if (topic == null || !topic.isGrpType() || topic.isChannel()) {
+        if (topic == null || !topic.isGrpType() || Topic.isChannel(topic.getName())) {
             throw new GeneralSecurityException("Megolm is enabled only for private Tinode group topics");
         }
     }
