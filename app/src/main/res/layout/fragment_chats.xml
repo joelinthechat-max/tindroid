@@ -40,7 +40,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Chats"
+            android:text="@string/home_chats_title"
             android:textColor="#202431"
             android:textSize="25sp"
             android:textStyle="bold" />
@@ -82,19 +82,19 @@
             android:orientation="vertical"
             android:gravity="center"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Home">
+            android:contentDescription="@string/home_tab_label">
 
             <ImageView
                 android:layout_width="25dp"
                 android:layout_height="25dp"
                 android:src="@drawable/ic_home_6pin"
-                android:tint="#1769D2"
+                app:tint="#1769D2"
                 android:contentDescription="@null" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Home"
+                android:text="@string/home_tab_label"
                 android:textColor="#1769D2"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -105,7 +105,7 @@
             android:layout_width="156dp"
             android:layout_height="52dp"
             android:backgroundTint="#111318"
-            android:text="New Chat"
+            android:text="@string/new_chat"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="15sp"
@@ -124,19 +124,19 @@
             android:orientation="vertical"
             android:gravity="center"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Profile">
+            android:contentDescription="@string/profile_tab_label">
 
             <ImageView
                 android:layout_width="25dp"
                 android:layout_height="25dp"
                 android:src="@drawable/ic_person"
-                android:tint="#7D8491"
+                app:tint="#7D8491"
                 android:contentDescription="@null" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Profile"
+                android:text="@string/profile_tab_label"
                 android:textColor="#7D8491"
                 android:textSize="12sp" />
         </LinearLayout>
