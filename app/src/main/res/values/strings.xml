@@ -451,4 +451,8 @@
     <string name="ukrainian" translatable="false">Українська</string>
     <string name="chinese_simplified" translatable="false">简体中文</string>
     <string name="chinese_traditional" translatable="false">繁體中文</string>
+
+    <string name="new_group_title" translatable="false">New Group</string>
+    <string name="new_contact_title" translatable="false">New Contact</string>
+    <string name="password_security" translatable="false">Password &amp; Security</string>
 </resources>
