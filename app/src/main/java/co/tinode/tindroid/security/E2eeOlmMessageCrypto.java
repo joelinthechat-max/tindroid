@@ -106,6 +106,10 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
                                         Map<String, Object> headers) throws Exception {
         requireTopic(topic);
         requireNative();
+        if (headers != null && headers.containsKey("webrtc")) {
+            throw new GeneralSecurityException(
+                    "Calls are disabled until their signalling and media are protected end to end");
+        }
         if (!isEncrypted(ciphertext)) {
             throw new GeneralSecurityException(
                     "Refusing to accept a plaintext message in a 6PIN private conversation");
@@ -154,6 +158,9 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             clearJson = decrypted.getString("plaintext");
         }
 
+        Drafty clearContent = mapper.readValue(clearJson, Drafty.class);
+        rejectUnencryptedAttachments(clearContent);
+
         byte[] sealed = VodozemacStateStore.seal(
                 clearJson, localCopyScope(ownUid, topic.getName(), fingerprint));
         String encodedLocalCopy = Base64.encodeToString(sealed, Base64.NO_WRAP);
@@ -162,7 +169,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         accounts.saveInboundProgress(ownUid, senderUid, peer.device_id, updatedAccountPickle,
                 session, fingerprint, encodedLocalCopy);
         headers.put(LOCAL_COPY_HEADER, encodedLocalCopy);
-        return mapper.readValue(clearJson, Drafty.class);
+        return clearContent;
     }
 
     @Override
@@ -371,7 +378,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         }
     }
 
-    private static void rejectUnencryptedAttachments(Drafty content) throws GeneralSecurityException {
+    static void rejectUnencryptedAttachments(Drafty content) throws GeneralSecurityException {
         Drafty.Entity[] entities = content.getEntities();
         if (entities == null) {
             return;
