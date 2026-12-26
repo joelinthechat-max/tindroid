@@ -9,6 +9,7 @@ on:
       - e2ee-android-integration
       - e2ee-group-wip
       - e2ee-group-hardening
+      - e2ee-outbox-tests
   pull_request:
     branches:
       - 6pin-v1
@@ -142,7 +143,7 @@ jobs:
               raise SystemExit("Firebase configuration does not include package com.sixpin.messenger")
           print("Real Firebase Android configuration validated.")
           PY
-          elif [[ "$GITHUB_EVENT_NAME" == "pull_request" || "$GITHUB_REF_NAME" == "e2ee-android-integration" || "$GITHUB_REF_NAME" == "e2ee-group-wip" || "$GITHUB_REF_NAME" == "e2ee-group-hardening" ]]; then
+          elif [[ "$GITHUB_EVENT_NAME" == "pull_request" || "$GITHUB_REF_NAME" == "e2ee-android-integration" || "$GITHUB_REF_NAME" == "e2ee-group-wip" || "$GITHUB_REF_NAME" == "e2ee-group-hardening" || "$GITHUB_REF_NAME" == "e2ee-outbox-tests" ]]; then
             cat > app/google-services.json <<'JSON'
           {
             "project_info": {
