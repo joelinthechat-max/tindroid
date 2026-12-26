@@ -96,7 +96,6 @@ public class VodozemacMegolmPersistenceTest {
 
         String aliceOlm = firstShare.getString("session_pickle");
         String bobOlm = accepted.getString("session_pickle");
-        String inboundAccount = accepted.getString("account_pickle");
         JSONObject inboundGroup = nativeObject(VodozemacBridge.nativeMegolmInboundCreate(
                 accepted.getString("plaintext")));
         JSONObject groupMessage = nativeObject(VodozemacBridge.nativeMegolmEncrypt(
