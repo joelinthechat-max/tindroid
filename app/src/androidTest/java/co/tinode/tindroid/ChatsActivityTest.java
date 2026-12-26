@@ -30,8 +30,8 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class ChatsActivityTest {
     @Rule
-    public final ActivityScenarioRule<ChatsActivity> activityRule =
-            new ActivityScenarioRule<>(ChatsActivity.class);
+    public final ActivityScenarioRule<OfflineChatsActivity> activityRule =
+            new ActivityScenarioRule<>(OfflineChatsActivity.class);
 
     @Test
     public void launchesWithChatListAndNewChatButton() {

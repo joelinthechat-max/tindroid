@@ -92,26 +92,35 @@ public class ChatsActivity extends BaseActivity
     /**
      * onResume restores subscription to 'me' topic and sets listener.
      */
+    /**
+     * Allows debug-only instrumentation activities to render the screen without
+     * starting a Tinode reconnect loop. Normal app activities always return true.
+     */
+    protected boolean shouldAttachToTinode() {
+        return true;
+    }
+
     @Override
     public void onResume() {
         super.onResume();
 
-        final Tinode tinode = Cache.getTinode();
-        mTinodeListener = new ContactsEventListener(tinode.isConnected());
-        tinode.addListener(mTinodeListener);
-
         Cache.setSelectedTopicName(null);
-
         UiUtils.setupToolbar(this, null, null, false,
                 null, false, 0);
 
-        if (!mMeTopic.isAttached()) {
-            toggleProgressIndicator(true);
-        }
+        if (shouldAttachToTinode()) {
+            final Tinode tinode = Cache.getTinode();
+            mTinodeListener = new ContactsEventListener(tinode.isConnected());
+            tinode.addListener(mTinodeListener);
 
-        // This will issue a subscription request.
-        if (!UiUtils.attachMeTopic(this, mMeTopicListener)) {
-            toggleProgressIndicator(false);
+            if (!mMeTopic.isAttached()) {
+                toggleProgressIndicator(true);
+            }
+
+            // This will issue a subscription request.
+            if (!UiUtils.attachMeTopic(this, mMeTopicListener)) {
+                toggleProgressIndicator(false);
+            }
         }
 
         final Intent intent = getIntent();
@@ -132,7 +141,10 @@ public class ChatsActivity extends BaseActivity
     public void onPause() {
         super.onPause();
 
-        Cache.getTinode().removeListener(mTinodeListener);
+        if (mTinodeListener != null) {
+            Cache.getTinode().removeListener(mTinodeListener);
+            mTinodeListener = null;
+        }
     }
 
     @Override
