@@ -429,7 +429,7 @@
     <string name="profile_tab_label" translatable="false">Profile</string>
 
     <string name="profile_screen" translatable="false">Profile</string>
-    <string name="account_details" translatable="false">ACCOUNT DETAILS</string>
+    <string name="account_details_heading" translatable="false">ACCOUNT DETAILS</string>
     <string name="account_section" translatable="false">ACCOUNT</string>
     <string name="preferences_section" translatable="false">PREFERENCES</string>
     <string name="support_section" translatable="false">SUPPORT</string>
