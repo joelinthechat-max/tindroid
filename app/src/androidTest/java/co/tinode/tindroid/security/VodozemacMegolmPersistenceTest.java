@@ -71,6 +71,82 @@ public class VodozemacMegolmPersistenceTest {
                 rejected.has("error"));
     }
 
+    @Test
+    public void groupSessionKeysAreSharedOverOlmAndRotated() throws Exception {
+        assertTrue("Vodozemac JNI library must be packaged", VodozemacBridge.isAvailable());
+
+        JSONObject alice = nativeObject(VodozemacBridge.nativeCreateAccount());
+        JSONObject bob = nativeObject(VodozemacBridge.nativeCreateAccount());
+        String aliceCurve = alice.getJSONObject("identity_keys").getString("curve25519");
+        String bobCurve = bob.getJSONObject("identity_keys").getString("curve25519");
+        String bobOneTimeKey = firstValue(bob.getJSONObject("one_time_keys"));
+
+        // Alice establishes Olm with Bob and transports the first Megolm
+        // session key inside an Olm pre-key message.
+        JSONObject olmStart = nativeObject(VodozemacBridge.nativeCreateOutboundSession(
+                alice.getString("account_pickle"), bobCurve, bobOneTimeKey));
+        JSONObject group = nativeObject(VodozemacBridge.nativeMegolmCreate());
+        JSONObject firstShare = nativeObject(VodozemacBridge.nativeOlmEncrypt(
+                olmStart.getString("session_pickle"), group.getString("session_key")));
+        JSONObject accepted = nativeObject(VodozemacBridge.nativeAcceptPreKey(
+                bob.getString("account_pickle"), aliceCurve,
+                firstShare.getJSONObject("message").toString()));
+        assertEquals("Megolm key must be delivered as Olm plaintext only on Bob's device",
+                group.getString("session_key"), accepted.getString("plaintext"));
+
+        String aliceOlm = firstShare.getString("session_pickle");
+        String bobOlm = accepted.getString("session_pickle");
+        String inboundAccount = accepted.getString("account_pickle");
+        JSONObject inboundGroup = nativeObject(VodozemacBridge.nativeMegolmInboundCreate(
+                accepted.getString("plaintext")));
+        JSONObject groupMessage = nativeObject(VodozemacBridge.nativeMegolmEncrypt(
+                group.getString("session_pickle"), "group content protected by Olm-shared Megolm key"));
+        JSONObject groupClear = nativeObject(VodozemacBridge.nativeMegolmDecrypt(
+                inboundGroup.getString("session_pickle"), groupMessage.getString("message")));
+        assertEquals("group content protected by Olm-shared Megolm key",
+                groupClear.getString("plaintext"));
+
+        // Simulate a membership change: create a fresh Megolm epoch and send
+        // its key over the already-established Olm ratchet.
+        JSONObject rotated = nativeObject(VodozemacBridge.nativeMegolmCreate());
+        JSONObject rotatedShare = nativeObject(VodozemacBridge.nativeOlmEncrypt(
+                aliceOlm, rotated.getString("session_key")));
+        JSONObject receivedShare = nativeObject(VodozemacBridge.nativeOlmDecrypt(
+                bobOlm, rotatedShare.getJSONObject("message").toString()));
+        assertEquals(rotated.getString("session_key"), receivedShare.getString("plaintext"));
+        JSONObject rotatedInbound = nativeObject(VodozemacBridge.nativeMegolmInboundCreate(
+                receivedShare.getString("plaintext")));
+        JSONObject rotatedMessage = nativeObject(VodozemacBridge.nativeMegolmEncrypt(
+                rotated.getString("session_pickle"), "group content after key rotation"));
+        JSONObject rotatedClear = nativeObject(VodozemacBridge.nativeMegolmDecrypt(
+                rotatedInbound.getString("session_pickle"), rotatedMessage.getString("message")));
+        assertEquals("group content after key rotation", rotatedClear.getString("plaintext"));
+
+        JSONObject oldEpochResult = new JSONObject(VodozemacBridge.nativeMegolmDecrypt(
+                inboundGroup.getString("session_pickle"), rotatedMessage.getString("message")));
+        assertTrue("A removed member holding only the old Megolm key must not decrypt the new epoch",
+                oldEpochResult.has("error"));
+
+        // Verify the advanced Olm ratchet can be restored after key sharing.
+        String restoredAliceOlm = persistAndReload(
+                rotatedShare.getString("session_pickle"), "megolm-olm-owner-" + UUID.randomUUID());
+        String restoredBobOlm = persistAndReload(
+                receivedShare.getString("session_pickle"), "megolm-olm-member-" + UUID.randomUUID());
+        JSONObject nextShare = nativeObject(VodozemacBridge.nativeOlmEncrypt(
+                restoredAliceOlm, "ratchet-restored"));
+        JSONObject nextShareClear = nativeObject(VodozemacBridge.nativeOlmDecrypt(
+                restoredBobOlm, nextShare.getJSONObject("message").toString()));
+        assertEquals("ratchet-restored", nextShareClear.getString("plaintext"));
+    }
+
+    private static String firstValue(JSONObject object) throws Exception {
+        java.util.Iterator<String> keys = object.keys();
+        if (!keys.hasNext()) {
+            throw new AssertionError("Expected at least one generated key");
+        }
+        return object.getString(keys.next());
+    }
+
     private static JSONObject nativeObject(String raw) throws Exception {
         JSONObject result = new JSONObject(raw);
         if (result.has("error")) {
