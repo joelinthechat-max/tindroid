@@ -189,8 +189,17 @@ public final class E2eeMegolmGroupManager {
             Topic topic, Drafty plaintext, Map<String, Object> headers,
             String ownUid, E2eePublicBundle ownBundle, OutboundState state) throws Exception {
         String clearJson = mapper.writeValueAsString(plaintext);
+        // Bind routing/session metadata inside the authenticated Megolm payload.
+        // Outer envelope fields are only lookup hints and must never be trusted alone.
+        JSONObject authenticatedPayload = new JSONObject();
+        authenticatedPayload.put("format", ENVELOPE_FORMAT);
+        authenticatedPayload.put("group", topic.getName());
+        authenticatedPayload.put("from", ownUid);
+        authenticatedPayload.put("device", ownBundle.device_id);
+        authenticatedPayload.put("session_id", state.sessionId);
+        authenticatedPayload.put("drafty_json", clearJson);
         JSONObject encrypted = nativeObject(VodozemacBridge.nativeMegolmEncrypt(
-                state.sessionPickle, clearJson));
+                state.sessionPickle, authenticatedPayload.toString()));
         state.sessionPickle = encrypted.getString("session_pickle");
         // Persist the advanced Megolm ratchet before any publish attempt. The
         // local message row and retries always retain the exact ciphertext.
@@ -237,10 +246,21 @@ public final class E2eeMegolmGroupManager {
             return;
         }
 
+        Subscription<?, ?> currentMember = topic.getSubscription(senderUid);
+        if (currentMember == null || currentMember.deleted != null
+                || !(currentMember.pub instanceof VxCard)) {
+            throw new GeneralSecurityException(
+                    "Megolm key-share sender is not an active member of this group");
+        }
+        E2eePublicBundle publishedBundle = ((VxCard) currentMember.pub).e2ee;
         E2eePublicBundle peer = mapper.readValue(
                 envelope.getJSONObject("bundle").toString(), E2eePublicBundle.class);
-        if (!peer.device_id.equals(envelope.optString("device")) || !peer.isValidFor(senderUid)) {
-            throw new GeneralSecurityException("Megolm key-share identity signature is invalid");
+        if (publishedBundle == null
+                || !publishedBundle.fingerprint().equals(peer.fingerprint())
+                || !peer.device_id.equals(envelope.optString("device"))
+                || !peer.isValidFor(senderUid)) {
+            throw new GeneralSecurityException(
+                    "Megolm key-share identity does not match the active group member's signed bundle");
         }
         E2eeIdentityTrustStore.State trustState = trust.check(senderUid, peer);
         if (trustState != E2eeIdentityTrustStore.State.VERIFIED) {
@@ -377,7 +397,16 @@ public final class E2eeMegolmGroupManager {
             throw new GeneralSecurityException("Replayed Megolm group message rejected");
         }
 
-        String clearJson = decrypted.getString("plaintext");
+        JSONObject authenticatedPayload = new JSONObject(decrypted.getString("plaintext"));
+        if (!ENVELOPE_FORMAT.equals(authenticatedPayload.optString("format"))
+                || !topic.getName().equals(authenticatedPayload.optString("group"))
+                || !senderUid.equals(authenticatedPayload.optString("from"))
+                || !device.equals(authenticatedPayload.optString("device"))
+                || !sessionId.equals(authenticatedPayload.optString("session_id"))) {
+            throw new GeneralSecurityException(
+                    "Authenticated Megolm payload metadata does not match the outer envelope");
+        }
+        String clearJson = authenticatedPayload.getString("drafty_json");
         String localCopy = Base64.encodeToString(VodozemacStateStore.seal(
                 clearJson, localCopyScope(ownUid, topic.getName(), fingerprint)), Base64.NO_WRAP);
         JSONObject pending = new JSONObject();
