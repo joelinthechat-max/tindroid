@@ -239,9 +239,7 @@ public class E2eeTwoInstallationTest {
                 .put("format", E2eeOlmMessageCrypto.ENVELOPE_FORMAT)
                 .put("from", aliceUid)
                 .put("device", aliceDevice)
-                .put("bundle", new JSONObject(
-                        co.tinode.tinodesdk.Tinode.getJsonMapper()
-                                .writeValueAsString(aliceBundle)))
+                .put("bundle", aliceBundle.toJsonObject())
                 .put("message", first.getJSONObject("message"));
 
         String wirePayload = wireEnvelope.toString();

@@ -6,7 +6,6 @@ import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static org.hamcrest.CoreMatchers.not;
-import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -47,7 +46,7 @@ public class ChatsActivityTest {
     public void newChatButtonOpensNewChatScreen() {
         onView(withId(R.id.startNewChat)).perform(click());
 
-        onView(withText(R.string.action_new_chat)).check(matches(isDisplayed()));
+        onView(withId(R.id.newChatAction)).check(matches(isDisplayed()));
     }
 
     @Test

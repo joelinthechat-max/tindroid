@@ -67,6 +67,23 @@ public final class E2eePublicBundle {
         return bundle;
     }
 
+    /**
+     * Returns the explicit, stable public JSON wire representation. Do not use
+     * an application-wide ObjectMapper here: its visibility/configuration can
+     * omit public identity fields, including the signature.
+     */
+    public JSONObject toJsonObject() throws JSONException {
+        return new JSONObject()
+                .put("version", version)
+                .put("user_id", user_id)
+                .put("device_id", device_id)
+                .put("curve25519", curve25519)
+                .put("ed25519", ed25519)
+                .put("fallback_key_id", fallback_key_id)
+                .put("fallback_key", fallback_key)
+                .put("signature", signature);
+    }
+
     public boolean isValidFor(String expectedUserId) {
         if (version != CURRENT_VERSION || user_id == null || !user_id.equals(expectedUserId)
                 || device_id == null || curve25519 == null || ed25519 == null

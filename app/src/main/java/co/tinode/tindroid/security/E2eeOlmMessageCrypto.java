@@ -86,7 +86,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         envelope.put("format", ENVELOPE_FORMAT);
         envelope.put("from", ownUid);
         envelope.put("device", own.device_id);
-        envelope.put("bundle", new JSONObject(mapper.writeValueAsString(own)));
+        envelope.put("bundle", own.toJsonObject());
         envelope.put("message", encrypted.getJSONObject("message"));
         Drafty ciphertext = new Drafty(envelope.toString());
 

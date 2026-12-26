@@ -174,6 +174,16 @@ public class ChatsActivity extends BaseActivity
         if (home != null) home.setOnClickListener(v -> showHomeRoot());
         if (profile != null) profile.setOnClickListener(v -> showProfileRoot());
         if (newChat != null) newChat.setOnClickListener(v -> showNewChatMenu());
+
+        // Keep the persistent navigation in sync when Android's Back action
+        // restores a fragment from the back stack (for example, leaving Archive).
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        fragmentManager.addOnBackStackChangedListener(() -> {
+            Fragment current = fragmentManager.findFragmentById(R.id.contentFragment);
+            String currentTag = current == null || current.getTag() == null
+                    ? FRAGMENT_CHATLIST : current.getTag();
+            updateMainNavigation(currentTag);
+        });
         updateMainNavigation(FRAGMENT_CHATLIST);
     }
 
