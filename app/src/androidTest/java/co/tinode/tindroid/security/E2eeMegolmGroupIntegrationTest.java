@@ -23,6 +23,7 @@ import java.util.UUID;
 import co.tinode.tindroid.media.VxCard;
 import co.tinode.tinodesdk.ComTopic;
 import co.tinode.tinodesdk.PromisedReply;
+import co.tinode.tinodesdk.Storage;
 import co.tinode.tinodesdk.Tinode;
 import co.tinode.tinodesdk.Topic;
 import co.tinode.tinodesdk.model.Description;
@@ -116,6 +117,15 @@ public class E2eeMegolmGroupIntegrationTest {
             assertEquals(firstText, bobClear.txt);
             assertEquals(firstText, bobCrypto.restoreForDisplay(
                     bobTopic, firstCiphertext, bobHeaders).txt);
+
+            // The SDK's normal chat-list/history restoration boundary must also
+            // restore private-group previews, not just 1:1 conversation previews.
+            bobTinode.setMessageCrypto(bobCrypto);
+            TestStoredMessage storedGroupMessage =
+                    new TestStoredMessage(group, firstCiphertext, bobHeaders);
+            bobTinode.restoreMessageForDisplay(bobTopic, storedGroupMessage);
+            assertEquals("Tinode must restore a private-group preview through Megolm",
+                    firstText, storedGroupMessage.getContent().txt);
             bobCrypto.messagePersisted(bobTopic, aliceUid, firstCiphertext);
 
             // A fresh provider restores the inbound session from Keystore-sealed
@@ -218,6 +228,41 @@ public class E2eeMegolmGroupIntegrationTest {
             published.add(data);
             return new PromisedReply<>((ServerMessage) null);
         }
+    }
+
+    private static final class TestStoredMessage implements Storage.Message {
+        private final String topic;
+        private final Map<String, Object> headers;
+        private Drafty content;
+
+        TestStoredMessage(String topic, Drafty content, Map<String, Object> headers) {
+            this.topic = topic;
+            this.content = content;
+            this.headers = new HashMap<>(headers);
+        }
+
+        @Override public String getTopic() { return topic; }
+        @Override public Map<String, Object> getHead() { return headers; }
+        @Override public Object getHeader(String key) { return headers.get(key); }
+        @Override public String getStringHeader(String key) {
+            Object value = headers.get(key);
+            return value instanceof String ? (String) value : null;
+        }
+        @Override public Integer getIntHeader(String key) {
+            Object value = headers.get(key);
+            return value instanceof Integer ? (Integer) value : null;
+        }
+        @Override public Drafty getContent() { return content; }
+        @Override public void setContent(Drafty value) { content = value; }
+        @Override public long getDbId() { return 1; }
+        @Override public int getSeqId() { return 1; }
+        @Override public int getStatus() { return 0; }
+        @Override public boolean isMine() { return false; }
+        @Override public boolean isPending() { return false; }
+        @Override public boolean isReady() { return false; }
+        @Override public boolean isDeleted() { return false; }
+        @Override public boolean isDeleted(boolean hard) { return false; }
+        @Override public boolean isSynced() { return true; }
     }
 
     private static final class TestGroupTopic extends ComTopic<VxCard> {
