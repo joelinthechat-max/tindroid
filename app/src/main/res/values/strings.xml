@@ -401,4 +401,7 @@
     <string name="wp_pattern">Pattern</string>
     <string name="wp_image">Wallpaper</string>
     <string name="note">Note</string>
+    <string name="home_chats_title">Chats</string>
+    <string name="home_tab_label">Home</string>
+    <string name="profile_tab_label">Profile</string>
 </resources>
