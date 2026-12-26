@@ -244,8 +244,11 @@ public class E2eeTwoInstallationTest {
 
         String wirePayload = wireEnvelope.toString();
         assertFalse("Tinode wire payload must not contain message plaintext", wirePayload.contains(privateText));
-        assertTrue("Wire payload must carry signed sender identity",
-                wirePayload.contains(aliceBundle.signature));
+        assertFalse("Sender bundle must contain a non-empty signature",
+                aliceBundle.signature == null || aliceBundle.signature.isEmpty());
+        assertEquals("Wire envelope must preserve the exact signed sender identity",
+                aliceBundle.signature,
+                wireEnvelope.getJSONObject("bundle").getString("signature"));
 
         // Installation B validates A's bundle before accepting its first Olm pre-key message.
         JSONObject parsedEnvelope = new JSONObject(wirePayload);
