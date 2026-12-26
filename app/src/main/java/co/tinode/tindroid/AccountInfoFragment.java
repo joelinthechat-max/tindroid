@@ -71,6 +71,8 @@ public class AccountInfoFragment extends Fragment implements ChatsActivity.FormU
                 ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACC_ABOUT, null));
         fragment.findViewById(R.id.notifications).setOnClickListener(v ->
                 ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACC_NOTIFICATIONS, null));
+        fragment.findViewById(R.id.language).setOnClickListener(v ->
+                ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACC_LANGUAGE, null));
         fragment.findViewById(R.id.security).setOnClickListener(v ->
                 ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACC_SECURITY, null));
         fragment.findViewById(R.id.help).setOnClickListener(v ->
