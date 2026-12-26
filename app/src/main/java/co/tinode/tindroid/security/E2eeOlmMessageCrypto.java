@@ -40,6 +40,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
     private final Tinode tinode;
     private final E2eeAccountRepository accounts;
     private final E2eeIdentityTrustStore trust;
+    private final E2eeMegolmGroupManager megolm;
     private final ObjectMapper mapper;
 
     public E2eeOlmMessageCrypto(Context context, Tinode tinode) {
@@ -47,6 +48,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         this.tinode = tinode;
         this.accounts = new E2eeAccountRepository(this.context);
         this.trust = new E2eeIdentityTrustStore(this.context);
+        this.megolm = new E2eeMegolmGroupManager(this.context, tinode, accounts, trust);
         this.mapper = Tinode.getJsonMapper();
     }
 
@@ -166,6 +168,10 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
     @Override
     public synchronized void messagePersisted(Topic topic, String senderUid, Drafty ciphertext)
             throws Exception {
+        if (megolm.isEncryptedMessage(ciphertext)) {
+            megolm.messagePersisted(topic, senderUid, ciphertext);
+            return;
+        }
         requireTopic(topic);
         if (!isEncrypted(ciphertext) || senderUid == null || senderUid.isEmpty()) {
             throw new GeneralSecurityException("Cannot commit a non-encrypted inbound message");
@@ -187,6 +193,9 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
     @Override
     public Drafty restoreForDisplay(Topic topic, Drafty storedContent, Map<String, Object> headers)
             throws Exception {
+        if (megolm.isEncryptedMessage(storedContent)) {
+            return megolm.restoreForDisplay(topic, storedContent, headers);
+        }
         if (storedContent == null || headers == null) {
             return storedContent;
         }
@@ -210,6 +219,34 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             return new Drafty("Encrypted message (local copy unavailable)");
         }
         return new Drafty("Older message is not end-to-end encrypted");
+    }
+
+    @Override
+    public synchronized co.tinode.tinodesdk.PromisedReply<co.tinode.tinodesdk.model.ServerMessage>
+    publishGroupMessage(Topic topic, Drafty plaintext, Map<String, Object> headers) throws Exception {
+        return megolm.publish(topic, plaintext, headers);
+    }
+
+    @Override
+    public boolean isGroupControlMessage(Drafty content) {
+        return megolm.isControlMessage(content);
+    }
+
+    @Override
+    public synchronized void handleGroupControlMessage(Topic topic, String senderUid, Drafty control)
+            throws Exception {
+        megolm.handleControl(topic, senderUid, control);
+    }
+
+    @Override
+    public boolean isGroupEncrypted(Drafty content) {
+        return megolm.isEncryptedMessage(content);
+    }
+
+    @Override
+    public synchronized Drafty decryptGroupMessage(Topic topic, String senderUid, Drafty ciphertext,
+                                                    Map<String, Object> headers) throws Exception {
+        return megolm.decrypt(topic, senderUid, ciphertext, headers);
     }
 
     @Override
