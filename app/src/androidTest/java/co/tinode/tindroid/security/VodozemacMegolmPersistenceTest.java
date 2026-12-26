@@ -65,12 +65,6 @@ public class VodozemacMegolmPersistenceTest {
                 rotatedInbound.getString("session_pickle"), rotatedMessage.getString("message")));
         assertEquals("after membership rotation", rotatedClear.getString("plaintext"));
 
-        try {
-            VodozemacBridge.nativeMegolmDecrypt(inbound, rotatedMessage.getString("message"));
-            throw new AssertionError("Old group session unexpectedly accepted rotated-session ciphertext");
-        } catch (Exception expected) {
-            // The JNI bridge also serializes native errors as JSON; see assertion below.
-        }
         JSONObject rejected = new JSONObject(VodozemacBridge.nativeMegolmDecrypt(
                 inbound, rotatedMessage.getString("message")));
         assertTrue("Old Megolm epoch must reject messages from the rotated epoch",
