@@ -580,7 +580,7 @@ public class ChatsFragment extends Fragment implements ActionMode.Callback, UiUt
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setPadding(0, dp(5), 0, 0);
         if (topic == null) {
-            name.setText("New chat");
+            name.setText(R.string.new_chat);
         } else {
             VxCard pub = topic.getPub();
             name.setText(pub != null && pub.fn != null && !pub.fn.isEmpty() ? pub.fn : getString(R.string.placeholder_contact_title));
