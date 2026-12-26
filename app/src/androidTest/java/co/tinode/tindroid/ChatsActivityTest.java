@@ -9,7 +9,6 @@ import static org.hamcrest.CoreMatchers.not;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
-import static androidx.test.espresso.matcher.ViewMatchers.allOf;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
@@ -39,9 +38,9 @@ public class ChatsActivityTest {
     public void launchesWithChatListAndNewChatButton() {
         onView(withId(R.id.toolbar)).check(matches(isDisplayed()));
         onView(withId(R.id.chat_list)).check(matches(isDisplayed()));
-        onView(allOf(withId(R.id.startNewChat),
-                withContentDescription(R.string.button_hint_start_new_chat)))
-                .check(matches(isDisplayed()));
+        onView(withId(R.id.startNewChat))
+                .check(matches(isDisplayed()))
+                .check(matches(withContentDescription(R.string.button_hint_start_new_chat)));
     }
 
     @Test
