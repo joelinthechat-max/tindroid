@@ -356,6 +356,12 @@ public final class E2eeMegolmGroupManager {
     void completeControlJournal(String ownUid, String journalKey,
                                          String processedKey, JSONObject journal) throws Exception {
         String fingerprint = journal.getString("fingerprint");
+        if (fingerprint.isEmpty()
+                || !journalKey.equals(PENDING_PREFIX + "control." + fingerprint)
+                || !processedKey.equals(PROCESSED_PREFIX + fingerprint)
+                || journal.getString("inbound_key").isEmpty()) {
+            throw new GeneralSecurityException("Megolm control recovery journal binding is invalid");
+        }
         String accountScope = controlAccountScope(ownUid, fingerprint);
         String accountPickle = VodozemacStateStore.open(
                 Base64.decode(journal.getString("account_pickle"), Base64.NO_WRAP), accountScope);
