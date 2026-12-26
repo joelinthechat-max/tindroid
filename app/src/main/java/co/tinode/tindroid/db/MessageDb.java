@@ -21,6 +21,7 @@ import java.util.List;
 
 import androidx.loader.content.CursorLoader;
 import co.tinode.tinodesdk.Topic;
+import co.tinode.tinodesdk.model.Drafty;
 import co.tinode.tinodesdk.model.MsgRange;
 
 /**
@@ -473,6 +474,30 @@ public class MessageDb implements BaseColumns {
                 " FROM " + TABLE_NAME +
                 " WHERE " + COLUMN_NAME_TOPIC_ID + "=" + topicId + " AND " +
                 COLUMN_NAME_EFFECTIVE_SEQ + "=" + effSeq, null);
+    }
+
+    /** Find an already-committed server message after an idempotent redelivery. */
+    static long getExistingMessageIdBySeq(SQLiteDatabase db, long topicId, int seq,
+                                          String expectedSender, Drafty expectedContent) {
+        if (topicId <= 0 || seq <= 0 || expectedSender == null || expectedContent == null) {
+            return -1;
+        }
+        String expectedSerializedContent = BaseDb.serialize(expectedContent);
+        if (expectedSerializedContent == null) {
+            return -1;
+        }
+        try (Cursor cursor = db.query(TABLE_NAME,
+                new String[]{_ID, COLUMN_NAME_CONTENT, COLUMN_NAME_SENDER},
+                COLUMN_NAME_TOPIC_ID + "=? AND " + COLUMN_NAME_SEQ + "=?",
+                new String[]{Long.toString(topicId), Integer.toString(seq)},
+                null, null, null, "1")) {
+            if (!cursor.moveToFirst()) {
+                return -1;
+            }
+            boolean sameSender = expectedSender.equals(cursor.getString(2));
+            boolean sameCiphertext = expectedSerializedContent.equals(cursor.getString(1));
+            return sameSender && sameCiphertext ? cursor.getLong(0) : -1;
+        }
     }
 
     /**

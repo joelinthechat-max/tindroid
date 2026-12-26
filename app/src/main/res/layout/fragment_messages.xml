@@ -72,7 +72,8 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         card_view:cardBackgroundColor="?android:colorBackground"
-        card_view:cardElevation="@dimen/cardview_elevation"
+        card_view:cardElevation="3dp"
+        card_view:cardCornerRadius="20dp"
         card_view:cardUseCompatPadding="true"
         tools:layout="@layout/fragment_send_message">
 

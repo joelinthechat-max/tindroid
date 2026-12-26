@@ -4,7 +4,8 @@
     android:layout_height="match_parent"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_margin="@dimen/activity_default_margin"
+    android:padding="16dp"
+    android:background="#F7F8FC"
     android:orientation="vertical">
 
     <TextView
@@ -17,6 +18,8 @@
 
     <RadioGroup
         android:id="@+id/radio_group_theme"
+        android:background="@drawable/bg_settings_card"
+        android:padding="12dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/section_title_theme"
@@ -62,6 +65,8 @@
 
     <LinearLayout
         android:id="@+id/buttonWallpapers"
+        android:background="@drawable/bg_settings_card"
+        android:padding="12dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clickable="true"
@@ -99,6 +104,9 @@
 
     <TextView
         android:id="@+id/send_on_enter_label"
+        android:background="@drawable/bg_settings_card"
+        android:paddingStart="14dp"
+        android:paddingEnd="64dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/section_title_keyboard"

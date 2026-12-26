@@ -21,7 +21,9 @@
             android:background="@drawable/bubble_r_z"
             android:backgroundTint="@color/colorMessageBubbleMine"
             android:backgroundTintMode="multiply"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="8dp"
+            android:layout_marginTop="3dp"
+            android:layout_marginBottom="3dp"
             android:orientation="vertical">
 
             <co.tinode.tindroid.widgets.DynamicTextView
@@ -30,8 +32,10 @@
                 android:layout_height="wrap_content"
                 android:maxWidth="280dp"
                 android:minWidth="112dp"
-                android:paddingStart="4dp"
-                android:paddingEnd="4dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="5dp"
                 android:textColor="?android:textColorPrimary"
                 tools:ignore="RtlSymmetry"
                 tools:text="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua." />

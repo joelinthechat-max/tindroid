@@ -891,8 +891,13 @@ public class UiUtils {
         Cache.attachMeTopic(l).thenCatch(new PromisedReply.FailureListener<>() {
             @Override
             public PromisedReply<ServerMessage> onFailure(Exception err) {
-                Log.w(TAG, "Error subscribing to 'me' topic", err);
-                l.onSubscriptionError(err);
+                Log.w(TAG, "Error subscribing to or publishing the local E2EE identity", err);
+                if (l != null) {
+                    l.onSubscriptionError(err);
+                } else {
+                    Toast.makeText(activity, R.string.e2ee_identity_publish_failed,
+                            Toast.LENGTH_LONG).show();
+                }
                 if (err instanceof ServerResponseException sre) {
                     int errCode = sre.getCode();
                     // 401: attempt to subscribe to 'me' happened before login, do not log out.

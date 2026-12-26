@@ -70,6 +70,7 @@
 
     <application
         android:name=".TindroidApp"
+        android:localeConfig="@xml/locale_config"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.App.Starting"
@@ -79,6 +80,10 @@
         android:requestLegacyExternalStorage="true"
         android:enableOnBackInvokedCallback="true"
         tools:ignore="AllowBackup,DataExtractionRules,UnusedAttribute">
+
+        <meta-data
+            android:name="autoStoreLocales"
+            android:value="true" />
 
         <meta-data
             android:name="asset_statements"
