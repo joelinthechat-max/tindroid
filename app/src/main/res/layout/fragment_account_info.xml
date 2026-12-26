@@ -1,9 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layout_margin="@dimen/activity_default_margin"
+    android:background="#F7F8FC"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="18dp"
     tools:context=".AccountInfoFragment">
 
     <LinearLayout
@@ -13,10 +20,9 @@
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/imageAvatar"
-            android:layout_width="@dimen/avatar_size_huge"
-            android:layout_height="@dimen/avatar_size_huge"
-            android:layout_gravity="center"
-            android:layout_margin="4sp"
+            android:layout_width="92dp"
+            android:layout_height="92dp"
+            android:layout_gravity="center_horizontal"
             android:contentDescription="@string/avatar"
             app:shapeAppearanceOverlay="@style/roundImageView"
             app:srcCompat="@drawable/disk"
@@ -24,354 +30,488 @@
 
         <TextView
             android:id="@+id/topicTitle"
-            style="?android:textAppearanceLarge"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clickable="false"
-            android:ellipsize="end"
-            android:focusable="false"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
             android:maxLines="2"
-            android:textIsSelectable="false"
-            android:minHeight="36dp"
-            tools:text="User name" />
+            android:ellipsize="end"
+            android:textColor="#1D2638"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            tools:text="Joel" />
 
-        <LinearLayout
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="36dp">
+            android:layout_marginTop="18dp"
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="1dp"
+            app:strokeColor="#E8ECF3"
+            app:strokeWidth="1dp">
 
-            <TextView
-                style="@style/sectionTitleStyle"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/activity_horizontal_margin"
-                android:text="@string/id" />
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <TextView
-                android:id="@+id/topicAddress"
-                style="@style/textPrimary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clickable="false"
-                android:ellipsize="end"
-                android:focusable="false"
-                android:fontFamily="monospace"
-                android:textIsSelectable="false"
-                android:typeface="monospace"
-                tools:text="usrfv2qrUr6vAd" />
+                <TextView
+                    style="@style/sectionTitleStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/account_details" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/buttonCopyID"
-                style="?attr/buttonBarButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/action_copy"
-                app:drawableStartCompat="@drawable/ic_copy"
-                app:drawableTint="?android:textColorPrimary" />
-        </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="44dp">
 
-        <LinearLayout
-            android:id="@+id/aliasWrapper"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="36dp">
+                    <TextView
+                        android:layout_width="84dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/id"
+                        android:textColor="#737D8D"
+                        android:textSize="13sp" />
 
-            <TextView
-                style="@style/sectionTitleStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/activity_horizontal_margin"
-                android:text="@string/alias" />
+                    <TextView
+                        android:id="@+id/topicAddress"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="middle"
+                        android:fontFamily="monospace"
+                        android:maxLines="1"
+                        android:textColor="#202A3C"
+                        android:textSize="13sp"
+                        tools:text="usrfv2qrUr6vAd" />
 
-            <TextView
-                android:id="@+id/alias"
-                style="@style/textPrimary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clickable="false"
-                android:ellipsize="end"
-                android:focusable="false"
-                android:fontFamily="monospace"
-                android:textIsSelectable="false"
-                android:typeface="monospace"
-                tools:text="\@alicelice" />
+                    <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/buttonCopyID"
+                        style="?attr/borderlessButtonStyle"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:contentDescription="@string/action_copy"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_copy"
+                        app:tint="#1769D2" />
+                </LinearLayout>
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/buttonCopyAlias"
-                style="?attr/buttonBarButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/action_copy"
-                app:drawableStartCompat="@drawable/ic_copy"
-                app:drawableTint="?android:textColorPrimary" />
-        </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/aliasWrapper"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="40dp">
+
+                    <TextView
+                        android:layout_width="84dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/alias"
+                        android:textColor="#737D8D"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/alias"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:textColor="#202A3C"
+                        android:textSize="13sp"
+                        tools:text="@joel" />
+
+                    <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/buttonCopyAlias"
+                        style="?attr/borderlessButtonStyle"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:contentDescription="@string/action_copy"
+                        android:padding="10dp"
+                        app:srcCompat="@drawable/ic_copy"
+                        app:tint="#1769D2" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/verified"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:drawablePadding="6dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="32dp"
+                    android:text="@string/badge_verified"
+                    android:textColor="#16834A"
+                    android:textSize="13sp"
+                    android:visibility="gone"
+                    app:drawableStartCompat="@drawable/ic_verified" />
+
+                <TextView
+                    android:id="@+id/staff"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:drawablePadding="6dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="32dp"
+                    android:text="@string/badge_staff"
+                    android:textColor="#1769D2"
+                    android:textSize="13sp"
+                    android:visibility="gone"
+                    app:drawableStartCompat="@drawable/ic_verified_user" />
+
+                <TextView
+                    android:id="@+id/danger"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:drawablePadding="6dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="32dp"
+                    android:text="@string/badge_danger"
+                    android:textColor="#BD3542"
+                    android:textSize="13sp"
+                    android:visibility="gone"
+                    app:drawableStartCompat="@drawable/ic_danger" />
+
+                <LinearLayout
+                    android:id="@+id/emailWrapper"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="36dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="84dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/email_colon"
+                        android:textColor="#737D8D"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/email"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:textColor="#202A3C"
+                        android:textSize="13sp"
+                        tools:text="email@example.com" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/phoneWrapper"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="36dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="84dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/phone_colon"
+                        android:textColor="#737D8D"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/phone"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textColor="#202A3C"
+                        android:textSize="13sp"
+                        tools:text="+234..." />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/topicDescriptionWrapper"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/description"
+                        android:textColor="#737D8D"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/topicDescription"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:textColor="#202A3C"
+                        android:textSize="14sp"
+                        tools:text="A short profile description." />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <TextView
-            android:id="@+id/verified"
-            style="@style/textPrimary"
+            style="@style/sectionTitleStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/account_section" />
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:gravity="center_vertical"
-            android:minHeight="36dp"
-            android:text="@string/badge_verified"
-            android:visibility="gone"
-            android:drawablePadding="6dp"
-            app:drawableStartCompat="@drawable/ic_verified" />
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="1dp"
+            app:strokeColor="#E8ECF3"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <LinearLayout
+                    android:id="@+id/manageProfile"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:src="@drawable/ic_person"
+                        app:tint="#1769D2"
+                        android:contentDescription="@null" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="14dp"
+                        android:text="@string/manage_profile"
+                        android:textColor="#202A3C"
+                        android:textSize="16sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="#9AA3B2"
+                        android:textSize="26sp" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#EEF1F5" />
+
+                <LinearLayout
+                    android:id="@+id/notifications"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical">
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:src="@drawable/ic_notifications"
+                        app:tint="#1769D2"
+                        android:contentDescription="@null" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="14dp"
+                        android:text="@string/notifications"
+                        android:textColor="#202A3C"
+                        android:textSize="16sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="#9AA3B2"
+                        android:textSize="26sp" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#EEF1F5" />
+
+                <LinearLayout
+                    android:id="@+id/security"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical">
+                    <ImageView
+                        android:id="@+id/icon_security"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:src="@drawable/ic_security"
+                        app:tint="#1769D2"
+                        android:contentDescription="@null" />
+                    <TextView
+                        android:id="@+id/security_text"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="14dp"
+                        android:text="@string/security"
+                        android:textColor="#202A3C"
+                        android:textSize="16sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="#9AA3B2"
+                        android:textSize="26sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <TextView
-            android:id="@+id/staff"
-            style="@style/textPrimary"
+            style="@style/sectionTitleStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/preferences_section" />
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:gravity="center_vertical"
-            android:minHeight="36dp"
-            android:text="@string/badge_staff"
-            android:visibility="gone"
-            android:drawablePadding="6dp"
-            app:drawableStartCompat="@drawable/ic_verified_user" />
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="1dp"
+            app:strokeColor="#E8ECF3"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:id="@+id/acc_general"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:src="@drawable/ic_tune"
+                    app:tint="#1769D2"
+                    android:contentDescription="@null" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="14dp"
+                    android:text="@string/general"
+                    android:textColor="#202A3C"
+                    android:textSize="16sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="›"
+                    android:textColor="#9AA3B2"
+                    android:textSize="26sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <TextView
-            android:id="@+id/danger"
-            style="@style/textPrimary"
+            style="@style/sectionTitleStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/support_section" />
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:gravity="center_vertical"
-            android:minHeight="36dp"
-            android:text="@string/badge_danger"
-            android:visibility="gone"
-            android:drawablePadding="6dp"
-            app:drawableStartCompat="@drawable/ic_danger" />
-
-        <LinearLayout
-            android:id="@+id/emailWrapper"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:gravity="center_vertical"
-            android:minHeight="36dp">
-
-            <TextView
-                style="@style/sectionTitleStyle"
-                android:layout_width="wrap_content"
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="1dp"
+            app:strokeColor="#E8ECF3"
+            app:strokeWidth="1dp">
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/activity_horizontal_margin"
-                android:text="@string/email_colon" />
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
 
-            <TextView
-                android:id="@+id/email"
-                style="@style/textPrimary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clickable="false"
-                android:ellipsize="end"
-                android:focusable="false"
-                android:fontFamily="monospace"
-                android:textIsSelectable="false"
-                android:typeface="monospace"
-                tools:text="jdoe@example.com" />
+                <LinearLayout
+                    android:id="@+id/aboutTheApp"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical">
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:src="@drawable/ic_icon_push"
+                        app:tint="#1769D2"
+                        android:contentDescription="@null" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="14dp"
+                        android:text="@string/about_the_app"
+                        android:textColor="#202A3C"
+                        android:textSize="16sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="#9AA3B2"
+                        android:textSize="26sp" />
+                </LinearLayout>
 
-        </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#EEF1F5" />
 
-        <LinearLayout
-            android:id="@+id/phoneWrapper"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:gravity="center_vertical"
-            android:minHeight="36dp">
-
-            <TextView
-                style="@style/sectionTitleStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/activity_horizontal_margin"
-                android:text="@string/phone_colon" />
-
-            <TextView
-                android:id="@+id/phone"
-                style="@style/textPrimary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clickable="false"
-                android:ellipsize="end"
-                android:focusable="false"
-                android:fontFamily="monospace"
-                android:textIsSelectable="false"
-                android:typeface="monospace"
-                tools:text="+1-702-555-0001" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/topicDescriptionWrapper"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                style="@style/sectionTitleStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/description" />
-
-            <TextView
-                android:id="@+id/topicDescription"
-                style="@style/textSecondary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/activity_padding"
-                android:ellipsize="end"
-                android:maxLines="3"
-                android:textIsSelectable="false"
-                tools:text="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua." />
-
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1sp"
-            android:layout_marginTop="@dimen/activity_padding"
-            android:layout_marginBottom="@dimen/activity_padding"
-            android:background="@color/grey"
-            tools:ignore="SmallSp" />
-
-        <LinearLayout
-            android:id="@+id/acc_general"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:minHeight="?attr/listPreferredItemHeight"
-            tools:ignore="UseCompoundDrawables">
-
-            <ImageView
-                android:layout_width="@dimen/settings_icon_size"
-                android:layout_height="@dimen/settings_icon_size"
-                android:src="@drawable/ic_tune"
-                app:tint="@color/colorAccent"
-                tools:ignore="ContentDescription" />
-
-            <TextView
-                style="?android:textAppearanceLarge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:text="@string/general" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/notifications"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:minHeight="?attr/listPreferredItemHeight"
-            tools:ignore="UseCompoundDrawables">
-
-            <ImageView
-                android:layout_width="@dimen/settings_icon_size"
-                android:layout_height="@dimen/settings_icon_size"
-                android:src="@drawable/ic_notifications"
-                app:tint="@color/colorAccent"
-                tools:ignore="ContentDescription" />
-
-            <TextView
-                style="?android:textAppearanceLarge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:text="@string/notifications" />
-
-        </LinearLayout>
-
-        <RelativeLayout
-            android:id="@+id/security"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:minHeight="?attr/listPreferredItemHeight">
-
-            <ImageView
-                android:id="@+id/icon_security"
-                android:layout_width="@dimen/settings_icon_size"
-                android:layout_height="@dimen/settings_icon_size"
-                android:layout_alignParentStart="true"
-                android:layout_centerVertical="true"
-                android:src="@drawable/ic_security"
-                app:tint="@color/colorAccent"
-                tools:ignore="ContentDescription" />
-
-            <TextView
-                android:id="@+id/security_text"
-                style="?android:textAppearanceLarge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_toEndOf="@id/icon_security"
-                android:text="@string/security" />
-
-            <TextView
-                style="?android:textAppearanceMedium"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/security_text"
-                android:layout_marginStart="16dp"
-                android:layout_toEndOf="@id/icon_security"
-                android:text="@string/account_security_explained" />
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:id="@+id/help"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:minHeight="?attr/listPreferredItemHeight">
-
-            <ImageView
-                android:id="@+id/icon_help"
-                android:layout_width="@dimen/settings_icon_size"
-                android:layout_height="@dimen/settings_icon_size"
-                android:layout_alignParentStart="true"
-                android:layout_centerVertical="true"
-                android:src="@drawable/ic_contact_support"
-                app:tint="@color/colorAccent"
-                tools:ignore="ContentDescription" />
-
-            <TextView
-                android:id="@+id/help_text"
-                style="?android:textAppearanceLarge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_toEndOf="@id/icon_help"
-                android:text="@string/help" />
-
-            <TextView
-                style="?android:textAppearanceMedium"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/help_text"
-                android:layout_marginStart="16dp"
-                android:layout_toEndOf="@id/icon_help"
-                android:text="@string/help_explained" />
-
-        </RelativeLayout>
+                <LinearLayout
+                    android:id="@+id/help"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical">
+                    <ImageView
+                        android:id="@+id/icon_help"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:src="@drawable/ic_contact_support"
+                        app:tint="#1769D2"
+                        android:contentDescription="@null" />
+                    <TextView
+                        android:id="@+id/help_text"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="14dp"
+                        android:text="@string/help"
+                        android:textColor="#202A3C"
+                        android:textSize="16sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="#9AA3B2"
+                        android:textSize="26sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </ScrollView>
