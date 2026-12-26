@@ -46,14 +46,13 @@ public class AccountInfoFragment extends Fragment implements ChatsActivity.FormU
         View fragment = inflater.inflate(R.layout.fragment_account_info, container, false);
         final ActionBar bar = activity.getSupportActionBar();
         if (bar != null) {
-            bar.setDisplayHomeAsUpEnabled(true);
+            bar.setDisplayHomeAsUpEnabled(false);
         }
 
         Tinode tinode = Cache.getTinode();
 
         Toolbar toolbar = activity.findViewById(R.id.toolbar);
         toolbar.setTitle(R.string.profile_screen);
-        toolbar.setNavigationOnClickListener(v -> activity.getSupportFragmentManager().popBackStack());
 
         fragment.findViewById(R.id.buttonCopyID).setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -96,6 +95,9 @@ public class AccountInfoFragment extends Fragment implements ChatsActivity.FormU
         if (me == null) {
             return;
         }
+
+        Toolbar toolbar = activity.findViewById(R.id.toolbar);
+        if (toolbar != null) toolbar.setTitle(R.string.profile_screen);
 
         // Assign initial form values.
         updateFormValues(activity, me);
