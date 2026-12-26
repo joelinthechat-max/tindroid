@@ -321,7 +321,7 @@ mod tests {
 
         // A new sender session is a cryptographic rotation. A receiver holding
         // only the previous key must not decrypt ciphertext from the new epoch.
-        let rotated_sender = GroupSession::new(SessionConfig::version_1());
+        let mut rotated_sender = GroupSession::new(SessionConfig::version_1());
         assert_ne!(first_session_id, rotated_sender.session_id());
         let rotated_key = rotated_sender.session_key();
         let mut rotated_receiver =
@@ -339,7 +339,7 @@ mod tests {
 
     #[test]
     fn olm_and_megolm_session_round_trips() {
-        let mut alice = Account::new();
+        let alice = Account::new();
         let mut bob = Account::new();
         bob.generate_one_time_keys(1);
         let bob_key = *bob.one_time_keys().values().next().expect("one-time key generated");
