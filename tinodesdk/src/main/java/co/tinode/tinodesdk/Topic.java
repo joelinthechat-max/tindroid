@@ -1114,6 +1114,15 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
     }
 
     /**
+     * Refresh the current subscription roster, attaching to the topic first when needed.
+     * Used by E2EE group senders before deciding whether an existing Megolm key is safe.
+     */
+    public PromisedReply<ServerMessage> refreshSubscriptions() {
+        MsgGetMeta query = getMetaGetBuilder().withSub().build();
+        return mAttached > 0 ? getMeta(query) : subscribe(null, query);
+    }
+
+    /**
      * Leave topic
      *
      * @param unsub true to disconnect and unsubscribe from topic, otherwise just disconnect
