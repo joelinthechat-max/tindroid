@@ -101,12 +101,6 @@ public class ChatsFragment extends Fragment implements ActionMode.Callback, UiUt
                 bar.setDisplayHomeAsUpEnabled(false);
                 bar.setTitle(R.string.app_name);
             }
-            view.findViewById(R.id.startNewChat).setOnClickListener(view1 -> openNewChat());
-            view.findViewById(R.id.homeButton).setOnClickListener(view1 -> {
-                // The Home tab is already selected.
-            });
-            view.findViewById(R.id.profileButton).setOnClickListener(view1 ->
-                    ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACCOUNT_INFO, null));
             view.findViewById(R.id.chatFilters).setOnClickListener(view1 -> activity.openOptionsMenu());
             mQuickContacts = view.findViewById(R.id.quickContacts);
             populateQuickContacts();
@@ -475,44 +469,8 @@ public class ChatsFragment extends Fragment implements ActionMode.Callback, UiUt
 
     private void openNewChat() {
         Activity activity = getActivity();
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
-            return;
-        }
-
-        BottomSheetDialog dialog = new BottomSheetDialog(activity);
-        View sheet = LayoutInflater.from(activity).inflate(R.layout.dialog_new_chat, null, false);
-        dialog.setContentView(sheet);
-
-        sheet.findViewById(R.id.newChatAction).setOnClickListener(v -> {
-            dialog.dismiss();
-            openStartChatAtTab(0);
-        });
-        sheet.findViewById(R.id.newContactAction).setOnClickListener(v -> {
-            dialog.dismiss();
-            openStartChatAtTab(2);
-        });
-        sheet.findViewById(R.id.newGroupAction).setOnClickListener(v -> {
-            dialog.dismiss();
-            openStartChatAtTab(1);
-        });
-        sheet.findViewById(R.id.cancelNewChat).setOnClickListener(v -> dialog.dismiss());
-
-        dialog.setOnShowListener(ignored -> {
-            Window window = dialog.getWindow();
-            if (window != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                window.setBackgroundBlurRadius(dp(18));
-            }
-        });
-        dialog.show();
-    }
-
-    private void openStartChatAtTab(int tab) {
-        Activity activity = getActivity();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        Intent intent = new Intent(activity, StartChatActivity.class);
-        intent.putExtra(StartChatActivity.EXTRA_INITIAL_TAB, tab);
-        startActivity(intent);
+        ((ChatsActivity) activity).showNewChatMenu();
     }
 
     private void openTopic(String topicName) {
