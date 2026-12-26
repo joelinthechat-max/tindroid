@@ -96,7 +96,7 @@ public final class E2eeMegolmGroupManager {
 
         // A server refresh is mandatory before deciding whether the group key
         // can be reused. If the roster cannot be refreshed, no group message is sent.
-        return topic.refreshSubscriptions().thenApply(new PromisedReply.SuccessListener<>() {
+        return topic.refreshSubscriptions().thenApply(new PromisedReply.SuccessListener<ServerMessage>() {
             @Override
             public PromisedReply<ServerMessage> onSuccess(ServerMessage ignored) throws Exception {
                 return publishWithFreshRoster(topic, plaintext, headers);
