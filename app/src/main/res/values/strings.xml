@@ -423,4 +423,8 @@
     <string name="new_chat_sheet_summary" translatable="false">Send a message to a contact</string>
     <string name="new_contact_sheet_summary" translatable="false">Add a contact so you can send messages</string>
     <string name="new_group_sheet_summary" translatable="false">Create a group conversation</string>
+
+    <string name="home_chats_title" translatable="false">Chats</string>
+    <string name="home_tab_label" translatable="false">Home</string>
+    <string name="profile_tab_label" translatable="false">Profile</string>
 </resources>
