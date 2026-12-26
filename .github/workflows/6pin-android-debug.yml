@@ -240,22 +240,34 @@ jobs:
           retention-days: 14
 
 
-      # Run the native Olm + Android Keystore persistence test on a real
-      # Android runtime. A host JVM test cannot exercise Android Keystore.
+      # GitHub-hosted Linux runners can expose KVM for hardware-accelerated
+      # x86_64 Android emulation. Configure the KVM device before booting the AVD.
+      - name: Enable KVM for Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
+          ls -l /dev/kvm
+
+      # Run the native Olm + Android Keystore persistence test on an Android
+      # runtime. A host JVM test cannot exercise Android Keystore.
       - name: Run Vodozemac and Keystore tests on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          # GitHub's Linux runner has no hardware accelerator. Explicitly opt
-          # into the emulator's supported TCG software CPU emulation mode.
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
-          cores: 4
-          emulator-boot-timeout: 1200
+          cores: 2
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-boot-timeout: 600
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
+          disable-linux-hw-accel: false
           script: |
             set +e
             ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace --info
