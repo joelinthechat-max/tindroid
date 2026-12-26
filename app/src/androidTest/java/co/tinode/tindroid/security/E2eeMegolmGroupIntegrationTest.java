@@ -77,6 +77,8 @@ public class E2eeMegolmGroupIntegrationTest {
             TestGroupTopic bobTopic = new TestGroupTopic(bobTinode, group);
             TestGroupTopic charlieTopic = new TestGroupTopic(charlieTinode, group);
             aliceTopic.addPeer(bobUid, bobBundle);
+            bobTopic.addPeer(aliceUid, aliceBundle);
+            charlieTopic.addPeer(aliceUid, aliceBundle);
 
             E2eeOlmMessageCrypto aliceCrypto = new E2eeOlmMessageCrypto(context, aliceTinode);
             E2eeOlmMessageCrypto bobCrypto = new E2eeOlmMessageCrypto(context, bobTinode);
