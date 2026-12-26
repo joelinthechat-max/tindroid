@@ -581,7 +581,8 @@ public final class E2eeMegolmGroupManager {
         return "6pin-megolm-outbound:" + ownUid + ":" + topic;
     }
 
-    private static String inboundKey(String topic, String sender, String device, String sessionId) {
+    private static String inboundKey(String topic, String sender, String device, String sessionId)
+            throws GeneralSecurityException {
         return hash(topic + "\n" + sender + "\n" + device + "\n" + sessionId);
     }
 
