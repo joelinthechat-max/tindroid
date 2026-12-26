@@ -31,7 +31,6 @@
         android:layout_toStartOf="@+id/switchIncognitoMode"
         android:layout_below="@id/incognito_mode_label"
         android:text="@string/incognito_mode_explainer"
-        android:paddingBottom="4dp"
         android:textAppearance="?android:textAppearanceMedium" />
 
     <androidx.appcompat.widget.SwitchCompat
