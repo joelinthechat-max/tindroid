@@ -393,7 +393,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:layout_marginStart="14dp"
-                        android:text="@string/security"
+                        android:text="@string/password_security"
                         android:textColor="#202A3C"
                         android:textSize="16sp" />
                     <TextView
