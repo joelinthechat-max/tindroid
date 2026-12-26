@@ -256,4 +256,30 @@ jobs:
           emulator-boot-timeout: 1200
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
+          script: |
+            set +e
+            ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace --info
+            TEST_STATUS=$?
+
+            # Preserve the evidence needed to distinguish an emulator/ADB
+            # failure from an actual Android instrumentation assertion.
+            mkdir -p app/build/ci-android-test-diagnostics
+            adb devices -l > app/build/ci-android-test-diagnostics/adb-devices.txt 2>&1 || true
+            adb logcat -d -v threadtime > app/build/ci-android-test-diagnostics/logcat.txt 2>&1 || true
+            find app/build/outputs/androidTest-results app/build/reports/androidTests \
+              -type f -print 2>/dev/null \
+              > app/build/ci-android-test-diagnostics/generated-test-reports.txt || true
+
+            exit "$TEST_STATUS"
+
+      - name: Upload Android instrumentation test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: 6PIN-android-instrumentation-results
+          path: |
+            app/build/outputs/androidTest-results/**
+            app/build/reports/androidTests/**
+            app/build/ci-android-test-diagnostics/**
+          if-no-files-found: warn
+          retention-days: 7
