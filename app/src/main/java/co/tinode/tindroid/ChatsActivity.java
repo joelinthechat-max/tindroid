@@ -48,6 +48,7 @@ public class ChatsActivity extends BaseActivity
     static final String FRAGMENT_ACC_HELP = "acc_help";
     static final String FRAGMENT_ACC_GENERAL = "acc_general";
     static final String FRAGMENT_ACC_NOTIFICATIONS = "acc_notifications";
+    static final String FRAGMENT_ACC_LANGUAGE = "acc_language";
     static final String FRAGMENT_ACC_PERSONAL = "acc_personal";
     static final String FRAGMENT_ACC_SECURITY = "acc_security";
     static final String FRAGMENT_ACC_ABOUT = "acc_about";
@@ -266,6 +267,9 @@ public class ChatsActivity extends BaseActivity
                     break;
                 case FRAGMENT_ACC_NOTIFICATIONS:
                     fragment = new AccNotificationsFragment();
+                    break;
+                case FRAGMENT_ACC_LANGUAGE:
+                    fragment = new AccLanguageFragment();
                     break;
                 case FRAGMENT_ACC_PERSONAL:
                     fragment = new AccPersonalFragment();
