@@ -95,6 +95,15 @@ public class E2eeMegolmGroupIntegrationTest {
             assertTrue(aliceCrypto.isGroupEncrypted(firstCiphertext));
             assertFalse("group wire envelope must not contain plaintext",
                     firstCiphertext.txt.contains(firstText));
+            org.json.JSONObject alteredOuter = new org.json.JSONObject(firstCiphertext.txt);
+            alteredOuter.put("group", "grp-tampered-" + suffix);
+            try {
+                bobCrypto.decryptGroupMessage(bobTopic, aliceUid,
+                        new Drafty(alteredOuter.toString()), new HashMap<>());
+                throw new AssertionError("Unauthenticated outer group metadata was accepted");
+            } catch (java.security.GeneralSecurityException expected) {
+                // Metadata is repeated inside the Megolm-authenticated payload.
+            }
             assertFalse("local rendering copy must be sealed",
                     String.valueOf(aliceTopic.lastHeaders.get(E2eeMegolmGroupManager.LOCAL_COPY_HEADER))
                             .contains(firstText));
