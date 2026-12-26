@@ -427,4 +427,11 @@
     <string name="home_chats_title" translatable="false">Chats</string>
     <string name="home_tab_label" translatable="false">Home</string>
     <string name="profile_tab_label" translatable="false">Profile</string>
+
+    <string name="profile_screen" translatable="false">Profile</string>
+    <string name="account_details" translatable="false">ACCOUNT DETAILS</string>
+    <string name="account_section" translatable="false">ACCOUNT</string>
+    <string name="preferences_section" translatable="false">PREFERENCES</string>
+    <string name="support_section" translatable="false">SUPPORT</string>
+    <string name="manage_profile" translatable="false">Manage Profile</string>
 </resources>
