@@ -67,7 +67,7 @@
             android:foreground="?attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
-            android:contentDescription="@string/action_new_chat">
+            android:contentDescription="@string/button_hint_start_new_chat">
 
             <ImageView
                 android:layout_width="18dp"
