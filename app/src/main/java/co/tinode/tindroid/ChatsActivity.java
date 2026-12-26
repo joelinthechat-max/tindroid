@@ -6,8 +6,14 @@ import android.accounts.AccountManager;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.os.Build;
 import android.text.TextUtils;
+import android.view.LayoutInflater;
 import android.view.Menu;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.util.List;
 
@@ -65,6 +71,7 @@ public class ChatsActivity extends BaseActivity
         applyEdgeToEdgeInsets(findViewById(android.R.id.content));
 
         setSupportActionBar(findViewById(R.id.toolbar));
+        configureMainNavigation();
 
         FragmentManager fm = getSupportFragmentManager();
 
@@ -146,11 +153,101 @@ public class ChatsActivity extends BaseActivity
         showFragment(FRAGMENT_AVATAR_PREVIEW, args);
     }
 
+
+    private void configureMainNavigation() {
+        View home = findViewById(R.id.homeButton);
+        View profile = findViewById(R.id.profileButton);
+        View newChat = findViewById(R.id.startNewChat);
+        if (home != null) home.setOnClickListener(v -> showHomeRoot());
+        if (profile != null) profile.setOnClickListener(v -> showProfileRoot());
+        if (newChat != null) newChat.setOnClickListener(v -> showNewChatMenu());
+        updateMainNavigation(FRAGMENT_CHATLIST);
+    }
+
+    private void updateMainNavigation(String tag) {
+        View bottom = findViewById(R.id.bottomNavigation);
+        if (bottom == null) return;
+        boolean hidden = FRAGMENT_ARCHIVE.equals(tag) || FRAGMENT_BANNED.equals(tag);
+        bottom.setVisibility(hidden ? View.GONE : View.VISIBLE);
+        boolean homeSelected = FRAGMENT_CHATLIST.equals(tag);
+        View homeIcon = findViewById(R.id.homeIcon);
+        View homeLabel = findViewById(R.id.homeLabel);
+        View profileIcon = findViewById(R.id.profileIcon);
+        View profileLabel = findViewById(R.id.profileLabel);
+        if (homeIcon != null) homeIcon.setAlpha(homeSelected ? 1f : 0.62f);
+        if (homeLabel != null) homeLabel.setAlpha(homeSelected ? 1f : 0.62f);
+        if (profileIcon != null) profileIcon.setAlpha(homeSelected ? 0.62f : 1f);
+        if (profileLabel != null) profileLabel.setAlpha(homeSelected ? 0.62f : 1f);
+    }
+
+    private void showHomeRoot() {
+        if (isFinishing() || isDestroyed()) return;
+        FragmentManager fm = getSupportFragmentManager();
+        fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        Fragment home = new ChatsFragment();
+        fm.beginTransaction()
+                .replace(R.id.contentFragment, home, FRAGMENT_CHATLIST)
+                .setPrimaryNavigationFragment(home)
+                .commit();
+        updateMainNavigation(FRAGMENT_CHATLIST);
+    }
+
+    private void showProfileRoot() {
+        if (isFinishing() || isDestroyed()) return;
+        FragmentManager fm = getSupportFragmentManager();
+        fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        Fragment profile = new AccountInfoFragment();
+        fm.beginTransaction()
+                .replace(R.id.contentFragment, profile, FRAGMENT_ACCOUNT_INFO)
+                .setPrimaryNavigationFragment(profile)
+                .commit();
+        updateMainNavigation(FRAGMENT_ACCOUNT_INFO);
+    }
+
+    void showNewChatMenu() {
+        if (isFinishing() || isDestroyed()) return;
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View sheet = LayoutInflater.from(this).inflate(R.layout.dialog_new_chat, null, false);
+        dialog.setContentView(sheet);
+        sheet.findViewById(R.id.newChatAction).setOnClickListener(v -> {
+            dialog.dismiss();
+            openStartChatAtTab(0);
+        });
+        sheet.findViewById(R.id.newContactAction).setOnClickListener(v -> {
+            dialog.dismiss();
+            openStartChatAtTab(2);
+        });
+        sheet.findViewById(R.id.newGroupAction).setOnClickListener(v -> {
+            dialog.dismiss();
+            openStartChatAtTab(1);
+        });
+        sheet.findViewById(R.id.cancelNewChat).setOnClickListener(v -> dialog.dismiss());
+        dialog.setOnShowListener(ignored -> {
+            Window window = dialog.getWindow();
+            if (window != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                window.setBackgroundBlurRadius(dp(18));
+            }
+        });
+        dialog.show();
+    }
+
+    private void openStartChatAtTab(int tab) {
+        Intent intent = new Intent(this, StartChatActivity.class);
+        intent.putExtra(StartChatActivity.EXTRA_INITIAL_TAB, tab);
+        startActivity(intent);
+    }
+
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
     void showFragment(String tag, Bundle args) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
 
+        updateMainNavigation(tag);
         final FragmentManager fm = getSupportFragmentManager();
         Fragment fragment = fm.findFragmentByTag(tag);
         if (fragment == null) {
