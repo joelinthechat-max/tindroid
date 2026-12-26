@@ -52,7 +52,7 @@ public class AccountInfoFragment extends Fragment implements ChatsActivity.FormU
         Tinode tinode = Cache.getTinode();
 
         Toolbar toolbar = activity.findViewById(R.id.toolbar);
-        toolbar.setTitle(R.string.account_settings);
+        toolbar.setTitle(R.string.profile_screen);
         toolbar.setNavigationOnClickListener(v -> activity.getSupportFragmentManager().popBackStack());
 
         fragment.findViewById(R.id.buttonCopyID).setOnClickListener(v -> {
@@ -63,8 +63,12 @@ public class AccountInfoFragment extends Fragment implements ChatsActivity.FormU
             }
         });
 
+        fragment.findViewById(R.id.manageProfile).setOnClickListener(v ->
+                ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACC_PERSONAL, null));
         fragment.findViewById(R.id.acc_general).setOnClickListener(v ->
                 ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACC_GENERAL, null));
+        fragment.findViewById(R.id.aboutTheApp).setOnClickListener(v ->
+                ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACC_ABOUT, null));
         fragment.findViewById(R.id.notifications).setOnClickListener(v ->
                 ((ChatsActivity) activity).showFragment(ChatsActivity.FRAGMENT_ACC_NOTIFICATIONS, null));
         fragment.findViewById(R.id.security).setOnClickListener(v ->
