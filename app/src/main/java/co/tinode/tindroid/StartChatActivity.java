@@ -55,7 +55,13 @@ public class StartChatActivity extends BaseActivity
 
         Bundle initialArgs = new Bundle();
         int initialTab = getIntent().getIntExtra(EXTRA_INITIAL_TAB, 0);
-        initialArgs.putInt(StartChatFragment.ARG_ACTIVE_TAB, Math.max(0, Math.min(2, initialTab)));
+        initialTab = Math.max(0, Math.min(2, initialTab));
+        initialArgs.putInt(StartChatFragment.ARG_ACTIVE_TAB, initialTab);
+        if (actionBar != null) {
+            int title = initialTab == 1 ? R.string.new_group_title
+                    : initialTab == 2 ? R.string.new_contact_title : R.string.action_new_chat;
+            actionBar.setTitle(title);
+        }
         showFragment(FRAGMENT_TABS, initialArgs, false);
 
         // Initialize View Model to store avatar bitmap before it's sent to the server.
