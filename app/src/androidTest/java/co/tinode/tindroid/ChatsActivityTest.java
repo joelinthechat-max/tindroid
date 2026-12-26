@@ -4,10 +4,12 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu;
 import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
-import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static org.hamcrest.CoreMatchers.not;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
+import static androidx.test.espresso.matcher.ViewMatchers.allOf;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
@@ -24,8 +26,8 @@ import org.junit.runner.RunWith;
 /**
  * Backend-independent navigation tests for the chats screen.
  *
- * <p>The tests deliberately verify only local UI behavior. ChatsActivity starts a background
- * connection attempt, but no authenticated account or running Tinode server is required.</p>
+ * <p>The tests deliberately verify only local UI behavior using a debug-only activity host,
+ * so no authenticated account or running Tinode server is required.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public class ChatsActivityTest {
@@ -37,8 +39,8 @@ public class ChatsActivityTest {
     public void launchesWithChatListAndNewChatButton() {
         onView(withId(R.id.toolbar)).check(matches(isDisplayed()));
         onView(withId(R.id.chat_list)).check(matches(isDisplayed()));
-        onView(withId(R.id.startNewChat)).check(matches(isDisplayed()));
-        onView(withContentDescription(R.string.button_hint_start_new_chat))
+        onView(allOf(withId(R.id.startNewChat),
+                withContentDescription(R.string.button_hint_start_new_chat)))
                 .check(matches(isDisplayed()));
     }
 
@@ -56,7 +58,7 @@ public class ChatsActivityTest {
         onView(withText(R.string.action_show_archive)).perform(click());
 
         onView(withText(R.string.archived_chats)).check(matches(isDisplayed()));
-        onView(withId(R.id.startNewChat)).check(doesNotExist());
+        onView(withId(R.id.startNewChat)).check(matches(not(isDisplayed())));
 
         pressBack();
         onView(withId(R.id.startNewChat)).check(matches(isDisplayed()));

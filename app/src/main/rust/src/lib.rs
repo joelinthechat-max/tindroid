@@ -5,6 +5,7 @@
 use jni::objects::{JClass, JString};
 use jni::sys::jstring;
 use jni::JNIEnv;
+use std::collections::HashMap;
 use vodozemac::{
     base64_decode,
     Curve25519PublicKey,
@@ -36,9 +37,22 @@ fn account_create() -> Result<String, String> {
     let mut account = Account::new();
     account.generate_one_time_keys(10);
     account.generate_fallback_key();
-    let identity_keys = serde_json::to_value(account.identity_keys()).map_err(|e| e.to_string())?;
-    let one_time_keys = serde_json::to_value(account.one_time_keys()).map_err(|e| e.to_string())?;
-    let fallback_key = serde_json::to_value(account.fallback_key()).map_err(|e| e.to_string())?;
+    // Vodozemac's serde representation of public-key newtypes is a byte
+    // array. The Android/JNI contract is Base64 text, matching Matrix key
+    // bundles and the from_base64 parsers used by the crypto adapters.
+    let identity = account.identity_keys();
+    let identity_keys = serde_json::json!({
+        "curve25519": identity.curve25519.to_base64(),
+        "ed25519": identity.ed25519.to_base64()
+    });
+    let one_time_keys: HashMap<String, String> = account.one_time_keys()
+        .into_iter()
+        .map(|(key_id, key)| (key_id.to_base64(), key.to_base64()))
+        .collect();
+    let fallback_key: HashMap<String, String> = account.fallback_key()
+        .into_iter()
+        .map(|(key_id, key)| (key_id.to_base64(), key.to_base64()))
+        .collect();
     account.mark_keys_as_published();
     let account_pickle = serde_json::to_string(&account.pickle()).map_err(|e| e.to_string())?;
     Ok(serde_json::json!({
@@ -276,6 +290,33 @@ pub extern "system" fn Java_co_tinode_tindroid_security_VodozemacBridge_nativeSe
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn account_create_exports_public_keys_as_base64_strings() {
+        let created: serde_json::Value = serde_json::from_str(
+            &account_create().expect("new account JSON")
+        ).expect("valid account JSON");
+
+        let identity = created["identity_keys"].as_object().expect("identity object");
+        let curve = identity["curve25519"].as_str().expect("Curve25519 base64");
+        let ed = identity["ed25519"].as_str().expect("Ed25519 base64");
+        assert_eq!(Curve25519PublicKey::from_base64(curve).expect("valid Curve25519").to_base64(), curve);
+        assert_eq!(Ed25519PublicKey::from_base64(ed).expect("valid Ed25519").to_base64(), ed);
+
+        let one_time = created["one_time_keys"].as_object().expect("one-time key object");
+        assert!(!one_time.is_empty(), "at least one published one-time key is required");
+        for value in one_time.values() {
+            let encoded = value.as_str().expect("one-time key must be Base64 text");
+            assert_eq!(Curve25519PublicKey::from_base64(encoded).expect("valid one-time key").to_base64(), encoded);
+        }
+
+        let fallback = created["fallback_key"].as_object().expect("fallback key object");
+        assert!(!fallback.is_empty(), "a fallback key is required");
+        for value in fallback.values() {
+            let encoded = value.as_str().expect("fallback key must be Base64 text");
+            assert_eq!(Curve25519PublicKey::from_base64(encoded).expect("valid fallback key").to_base64(), encoded);
+        }
+    }
 
     #[test]
     fn account_signatures_verify_and_reject_tampering() {

@@ -135,16 +135,23 @@
                 android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
-    <com.google.android.material.button.MaterialButton
+    <LinearLayout
         android:id="@+id/cancelNewChat"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="12dp"
-        android:text="@string/action_cancel"
-        android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:backgroundTint="#111318"
-        app:cornerRadius="24dp"
-        android:insetTop="0dp"
-        android:insetBottom="0dp" />
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:background="@drawable/bg_new_chat_button"
+        android:foreground="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/action_cancel"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>
