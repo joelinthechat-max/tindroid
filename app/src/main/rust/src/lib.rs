@@ -288,6 +288,56 @@ mod tests {
     }
 
     #[test]
+    fn megolm_restores_ratchet_and_rejects_messages_from_rotated_session() {
+        // Sender and receivers use the real Vodozemac Megolm implementation.
+        let mut sender = GroupSession::new(SessionConfig::version_1());
+        let first_session_id = sender.session_id();
+        let first_key = sender.session_key();
+        let mut receiver = InboundGroupSession::new(&first_key, SessionConfig::version_1());
+
+        let first = sender.encrypt("group message before restart");
+        assert_eq!(
+            receiver.decrypt(&first).expect("first Megolm message").plaintext,
+            b"group message before restart"
+        );
+
+        // Pickle and restore both sides between messages: this exercises the
+        // persisted Megolm ratchet/session state rather than a fresh session.
+        let sender_pickle = serde_json::to_string(&sender.pickle()).expect("serialize outbound Megolm");
+        let receiver_pickle =
+            serde_json::to_string(&receiver.pickle()).expect("serialize inbound Megolm");
+        let sender_pickle: GroupSessionPickle =
+            serde_json::from_str(&sender_pickle).expect("parse outbound Megolm pickle");
+        let receiver_pickle: InboundGroupSessionPickle =
+            serde_json::from_str(&receiver_pickle).expect("parse inbound Megolm pickle");
+        sender = GroupSession::from_pickle(sender_pickle);
+        receiver = InboundGroupSession::from_pickle(receiver_pickle);
+
+        let after_restore = sender.encrypt("group message after restart");
+        assert_eq!(
+            receiver.decrypt(&after_restore).expect("restored Megolm session").plaintext,
+            b"group message after restart"
+        );
+
+        // A new sender session is a cryptographic rotation. A receiver holding
+        // only the previous key must not decrypt ciphertext from the new epoch.
+        let rotated_sender = GroupSession::new(SessionConfig::version_1());
+        assert_ne!(first_session_id, rotated_sender.session_id());
+        let rotated_key = rotated_sender.session_key();
+        let mut rotated_receiver =
+            InboundGroupSession::new(&rotated_key, SessionConfig::version_1());
+        let rotated_message = rotated_sender.encrypt("group message after rotation");
+        assert_eq!(
+            rotated_receiver.decrypt(&rotated_message).expect("rotated Megolm session").plaintext,
+            b"group message after rotation"
+        );
+        assert!(
+            receiver.decrypt(&rotated_message).is_err(),
+            "old group session must reject ciphertext from the rotated session"
+        );
+    }
+
+    #[test]
     fn olm_and_megolm_session_round_trips() {
         let mut alice = Account::new();
         let mut bob = Account::new();
