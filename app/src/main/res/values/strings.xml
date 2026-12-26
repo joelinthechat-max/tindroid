@@ -417,4 +417,10 @@
     <string name="wp_pattern">Pattern</string>
     <string name="wp_image">Wallpaper</string>
     <string name="note">Note</string>
+
+    <string name="new_contact" translatable="false">New contact</string>
+    <string name="new_group" translatable="false">New group</string>
+    <string name="new_chat_sheet_summary" translatable="false">Send a message to a contact</string>
+    <string name="new_contact_sheet_summary" translatable="false">Add a contact so you can send messages</string>
+    <string name="new_group_sheet_summary" translatable="false">Create a group conversation</string>
 </resources>
