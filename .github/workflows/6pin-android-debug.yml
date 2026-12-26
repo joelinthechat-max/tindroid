@@ -258,8 +258,11 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          cores: 4
+          cores: 2
           emulator-boot-timeout: 1200
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          disable-animations: true
+          # Do not run post-boot adb settings commands: software TCG emulators
+          # can briefly drop offline after boot, and animation toggles are not
+          # required for these instrumentation tests.
+          disable-animations: false
           script: ./gradlew --no-daemon connectedDebugAndroidTest
