@@ -635,7 +635,8 @@ public class Tinode {
         if (crypto == null || topic == null || message == null || message.getContent() == null) {
             return;
         }
-        if (!topic.isP2PType()) {
+        if (!topic.isP2PType()
+                && !(topic.isGrpType() && !Topic.isChannel(topic.getName()))) {
             return;
         }
         try {
