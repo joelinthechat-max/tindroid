@@ -202,8 +202,20 @@ public class AttachmentHandler extends Worker {
         return result;
     }
 
+    private static boolean requiresE2ee(Topic topic) {
+        return topic != null && (topic.isP2PType()
+                || (topic.isGrpType() && !Topic.isChannel(topic.getName())));
+    }
+
     static Operation enqueueMsgAttachmentUploadRequest(AppCompatActivity activity, String operation, Bundle args) {
         String topicName = args.getString(AttachmentHandler.ARG_TOPIC_NAME);
+        Topic topic = Cache.getTinode().getTopic(topicName);
+        if (requiresE2ee(topic)) {
+            // Attachments are not yet encrypted end-to-end. Refuse before creating
+            // a draft or starting WorkManager so no plaintext media reaches Tinode.
+            Toast.makeText(activity, R.string.e2ee_send_unavailable, Toast.LENGTH_LONG).show();
+            return null;
+        }
         // Create a new message which will be updated with upload progress.
         Drafty content = new Drafty();
         HashMap<String, Object> head = new HashMap<>();
@@ -478,6 +490,17 @@ public class AttachmentHandler extends Worker {
 
     // This is long-running/blocking call. It should not be called on UI thread.
     private ListenableWorker.Result uploadMessageAttachment(final Context context, final Data args) {
+        final Topic topic = Cache.getTinode().getTopic(args.getString(ARG_TOPIC_NAME));
+        if (requiresE2ee(topic)) {
+            // WorkManager requests can outlive the screen which enqueued them.
+            // Re-check before opening files, creating previews, or uploading bytes.
+            Data failure = new Data.Builder()
+                    .putBoolean(ARG_FATAL, true)
+                    .putString(ARG_ERROR, context.getString(R.string.e2ee_send_unavailable))
+                    .build();
+            return ListenableWorker.Result.failure(failure);
+        }
+
         Storage store = BaseDb.getInstance().getStore();
 
         // File upload "file", "image", "audio", "video".
@@ -495,7 +518,6 @@ public class AttachmentHandler extends Worker {
                 .putString(ARG_TOPIC_NAME, topicName)
                 .putLong(ARG_MSG_ID, msgId);
 
-        final Topic topic = Cache.getTinode().getTopic(topicName);
 
         // Maximum size of file to send in-band. The default is 256KB reduced by base64 expansion
         // factor 3/4 and minus overhead = 195584.
