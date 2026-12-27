@@ -40,6 +40,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
     private final Tinode tinode;
     private final E2eeAccountRepository accounts;
     private final E2eeIdentityTrustStore trust;
+    private final E2eeMegolmGroupManager megolm;
     private final ObjectMapper mapper;
 
     public E2eeOlmMessageCrypto(Context context, Tinode tinode) {
@@ -47,6 +48,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         this.tinode = tinode;
         this.accounts = new E2eeAccountRepository(this.context);
         this.trust = new E2eeIdentityTrustStore(this.context);
+        this.megolm = new E2eeMegolmGroupManager(this.context, tinode, accounts, trust);
         this.mapper = Tinode.getJsonMapper();
     }
 
@@ -86,7 +88,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         envelope.put("format", ENVELOPE_FORMAT);
         envelope.put("from", ownUid);
         envelope.put("device", own.device_id);
-        envelope.put("bundle", own.toJsonObject());
+        envelope.put("bundle", new JSONObject(mapper.writeValueAsString(own)));
         envelope.put("message", encrypted.getJSONObject("message"));
         Drafty ciphertext = new Drafty(envelope.toString());
 
@@ -104,6 +106,10 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
                                         Map<String, Object> headers) throws Exception {
         requireTopic(topic);
         requireNative();
+        if (headers != null && headers.containsKey("webrtc")) {
+            throw new GeneralSecurityException(
+                    "Calls are disabled until their signalling and media are protected end to end");
+        }
         if (!isEncrypted(ciphertext)) {
             throw new GeneralSecurityException(
                     "Refusing to accept a plaintext message in a 6PIN private conversation");
@@ -133,7 +139,9 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             byte[] sealed = Base64.decode(pendingLocalCopy, Base64.NO_WRAP);
             String clearJson = VodozemacStateStore.open(
                     sealed, localCopyScope(ownUid, topic.getName(), fingerprint));
-            return mapper.readValue(clearJson, Drafty.class);
+            Drafty clearContent = mapper.readValue(clearJson, Drafty.class);
+            rejectUnencryptedAttachments(clearContent);
+            return clearContent;
         }
 
         JSONObject message = envelope.getJSONObject("message");
@@ -152,6 +160,9 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             clearJson = decrypted.getString("plaintext");
         }
 
+        Drafty clearContent = mapper.readValue(clearJson, Drafty.class);
+        rejectUnencryptedAttachments(clearContent);
+
         byte[] sealed = VodozemacStateStore.seal(
                 clearJson, localCopyScope(ownUid, topic.getName(), fingerprint));
         String encodedLocalCopy = Base64.encodeToString(sealed, Base64.NO_WRAP);
@@ -160,12 +171,16 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         accounts.saveInboundProgress(ownUid, senderUid, peer.device_id, updatedAccountPickle,
                 session, fingerprint, encodedLocalCopy);
         headers.put(LOCAL_COPY_HEADER, encodedLocalCopy);
-        return mapper.readValue(clearJson, Drafty.class);
+        return clearContent;
     }
 
     @Override
     public synchronized void messagePersisted(Topic topic, String senderUid, Drafty ciphertext)
             throws Exception {
+        if (megolm.isEncryptedMessage(ciphertext)) {
+            megolm.messagePersisted(topic, senderUid, ciphertext);
+            return;
+        }
         requireTopic(topic);
         if (!isEncrypted(ciphertext) || senderUid == null || senderUid.isEmpty()) {
             throw new GeneralSecurityException("Cannot commit a non-encrypted inbound message");
@@ -187,6 +202,9 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
     @Override
     public Drafty restoreForDisplay(Topic topic, Drafty storedContent, Map<String, Object> headers)
             throws Exception {
+        if (megolm.isEncryptedMessage(storedContent)) {
+            return megolm.restoreForDisplay(topic, storedContent, headers);
+        }
         if (storedContent == null || headers == null) {
             return storedContent;
         }
@@ -204,12 +222,42 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
             byte[] sealed = Base64.decode((String) local, Base64.NO_WRAP);
             String clearJson = VodozemacStateStore.open(
                     sealed, localCopyScope(ownUid, topic.getName(), fingerprint));
-            return mapper.readValue(clearJson, Drafty.class);
+            Drafty clearContent = mapper.readValue(clearJson, Drafty.class);
+            rejectUnencryptedAttachments(clearContent);
+            return clearContent;
         }
         if (isEncrypted(storedContent)) {
             return new Drafty("Encrypted message (local copy unavailable)");
         }
         return new Drafty("Older message is not end-to-end encrypted");
+    }
+
+    @Override
+    public synchronized co.tinode.tinodesdk.PromisedReply<co.tinode.tinodesdk.model.ServerMessage>
+    publishGroupMessage(Topic topic, Drafty plaintext, Map<String, Object> headers) throws Exception {
+        return megolm.publish(topic, plaintext, headers);
+    }
+
+    @Override
+    public boolean isGroupControlMessage(Drafty content) {
+        return megolm.isControlMessage(content);
+    }
+
+    @Override
+    public synchronized void handleGroupControlMessage(Topic topic, String senderUid, Drafty control)
+            throws Exception {
+        megolm.handleControl(topic, senderUid, control);
+    }
+
+    @Override
+    public boolean isGroupEncrypted(Drafty content) {
+        return megolm.isEncryptedMessage(content);
+    }
+
+    @Override
+    public synchronized Drafty decryptGroupMessage(Topic topic, String senderUid, Drafty ciphertext,
+                                                    Map<String, Object> headers) throws Exception {
+        return megolm.decrypt(topic, senderUid, ciphertext, headers);
     }
 
     @Override
@@ -334,7 +382,7 @@ public final class E2eeOlmMessageCrypto implements MessageCrypto {
         }
     }
 
-    private static void rejectUnencryptedAttachments(Drafty content) throws GeneralSecurityException {
+    static void rejectUnencryptedAttachments(Drafty content) throws GeneralSecurityException {
         Drafty.Entity[] entities = content.getEntities();
         if (entities == null) {
             return;
