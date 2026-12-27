@@ -61,4 +61,19 @@ public class ChatsActivityTest {
         pressBack();
         onView(withId(R.id.startNewChat)).check(matches(isDisplayed()));
     }
+    @Test
+    public void profileTabOpensTheProfileAndSettingsSections() {
+        onView(withId(R.id.profileButton)).perform(click());
+
+        onView(withText(R.string.account_details_heading)).check(matches(isDisplayed()));
+        onView(withId(R.id.manageProfile)).check(matches(isDisplayed()));
+        onView(withId(R.id.acc_general)).check(matches(isDisplayed()));
+        onView(withId(R.id.notifications)).check(matches(isDisplayed()));
+        onView(withId(R.id.aboutTheApp)).check(matches(isDisplayed()));
+        onView(withId(R.id.language)).check(matches(isDisplayed()));
+
+        onView(withId(R.id.homeButton)).perform(click());
+        onView(withId(R.id.chat_list)).check(matches(isDisplayed()));
+    }
+
 }
