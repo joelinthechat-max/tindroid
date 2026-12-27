@@ -455,4 +455,6 @@
     <string name="new_group_title" translatable="false">New Group</string>
     <string name="new_contact_title" translatable="false">New Contact</string>
     <string name="password_security" translatable="false">Password &amp; Security</string>
+    <string name="e2ee_send_unavailable">End-to-end encryption is not available for this content yet. Sending attachments is disabled to prevent plaintext uploads.</string>
+    <string name="legacy_message_not_e2ee">Not end-to-end encrypted</string>
 </resources>
