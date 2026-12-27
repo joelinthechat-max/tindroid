@@ -278,11 +278,27 @@ jobs:
             mkdir -p app/build/ci-android-test-diagnostics
             adb devices -l > app/build/ci-android-test-diagnostics/adb-devices.txt 2>&1 || true
             adb logcat -d -v threadtime > app/build/ci-android-test-diagnostics/logcat.txt 2>&1 || true
-            find app/build/outputs/androidTest-results app/build/reports/androidTests \
-              -type f -print 2>/dev/null \
-              > app/build/ci-android-test-diagnostics/generated-test-reports.txt || true
+            find app/build/outputs/androidTest-results app/build/reports/androidTests -type f -print 2>/dev/null > app/build/ci-android-test-diagnostics/generated-test-reports.txt || true
 
             exit "$TEST_STATUS"
+
+      # 6PIN must also launch on Android 9 (API 28), the oldest Android
+      # version in the supported range. This catches runtime compatibility
+      # failures which are invisible on the newer API 35 emulator.
+      - name: Run Android 9 API 28 compatibility tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: google_apis
+          arch: x86_64
+          cores: 2
+          ram-size: 3072M
+          heap-size: 256M
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-animations: true
+          disable-linux-hw-accel: false
+          script: ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace
 
       - name: Upload Android instrumentation test diagnostics
         if: always()
