@@ -286,6 +286,8 @@ jobs:
       # version in the supported range. This catches runtime compatibility
       # failures which are invisible on the newer API 35 emulator.
       - name: Run Android 9 API 28 compatibility tests
+        # Keep launcher verification independent of API 35 instrumentation failures.
+        if: always()
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 28
@@ -299,8 +301,10 @@ jobs:
           disable-animations: true
           disable-linux-hw-accel: false
           script: |
-            set -euo pipefail
+            set +e
             ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace
+            TEST_STATUS=$?
+            set -e
 
             # The screenshot showed the actual launcher process stopping, so
             # install the built APK and exercise the production splash/router
@@ -308,7 +312,7 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
             adb shell am start -W -n com.sixpin.messenger/co.tinode.tindroid.InitRouterActivity
-            sleep 3
+            sleep 5
             CRASH_LOG="$(adb logcat -d -v brief AndroidRuntime:E '*:S' || true)"
             printf '%s\n' "$CRASH_LOG"
             if printf '%s' "$CRASH_LOG" | grep -q 'FATAL EXCEPTION'; then
