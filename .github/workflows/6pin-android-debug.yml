@@ -298,7 +298,23 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
           disable-linux-hw-accel: false
-          script: ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace
+          script: |
+            set -euo pipefail
+            ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace
+
+            # The screenshot showed the actual launcher process stopping, so
+            # install the built APK and exercise the production splash/router
+            # activity on Android 9 after the instrumentation suite.
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -W -n com.sixpin.messenger/co.tinode.tindroid.InitRouterActivity
+            sleep 3
+            CRASH_LOG="$(adb logcat -d -v brief AndroidRuntime:E '*:S' || true)"
+            printf '%s\n' "$CRASH_LOG"
+            if printf '%s' "$CRASH_LOG" | grep -q 'FATAL EXCEPTION'; then
+              echo "::error::6PIN crashed during Android 9 launcher startup."
+              exit 1
+            fi
 
       - name: Upload Android instrumentation test diagnostics
         if: always()
