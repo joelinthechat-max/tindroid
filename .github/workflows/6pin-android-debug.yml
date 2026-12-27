@@ -319,6 +319,10 @@ jobs:
               echo "::error::6PIN crashed during Android 9 launcher startup."
               exit 1
             fi
+            if [ "$TEST_STATUS" -ne 0 ]; then
+              echo "::warning::Android 9 launcher survived; instrumentation tests still have failures."
+              exit "$TEST_STATUS"
+            fi
 
       - name: Upload Android instrumentation test diagnostics
         if: always()
