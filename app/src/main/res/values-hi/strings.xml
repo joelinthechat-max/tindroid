@@ -356,4 +356,6 @@
     <string name="login_username_helper">साइन अप करते समय चुना गया उपयोगकर्ता नाम दर्ज करें। अपना ईमेल पता इस्तेमाल न करें।</string>
     <string name="account_details">खाता</string>
     <string name="email_verification">ईमेल सत्यापन</string>
+    <string name="e2ee_send_unavailable">एंड-टू-एंड एन्क्रिप्शन अभी उपलब्ध नहीं है। बिना एन्क्रिप्ट किए संदेश भेजने से रोकने के लिए भेजना बंद है।</string>
+    <string name="legacy_message_not_e2ee">एंड-टू-एंड एन्क्रिप्टेड नहीं</string>
 </resources>
