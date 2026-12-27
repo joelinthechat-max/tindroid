@@ -1188,6 +1188,27 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
     }
 
     protected PromisedReply<ServerMessage> publish(final Drafty content, Map<String, Object> head, final long msgId) {
+        // Offline replay bypasses the public encrypt-before-outbox method above.
+        // Therefore every queued private message must be re-validated here too;
+        // otherwise a legacy plaintext Drafty row could be sent directly.
+        MessageCrypto crypto = mTinode.getMessageCrypto();
+        boolean privateP2p = isP2PType();
+        boolean privateGroup = getName() != null && isGrpType(getName()) && !isChannel(getName());
+        boolean encryptedPayload = privateP2p
+                ? crypto != null && crypto.isEncrypted(content)
+                : !privateGroup || (crypto != null && crypto.isGroupEncrypted(content));
+        if (!encryptedPayload) {
+            if (mStore != null && msgId >= 0) {
+                // Keep the user's queued item, but do not transmit or discard it.
+                mStore.msgSyncing(this, msgId, false);
+                Storage.Message preview = mStore.getMessagePreviewById(msgId);
+                mTinode.restoreMessageForDisplay(this, preview);
+                mTinode.setLastMessage(getName(), preview);
+            }
+            return new PromisedReply<>(new IllegalStateException(
+                    "Refusing to replay a plaintext or unrecognized payload in a private 6PIN conversation"));
+        }
+
         // Local-only encrypted rendering metadata is persisted in SQLite but
         // must never be sent to Tinode or included in an offline retry request.
         if (head != null && head.containsKey("_6pin_local_copy")) {
