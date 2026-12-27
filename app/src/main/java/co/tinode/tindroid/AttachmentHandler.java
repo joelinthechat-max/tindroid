@@ -203,8 +203,10 @@ public class AttachmentHandler extends Worker {
     }
 
     private static boolean requiresE2ee(Topic topic) {
-        return topic != null && (topic.isP2PType()
-                || (topic.isGrpType() && !Topic.isChannel(topic.getName())));
+        // Unknown topics are rejected too: a failed lookup must not become a
+        // plaintext upload downgrade.
+        return topic == null || topic.isP2PType()
+                || (topic.isGrpType() && !Topic.isChannel(topic.getName()));
     }
 
     static Operation enqueueMsgAttachmentUploadRequest(AppCompatActivity activity, String operation, Bundle args) {
