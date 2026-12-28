@@ -1194,9 +1194,9 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
         MessageCrypto crypto = mTinode.getMessageCrypto();
         boolean privateP2p = isP2PType();
         boolean privateGroup = getName() != null && isGrpType(getName()) && !isChannel(getName());
-        boolean encryptedPayload = privateP2p
+        boolean encryptedPayload = !mTinode.isE2eeEnabled() || (privateP2p
                 ? crypto != null && crypto.isEncrypted(content)
-                : !privateGroup || (crypto != null && crypto.isGroupEncrypted(content));
+                : !privateGroup || (crypto != null && crypto.isGroupEncrypted(content)));
         if (!encryptedPayload) {
             if (mStore != null && msgId >= 0) {
                 // Keep the user's queued item, but do not transmit or discard it.
@@ -1285,7 +1285,8 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
         }
 
         Drafty preparedContent = content;
-        if (getName() != null && isGrpType(getName()) && !isChannel(getName())) {
+        if (mTinode.isE2eeEnabled()
+                && getName() != null && isGrpType(getName()) && !isChannel(getName())) {
             MessageCrypto crypto = mTinode.getMessageCrypto();
             if (crypto == null || mStore == null) {
                 return new PromisedReply<>(new IllegalStateException(
@@ -1300,7 +1301,7 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
                 return new PromisedReply<>(ex);
             }
         }
-        if (isP2PType()) {
+        if (mTinode.isE2eeEnabled() && isP2PType()) {
             // An encrypted message must have a durable local outbox record before
             // it can be sent. Otherwise a transient storage failure could publish
             // ciphertext which this installation cannot retry or restore.
@@ -2373,7 +2374,7 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
             }
             return;
         }
-        if (isP2PType() && data.from != null && mTinode.isMe(data.from)) {
+        if (mTinode.isE2eeEnabled() && isP2PType() && data.from != null && mTinode.isMe(data.from)) {
             // Tinode may echo a just-published message. Reuse the already
             // persisted device-local encrypted copy instead of trying to
             // decrypt our own outbound Olm ratchet message.
@@ -2394,7 +2395,7 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
             } else {
                 displayContent = new Drafty("Encrypted message (local rendering copy unavailable)");
             }
-        } else if (privateGroup && data.from != null && mTinode.isMe(data.from)) {
+        } else if (mTinode.isE2eeEnabled() && privateGroup && data.from != null && mTinode.isMe(data.from)) {
             // Restore the sender's local rendering copy for the server echo.
             Storage.Message sentCopy = mStore != null ? mStore.getMessageBySeq(this, data.seq) : null;
             if (sentCopy != null) {
@@ -2411,12 +2412,9 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
             }
         }
         boolean encryptedIncoming = false;
-        if (privateGroup && !mTinode.isMe(data.from)) {
-            if (messageCrypto == null || !messageCrypto.isGroupEncrypted(data.content)) {
-                // Legacy plaintext and unknown group envelopes are never persisted.
-                data.content = new Drafty("Message not end-to-end encrypted");
-                displayContent = data.content;
-            } else {
+        if (privateGroup && !mTinode.isMe(data.from)
+                && messageCrypto != null && messageCrypto.isGroupEncrypted(data.content)) {
+            {
                 // A redelivery after a database commit must not decrypt a Megolm
                 // message twice or advance replay state a second time.
                 Storage.Message existing = mStore != null && data.seq > 0
@@ -2451,16 +2449,7 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
             }
         } else if (isP2PType() && data.from != null && !mTinode.isMe(data.from)) {
             MessageCrypto crypto = mTinode.getMessageCrypto();
-            if (crypto == null) {
-                // Never persist an unencrypted P2P payload if the crypto provider
-                // is unavailable. The remote server may contain legacy messages.
-                data.content = new Drafty("Message not end-to-end encrypted");
-                displayContent = data.content;
-            } else if (!crypto.isEncrypted(data.content)) {
-                // Historical plaintext must not be written to the local message DB.
-                data.content = new Drafty("Message not end-to-end encrypted");
-                displayContent = data.content;
-            } else {
+            if (crypto != null && crypto.isEncrypted(data.content)) {
                 encryptedIncoming = true;
                 if (data.head == null) {
                     data.head = new HashMap<>();
