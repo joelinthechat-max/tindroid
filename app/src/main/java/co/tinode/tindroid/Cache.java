@@ -70,30 +70,11 @@ public class Cache {
             sInstance.mTinode.setDefaultTypeOfMetaPacket(VxCard.class, PrivateType.class);
             sInstance.mTinode.setMeTypeOfMetaPacket(VxCard.class);
             sInstance.mTinode.setFndTypeOfMetaPacket(VxCard.class);
-            // Private 1:1 messages must use Olm; Topic.publish fails closed if
-            // this provider is unavailable or a peer has no signed key bundle.
-            sInstance.mTinode.setMessageCrypto(new E2eeOlmMessageCrypto(
-                    TindroidApp.getAppContext(), sInstance.mTinode));
-            // Tinode may have loaded local chat previews in its constructor,
-            // before this provider was installed.
-            sInstance.mTinode.restoreCachedMessagePreviews();
-
-            // Publish this installation's signed E2EE identity after the
-            // authenticated 'me' topic has attached or its public profile refreshed.
-            MeTopic<VxCard> meTopic = sInstance.mTinode.getOrCreateMeTopic();
-            meTopic.addListener(new MeTopic.MeListener<VxCard>() {
-                @Override
-                public void onSubscribe(int code, String text) {
-                    if (code >= 200 && code < 300) {
-                        publishE2eeIdentity(meTopic);
-                    }
-                }
-
-                @Override
-                public void onMetaDesc(Description<VxCard, PrivateType> desc) {
-                    publishE2eeIdentity(meTopic);
-                }
-            });
+            // E2EE is intentionally deferred until the core messaging and
+            // notification foundations are stable. The complete implementation
+            // remains in the security package and can be re-enabled here later.
+            // While disabled, Tinode private chats and groups use standard messaging.
+            sInstance.mTinode.setE2eeEnabled(false);
 
             // Set device language
             sInstance.mTinode.setLanguage(Locale.getDefault().toString());
@@ -340,19 +321,9 @@ public class Cache {
             attached = new PromisedReply<>((ServerMessage) null);
         }
 
-        // Publish the signed public device identity in the existing Tinode
-        // contact card after the authenticated 'me' topic is available.
-        return attached.thenApply(new PromisedReply.SuccessListener<>() {
-            @Override
-            public PromisedReply<ServerMessage> onSuccess(ServerMessage result) {
-                String uid = getTinode().getMyId();
-                if (uid == null || uid.isEmpty()) {
-                    return new PromisedReply<>((ServerMessage) null);
-                }
-                return new E2eeAccountRepository(TindroidApp.getAppContext())
-                        .publishOnMeTopic(me, uid);
-            }
-        });
+        // Device identity publication is deferred with E2EE. Do not create,
+        // rotate, or publish encryption identities during the foundation phase.
+        return attached;
     }
 
     static PromisedReply<ServerMessage> attachFndTopic(@NotNull FndTopic.FndListener<VxCard> l) {
