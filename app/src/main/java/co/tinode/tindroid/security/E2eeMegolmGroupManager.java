@@ -477,7 +477,7 @@ public final class E2eeMegolmGroupManager {
         pending.put("local_copy", localCopy);
         byte[] updatedSession = VodozemacStateStore.seal(
                 decrypted.getString("session_pickle"),
-                inboundScope(topic.getName(), senderUid, device, sessionId));
+                inboundScope(ownUid, topic.getName(), senderUid, device, sessionId));
         if (!prefs.edit()
                 .putString(INBOUND_PREFIX + inboundKey, Base64.encodeToString(updatedSession, Base64.NO_WRAP))
                 .putString(pendingKey, pending.toString())
