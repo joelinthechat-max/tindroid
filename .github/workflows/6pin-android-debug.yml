@@ -7,9 +7,13 @@ on:
   push:
     branches:
       - 6pin-v1
+      - 6pin-complete-redesign
+      - 6pin-e2ee-hardening-integration
   pull_request:
     branches:
       - 6pin-v1
+      - 6pin-complete-redesign
+      - 6pin-e2ee-hardening-integration
   workflow_dispatch:
 
 permissions:
@@ -111,8 +115,9 @@ jobs:
         working-directory: app/src/main/rust
         run: cargo ndk -t arm64-v8a -t x86_64 -o ../libs build --release
 
-      # Keep Firebase configuration out of Git. Release/push builds must use the
-      # project's real Android config; draft PRs may use a compile-only placeholder.
+      # Keep Firebase configuration out of Git. Production builds on 6pin-v1
+      # must use the real Android config. Non-production branches may use a
+      # compile-only placeholder, which is never FCM-enabled.
       - name: Provide Firebase configuration
         shell: bash
         env:
@@ -139,7 +144,7 @@ jobs:
               raise SystemExit("Firebase configuration does not include package com.sixpin.messenger")
           print("Real Firebase Android configuration validated.")
           PY
-          elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+          elif [[ "$GITHUB_EVENT_NAME" == "pull_request" || "$GITHUB_REF" != "refs/heads/6pin-v1" ]]; then
             cat > app/google-services.json <<'JSON'
           {
             "project_info": {
@@ -164,7 +169,7 @@ jobs:
           JSON
             echo "::notice::Using compile-only Firebase placeholder for pull-request validation; this APK is not FCM-enabled."
           else
-            echo "::error::Set repository Actions secret GOOGLE_SERVICES_JSON before building from 6pin-v1."
+            echo "::error::Set repository Actions secret GOOGLE_SERVICES_JSON before building the production 6pin-v1 branch."
             exit 1
           fi
 
