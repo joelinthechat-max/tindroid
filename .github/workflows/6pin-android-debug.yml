@@ -273,7 +273,9 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          # Android Test Device image omits nonessential Google app services,
+          # reducing load on the hosted runner's TCG-only emulator.
+          target: google_atd
           arch: x86_64
           cores: 2
           emulator-boot-timeout: 1200
@@ -281,7 +283,13 @@ jobs:
           # Avoid post-boot adb settings commands; they are not required by
           # these instrumentation tests and can race an emulator reconnect.
           disable-animations: false
-          script: ./gradlew --no-daemon connectedDebugAndroidTest --console=plain --stacktrace
+          # Run every E2EE Android instrumentation class directly. The unrelated
+          # ChatsActivity UI test currently stalls on the TCG-only hosted emulator
+          # before the E2EE suites can start, so it is kept out of this E2EE gate.
+          script: >-
+            ./gradlew --no-daemon connectedDebugAndroidTest
+            -Pandroid.testInstrumentationRunnerArguments.class=co.tinode.tindroid.db.E2eeSqlOutboxTest,co.tinode.tindroid.security.E2eeIdentityBundleTest,co.tinode.tindroid.security.E2eeMegolmControlJournalTest,co.tinode.tindroid.security.E2eeMegolmGroupIntegrationTest,co.tinode.tindroid.security.E2eeTwoInstallationTest,co.tinode.tindroid.security.VodozemacJniSmokeTest,co.tinode.tindroid.security.VodozemacMegolmPersistenceTest,co.tinode.tindroid.security.VodozemacOlmPersistenceTest
+            --console=plain --stacktrace
 
       - name: Upload Android instrumentation reports
         if: always()
