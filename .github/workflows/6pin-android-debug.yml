@@ -1,6 +1,9 @@
 name: 6PIN Android CI and debug APK
 
 on:
+  # Production branch pushes build directly. Feature branches are validated
+  # through their pull_request synchronize/open events to avoid duplicate
+  # emulator jobs for the same commit.
   push:
     branches:
       - 6pin-v1
@@ -20,7 +23,7 @@ jobs:
   build-test:
     name: Unit tests, lint, and debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -85,6 +88,28 @@ jobs:
         shell: bash
         run: |
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install Android NDK for Vodozemac
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$SDKMANAGER" --install "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - name: Set up Rust stable and Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Test Vodozemac native core on the CI host
+        run: cargo test --manifest-path app/src/main/rust/Cargo.toml
+
+      - name: Build Vodozemac JNI libraries for Android
+        working-directory: app/src/main/rust
+        run: cargo ndk -t arm64-v8a -t x86_64 -o ../libs build --release
 
       # Keep Firebase configuration out of Git. Release/push builds must use the
       # project's real Android config; draft PRs may use a compile-only placeholder.
@@ -213,3 +238,102 @@ jobs:
             app-debug.apk.sha256
           if-no-files-found: error
           retention-days: 14
+
+
+      # GitHub-hosted Linux runners can expose KVM for hardware-accelerated
+      # x86_64 Android emulation. Configure the KVM device before booting the AVD.
+      - name: Enable KVM for Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
+          ls -l /dev/kvm
+
+      # Run the native Olm + Android Keystore persistence test on an Android
+      # runtime. A host JVM test cannot exercise Android Keystore.
+      - name: Run Vodozemac and Keystore tests on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          cores: 2
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-animations: true
+          disable-linux-hw-accel: false
+          script: |
+            set +e
+            ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace --info
+            TEST_STATUS=$?
+
+            # Preserve API 35 reports before the API 28 run overwrites Gradle's
+            # shared connected-test output directories.
+            mkdir -p app/build/ci-android-test-results-api35/outputs app/build/ci-android-test-results-api35/reports app/build/ci-android-test-results-api35/logs
+            cp -a app/build/outputs/androidTest-results/connected/debug/. app/build/ci-android-test-results-api35/outputs/ 2>/dev/null || true
+            cp -a app/build/reports/androidTests/connected/debug/. app/build/ci-android-test-results-api35/reports/ 2>/dev/null || true
+            adb devices -l > app/build/ci-android-test-results-api35/logs/adb-devices.txt 2>&1 || true
+            adb logcat -d -v threadtime > app/build/ci-android-test-results-api35/logs/logcat.txt 2>&1 || true
+
+            exit "$TEST_STATUS"
+
+      # 6PIN must also launch on Android 9 (API 28), the oldest Android
+      # version in the supported range. This catches runtime compatibility
+      # failures which are invisible on the newer API 35 emulator.
+      - name: Run Android 9 API 28 compatibility tests
+        # Keep launcher verification independent of API 35 instrumentation failures.
+        if: always()
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: google_apis
+          arch: x86_64
+          cores: 2
+          ram-size: 3072M
+          heap-size: 256M
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-animations: true
+          disable-linux-hw-accel: false
+          script: |
+            set +e
+            ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace
+            TEST_STATUS=$?
+            set -e
+
+            # Preserve API 28 reports separately from API 35 results.
+            mkdir -p app/build/ci-android-test-results-api28/outputs app/build/ci-android-test-results-api28/reports app/build/ci-android-test-results-api28/logs
+            cp -a app/build/outputs/androidTest-results/connected/debug/. app/build/ci-android-test-results-api28/outputs/ 2>/dev/null || true
+            cp -a app/build/reports/androidTests/connected/debug/. app/build/ci-android-test-results-api28/reports/ 2>/dev/null || true
+            adb devices -l > app/build/ci-android-test-results-api28/logs/adb-devices.txt 2>&1 || true
+            adb logcat -d -v threadtime > app/build/ci-android-test-results-api28/logs/logcat.txt 2>&1 || true
+
+            # Exercise the production splash/router activity on Android 9.
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -W -n com.sixpin.messenger/co.tinode.tindroid.InitRouterActivity
+            sleep 5
+            CRASH_LOG="$(adb logcat -d -v brief AndroidRuntime:E '*:S' || true)"
+            printf '%s\n' "$CRASH_LOG"
+            if printf '%s' "$CRASH_LOG" | grep -q 'FATAL EXCEPTION'; then echo "::error::6PIN crashed during Android 9 launcher startup."; exit 1; fi
+            if [ "$TEST_STATUS" -ne 0 ]; then echo "::warning::Android 9 launcher survived; instrumentation tests still have failures."; exit "$TEST_STATUS"; fi
+
+      - name: Upload Android instrumentation test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: 6PIN-android-instrumentation-results
+          path: |
+            app/build/outputs/androidTest-results/**
+            app/build/reports/androidTests/**
+            app/build/ci-android-test-diagnostics/**
+            app/build/ci-android-test-results-api35/**
+            app/build/ci-android-test-results-api28/**
+          if-no-files-found: warn
+          retention-days: 7

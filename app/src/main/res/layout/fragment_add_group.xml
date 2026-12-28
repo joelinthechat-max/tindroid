@@ -4,6 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#F7F8FC"
     android:orientation="vertical">
 
     <androidx.core.widget.NestedScrollView
@@ -12,12 +13,15 @@
         android:layout_height="match_parent"
         android:fillViewport="true"
         android:orientation="vertical"
-        android:padding="@dimen/activity_padding"
+        android:padding="16dp"
+        android:background="#F7F8FC"
         tools:context=".CreateGroupFragment">
 
         <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_settings_card"
+            android:padding="14dp">
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/imageAvatar"

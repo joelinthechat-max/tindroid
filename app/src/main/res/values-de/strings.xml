@@ -385,4 +385,6 @@
     <string name="login_username_helper">Gib den Benutzernamen ein, den du bei der Registrierung gewählt hast. Verwende nicht deine E-Mail-Adresse.</string>
     <string name="account_details">Konto</string>
     <string name="email_verification">E-Mail-Bestätigung</string>
+    <string name="e2ee_send_unavailable">Ende-zu-Ende-Verschlüsselung ist noch nicht verfügbar. Das Senden ist deaktiviert, um Nachrichten nicht unverschlüsselt zu übertragen.</string>
+    <string name="legacy_message_not_e2ee">Nicht Ende-zu-Ende verschlüsselt</string>
 </resources>

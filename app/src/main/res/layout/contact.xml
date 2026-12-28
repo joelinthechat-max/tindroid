@@ -3,16 +3,16 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="?attr/listPreferredItemHeight"
+    android:layout_height="76dp"
     android:background="@drawable/contact_background"
     android:gravity="center_vertical"
-    android:paddingStart="@dimen/activity_padding"
+    android:paddingStart="16dp"
     android:paddingEnd="0dp">
 
     <RelativeLayout
         android:id="@+id/avatarWrapper"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
         android:layout_marginEnd="8dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -23,8 +23,8 @@
         -->
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/avatar"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
             app:strokeColor="@android:color/transparent"
             app:shapeAppearanceOverlay="@style/roundImageView"
             app:srcCompat="@drawable/ic_person_circle" />

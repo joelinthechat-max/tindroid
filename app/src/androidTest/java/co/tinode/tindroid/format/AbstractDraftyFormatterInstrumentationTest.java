@@ -46,8 +46,11 @@ public class AbstractDraftyFormatterInstrumentationTest {
         for (String type : types) {
             assertEquals(type, formatter.apply(type, data, content, context).toString());
             assertEquals(type, formatter.lastType);
-            assertSame(data, formatter.lastData);
-            assertSame(content, formatter.lastContent);
+            boolean handlerReceivesData = !Arrays.asList(
+                    "ST", "EM", "DL", "CO", "HD", "BR").contains(type);
+            boolean handlerReceivesContent = !("BR".equals(type) || "EX".equals(type));
+            assertSame(handlerReceivesData ? data : null, formatter.lastData);
+            assertSame(handlerReceivesContent ? content : null, formatter.lastContent);
             assertSame(context, formatter.lastContext);
         }
     }

@@ -2,12 +2,16 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layout_margin="@dimen/activity_default_margin"
+    android:layout_margin="16dp"
+    android:background="#F7F8FC"
     android:orientation="vertical">
 
     <!-- Incognito Mode -->
     <TextView
         android:id="@+id/incognito_mode_label"
+        android:background="@drawable/bg_settings_card"
+        android:paddingStart="14dp"
+        android:paddingEnd="64dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_toStartOf="@+id/switchIncognitoMode"
@@ -18,12 +22,15 @@
 
     <TextView
         android:id="@+id/incognito_mode_helper"
+        android:background="@drawable/bg_settings_card"
+        android:paddingStart="14dp"
+        android:paddingEnd="64dp"
+        android:paddingBottom="12dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_toStartOf="@+id/switchIncognitoMode"
         android:layout_below="@id/incognito_mode_label"
         android:text="@string/incognito_mode_explainer"
-        android:paddingBottom="4dp"
         android:textAppearance="?android:textAppearanceMedium" />
 
     <androidx.appcompat.widget.SwitchCompat
@@ -40,6 +47,9 @@
     <!-- Read Receipts -->
     <TextView
         android:id="@+id/read_receipts_label"
+        android:background="@drawable/bg_settings_card"
+        android:paddingStart="14dp"
+        android:paddingEnd="64dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/incognito_mode_helper"
@@ -64,6 +74,9 @@
     <!-- Typing Notifications -->
     <TextView
         android:id="@+id/typing_notifications_label"
+        android:background="@drawable/bg_settings_card"
+        android:paddingStart="14dp"
+        android:paddingEnd="64dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/read_receipts_label"

@@ -19,6 +19,7 @@ public class StartChatActivity extends BaseActivity
         implements FindFragment.ReadContactsPermissionChecker,
         ImageViewFragment.AvatarCompletionHandler {
 
+    static final String EXTRA_INITIAL_TAB = "co.tinode.tindroid.extra.INITIAL_TAB";
     static final String FRAGMENT_TABS = "tabs";
     static final String FRAGMENT_AVATAR_PREVIEW = "avatar_preview";
 
@@ -52,8 +53,16 @@ public class StartChatActivity extends BaseActivity
             });
         }
 
-        // Add the default fragment.
-        showFragment(FRAGMENT_TABS, null, false);
+        Bundle initialArgs = new Bundle();
+        int initialTab = getIntent().getIntExtra(EXTRA_INITIAL_TAB, 0);
+        initialTab = Math.max(0, Math.min(2, initialTab));
+        initialArgs.putInt(StartChatFragment.ARG_ACTIVE_TAB, initialTab);
+        if (actionBar != null) {
+            int title = initialTab == 1 ? R.string.new_group_title
+                    : initialTab == 2 ? R.string.new_contact_title : R.string.action_new_chat;
+            actionBar.setTitle(title);
+        }
+        showFragment(FRAGMENT_TABS, initialArgs, false);
 
         // Initialize View Model to store avatar bitmap before it's sent to the server.
         mAvatarVM = new ViewModelProvider(this).get(AvatarViewModel.class);
