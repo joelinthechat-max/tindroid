@@ -247,14 +247,30 @@ jobs:
           retention-days: 14
 
 
-      # Run the native Olm + Android Keystore persistence test on a real
-      # Android runtime. A host JVM test cannot exercise Android Keystore.
+      # GitHub-hosted Ubuntu runners support KVM acceleration. Grant the
+      # runner access before android-emulator-runner checks /dev/kvm; only
+      # request the emulator's TCG fallback when KVM is actually unavailable.
+      - name: Enable KVM for Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -e /dev/kvm ]]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+
+          if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+            echo "::notice::KVM is accessible; the Android emulator can use hardware acceleration."
+          else
+            echo "::warning::KVM is unavailable; falling back to Android emulator TCG software CPU emulation."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
+      # Run the native Olm + Android Keystore persistence test on an Android
+      # runtime. A host JVM test cannot exercise Android Keystore.
       - name: Run Vodozemac and Keystore tests on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          # GitHub's Linux runner has no hardware accelerator. Explicitly opt
-          # into the emulator's supported TCG software CPU emulation mode.
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
@@ -262,9 +278,8 @@ jobs:
           cores: 2
           emulator-boot-timeout: 1200
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          # Do not run post-boot adb settings commands: software TCG emulators
-          # can briefly drop offline after boot, and animation toggles are not
-          # required for these instrumentation tests.
+          # Avoid post-boot adb settings commands; they are not required by
+          # these instrumentation tests and can race an emulator reconnect.
           disable-animations: false
           script: ./gradlew --no-daemon connectedDebugAndroidTest --console=plain --stacktrace
 
