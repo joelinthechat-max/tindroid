@@ -28,7 +28,8 @@ jobs:
   build-test:
     name: Unit tests, lint, and debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Software-emulated Android runtimes need longer than the normal build job.
+    timeout-minutes: 90
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -265,4 +266,16 @@ jobs:
           # can briefly drop offline after boot, and animation toggles are not
           # required for these instrumentation tests.
           disable-animations: false
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
+          script: ./gradlew --no-daemon connectedDebugAndroidTest --console=plain --stacktrace
+
+      - name: Upload Android instrumentation reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: 6PIN-android-instrumentation-reports
+          path: |
+            app/build/outputs/androidTest-results
+            app/build/reports/androidTests
+            app/build/test-results
+          if-no-files-found: ignore
+          retention-days: 14
