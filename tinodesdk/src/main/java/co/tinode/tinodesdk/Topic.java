@@ -2414,7 +2414,6 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
         boolean encryptedIncoming = false;
         if (privateGroup && !mTinode.isMe(data.from)
                 && messageCrypto != null && messageCrypto.isGroupEncrypted(data.content)) {
-            {
                 // A redelivery after a database commit must not decrypt a Megolm
                 // message twice or advance replay state a second time.
                 Storage.Message existing = mStore != null && data.seq > 0
@@ -2446,7 +2445,9 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
                     Log.w(TAG, "Failed to decrypt private group message; leaving it unacknowledged", ex);
                     return;
                 }
-            }
+        } else if (privateGroup && !mTinode.isMe(data.from) && mTinode.isE2eeEnabled()) {
+            data.content = new Drafty("Message not end-to-end encrypted");
+            displayContent = data.content;
         } else if (isP2PType() && data.from != null && !mTinode.isMe(data.from)) {
             MessageCrypto crypto = mTinode.getMessageCrypto();
             if (crypto != null && crypto.isEncrypted(data.content)) {
@@ -2464,6 +2465,9 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
                     Log.w(TAG, "Failed to decrypt private message; leaving it unacknowledged", ex);
                     return;
                 }
+            } else if (mTinode.isE2eeEnabled()) {
+                data.content = new Drafty("Message not end-to-end encrypted");
+                displayContent = data.content;
             }
         }
 
