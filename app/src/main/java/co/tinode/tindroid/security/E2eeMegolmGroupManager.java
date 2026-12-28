@@ -308,7 +308,7 @@ public final class E2eeMegolmGroupManager {
             throw new GeneralSecurityException("Megolm key-share is incomplete");
         }
 
-        String inboundKey = inboundKey(topic.getName(), senderUid, peer.device_id, sessionId);
+        String inboundKey = inboundKey(ownUid, topic.getName(), senderUid, peer.device_id, sessionId);
         String existingMeta = prefs.getString(INBOUND_META_PREFIX + inboundKey, null);
         JSONObject metadata;
         String sealedInbound = null;
@@ -327,7 +327,7 @@ public final class E2eeMegolmGroupManager {
             if (!sessionId.equals(inbound.getString("session_id"))) {
                 throw new GeneralSecurityException("Megolm session key does not match its advertised session ID");
             }
-            String scope = inboundScope(topic.getName(), senderUid, peer.device_id, sessionId);
+            String scope = inboundScope(ownUid, topic.getName(), senderUid, peer.device_id, sessionId);
             byte[] sealed = VodozemacStateStore.seal(inbound.getString("session_pickle"), scope);
             sealedInbound = Base64.encodeToString(sealed, Base64.NO_WRAP);
             metadata = new JSONObject();
@@ -417,7 +417,7 @@ public final class E2eeMegolmGroupManager {
         }
 
         String fingerprint = fingerprint(topic.getName(), senderUid, device, ciphertext);
-        String inboundKey = inboundKey(topic.getName(), senderUid, device, sessionId);
+        String inboundKey = inboundKey(ownUid, topic.getName(), senderUid, device, sessionId);
         String pendingKey = PENDING_PREFIX + inboundKey;
         String pendingRaw = prefs.getString(pendingKey, null);
         if (pendingRaw != null) {
@@ -449,7 +449,7 @@ public final class E2eeMegolmGroupManager {
         Set<String> seen = new HashSet<>(prefs.getStringSet(SEEN_PREFIX + inboundKey,
                 Collections.emptySet()));
         String pickle = VodozemacStateStore.open(Base64.decode(encodedPickle, Base64.NO_WRAP),
-                inboundScope(topic.getName(), senderUid, device, sessionId));
+                inboundScope(ownUid, topic.getName(), senderUid, device, sessionId));
         JSONObject decrypted = nativeObject(VodozemacBridge.nativeMegolmDecrypt(
                 pickle, envelope.getString("message")));
         String messageIndex = Long.toString(decrypted.getLong("message_index"));
@@ -497,7 +497,7 @@ public final class E2eeMegolmGroupManager {
         String sessionId = envelope.getString("session_id");
         String device = envelope.getString("device");
         String ownUid = requireOwnUid();
-        String inboundKey = inboundKey(topic.getName(), senderUid, device, sessionId);
+        String inboundKey = inboundKey(ownUid, topic.getName(), senderUid, device, sessionId);
         String pendingKey = PENDING_PREFIX + inboundKey;
         String raw = prefs.getString(pendingKey, null);
         if (raw == null) {
@@ -645,13 +645,19 @@ public final class E2eeMegolmGroupManager {
         return "6pin-megolm-outbound:" + ownUid + ":" + topic;
     }
 
-    private static String inboundKey(String topic, String sender, String device, String sessionId)
+    private static String inboundKey(
+            String ownUid, String topic, String sender, String device, String sessionId)
             throws GeneralSecurityException {
-        return hash(topic + "\n" + sender + "\n" + device + "\n" + sessionId);
+        // Inbound session/replay state belongs to the receiving account.
+        // Include it even though one production installation normally has one
+        // active account: it prevents cross-account collisions in shared app
+        // storage and keeps local recovery records correctly separated.
+        return hash(ownUid + "\n" + topic + "\n" + sender + "\n" + device + "\n" + sessionId);
     }
 
-    private static String inboundScope(String topic, String sender, String device, String sessionId) {
-        return "6pin-megolm-inbound:" + topic + ":" + sender + ":" + device + ":" + sessionId;
+    private static String inboundScope(
+            String ownUid, String topic, String sender, String device, String sessionId) {
+        return "6pin-megolm-inbound:" + ownUid + ":" + topic + ":" + sender + ":" + device + ":" + sessionId;
     }
 
     private static String localCopyScope(String ownUid, String topic, String fingerprint) {
