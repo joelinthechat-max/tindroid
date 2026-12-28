@@ -52,8 +52,18 @@ public class E2eeMegolmGroupIntegrationTest {
 
         SharedPreferences identities = context.getSharedPreferences(
                 "sixpin-e2ee-identities", Context.MODE_PRIVATE);
-        SharedPreferences trustPrefs = context.getSharedPreferences(
-                "sixpin-e2ee-identity-trust", Context.MODE_PRIVATE);
+        // Each simulated installation must own its own trust database.
+        // Reusing the production app's one preference namespace made Charlie
+        // inherit Bob's already-verified Alice identity.
+        String aliceTrustName = "sixpin-e2ee-trust-" + aliceUid;
+        String bobTrustName = "sixpin-e2ee-trust-" + bobUid;
+        String charlieTrustName = "sixpin-e2ee-trust-" + charlieUid;
+        SharedPreferences aliceTrustPrefs = context.getSharedPreferences(
+                aliceTrustName, Context.MODE_PRIVATE);
+        SharedPreferences bobTrustPrefs = context.getSharedPreferences(
+                bobTrustName, Context.MODE_PRIVATE);
+        SharedPreferences charlieTrustPrefs = context.getSharedPreferences(
+                charlieTrustName, Context.MODE_PRIVATE);
         SharedPreferences groupPrefs = context.getSharedPreferences(
                 "sixpin-e2ee-megolm", Context.MODE_PRIVATE);
 
@@ -63,9 +73,12 @@ public class E2eeMegolmGroupIntegrationTest {
             E2eePublicBundle bobBundle = accounts.getPublicBundle(bobUid);
             E2eePublicBundle charlieBundle = accounts.getPublicBundle(charlieUid);
 
-            E2eeIdentityTrustStore aliceTrust = new E2eeIdentityTrustStore(context);
-            E2eeIdentityTrustStore bobTrust = new E2eeIdentityTrustStore(context);
-            E2eeIdentityTrustStore charlieTrust = new E2eeIdentityTrustStore(context);
+            E2eeIdentityTrustStore aliceTrust =
+                    new E2eeIdentityTrustStore(context, aliceTrustName);
+            E2eeIdentityTrustStore bobTrust =
+                    new E2eeIdentityTrustStore(context, bobTrustName);
+            E2eeIdentityTrustStore charlieTrust =
+                    new E2eeIdentityTrustStore(context, charlieTrustName);
             pin(aliceTrust, bobUid, bobBundle);
             pin(aliceTrust, charlieUid, charlieBundle);
             pin(bobTrust, aliceUid, aliceBundle);
@@ -186,7 +199,9 @@ public class E2eeMegolmGroupIntegrationTest {
                     .commit();
             // This instrumentation uses isolated test-only identities, so its
             // trust and group-session preferences can be cleared together.
-            trustPrefs.edit().clear().commit();
+            aliceTrustPrefs.edit().clear().commit();
+            bobTrustPrefs.edit().clear().commit();
+            charlieTrustPrefs.edit().clear().commit();
             groupPrefs.edit().clear().commit();
         }
     }

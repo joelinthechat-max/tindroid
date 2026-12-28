@@ -28,7 +28,20 @@ public final class E2eeIdentityTrustStore {
     private final SharedPreferences prefs;
 
     public E2eeIdentityTrustStore(Context context) {
-        prefs = context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        this(context, PREFS);
+    }
+
+    /**
+     * Package-private preference namespace for instrumentation tests which
+     * model separate app installations inside one emulator process. Production
+     * callers always use the single per-installation default namespace.
+     */
+    E2eeIdentityTrustStore(Context context, String preferenceName) {
+        if (context == null || preferenceName == null || preferenceName.isEmpty()) {
+            throw new IllegalArgumentException("Context and trust-store namespace are required");
+        }
+        prefs = context.getApplicationContext().getSharedPreferences(
+                preferenceName, Context.MODE_PRIVATE);
     }
 
     public synchronized State check(String expectedUserId, E2eePublicBundle bundle) {
