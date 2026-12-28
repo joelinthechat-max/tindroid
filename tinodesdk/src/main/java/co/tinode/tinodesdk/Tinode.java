@@ -192,6 +192,9 @@ public class Tinode {
     private final HashMap<Topic.TopicType, JavaType> mTypeOfMetaPacket;
     private final Storage mStore;
     private volatile MessageCrypto mMessageCrypto;
+    // E2EE is deliberately disabled for the messaging-foundation phase. Keep the
+    // crypto provider and implementation available so a later release can enable it.
+    private volatile boolean mE2eeEnabled = false;
     private final String mApiKey;
     private final String mAppName;
     private final ListenerNotifier mNotifier;
@@ -594,6 +597,15 @@ public class Tinode {
 
     public MessageCrypto getMessageCrypto() {
         return mMessageCrypto;
+    }
+
+    /** Enable or disable E2EE enforcement for private chats and groups. */
+    public void setE2eeEnabled(boolean enabled) {
+        mE2eeEnabled = enabled;
+    }
+
+    public boolean isE2eeEnabled() {
+        return mE2eeEnabled;
     }
 
     /** Restore ciphertext-backed chat-list previews after the provider is installed. */
