@@ -92,8 +92,13 @@ public class E2eeMegolmGroupIntegrationTest {
             assertEquals("one Olm key-share control should be published to Bob",
                     1, aliceTinode.published.size());
             Drafty firstControl = (Drafty) aliceTinode.published.get(0);
-            assertFalse("group key must not appear in the public control envelope",
-                    firstControl.txt.contains(aliceBundle.fallback_key));
+            org.json.JSONObject publicControl = new org.json.JSONObject(firstControl.txt);
+            assertFalse("Megolm session key must stay inside Olm ciphertext",
+                    publicControl.toString().contains("\"session_key\""));
+            assertTrue("public control envelope must carry the encrypted Olm message",
+                    publicControl.has("message"));
+            assertTrue("sender's public identity bundle may include its public fallback key",
+                    publicControl.getJSONObject("bundle").has("fallback_key"));
             bobCrypto.handleGroupControlMessage(bobTopic, aliceUid, firstControl);
 
             Drafty firstCiphertext = aliceTopic.lastCiphertext;
