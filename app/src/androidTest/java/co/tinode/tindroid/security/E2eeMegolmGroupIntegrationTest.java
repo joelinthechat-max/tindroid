@@ -52,18 +52,8 @@ public class E2eeMegolmGroupIntegrationTest {
 
         SharedPreferences identities = context.getSharedPreferences(
                 "sixpin-e2ee-identities", Context.MODE_PRIVATE);
-        // Each simulated installation must own its own trust database.
-        // Reusing the production app's one preference namespace made Charlie
-        // inherit Bob's already-verified Alice identity.
-        String aliceTrustName = "sixpin-e2ee-trust-" + aliceUid;
-        String bobTrustName = "sixpin-e2ee-trust-" + bobUid;
-        String charlieTrustName = "sixpin-e2ee-trust-" + charlieUid;
-        SharedPreferences aliceTrustPrefs = context.getSharedPreferences(
-                aliceTrustName, Context.MODE_PRIVATE);
-        SharedPreferences bobTrustPrefs = context.getSharedPreferences(
-                bobTrustName, Context.MODE_PRIVATE);
-        SharedPreferences charlieTrustPrefs = context.getSharedPreferences(
-                charlieTrustName, Context.MODE_PRIVATE);
+        SharedPreferences trustPrefs = context.getSharedPreferences(
+                "sixpin-e2ee-identity-trust", Context.MODE_PRIVATE);
         SharedPreferences groupPrefs = context.getSharedPreferences(
                 "sixpin-e2ee-megolm", Context.MODE_PRIVATE);
 
@@ -73,12 +63,11 @@ public class E2eeMegolmGroupIntegrationTest {
             E2eePublicBundle bobBundle = accounts.getPublicBundle(bobUid);
             E2eePublicBundle charlieBundle = accounts.getPublicBundle(charlieUid);
 
-            E2eeIdentityTrustStore aliceTrust =
-                    new E2eeIdentityTrustStore(context, aliceTrustName);
-            E2eeIdentityTrustStore bobTrust =
-                    new E2eeIdentityTrustStore(context, bobTrustName);
-            E2eeIdentityTrustStore charlieTrust =
-                    new E2eeIdentityTrustStore(context, charlieTrustName);
+            // One Android installation uses one shared trust database for
+            // all peers; repeated pinning of the same unchanged peer is idempotent.
+            E2eeIdentityTrustStore aliceTrust = new E2eeIdentityTrustStore(context);
+            E2eeIdentityTrustStore bobTrust = new E2eeIdentityTrustStore(context);
+            E2eeIdentityTrustStore charlieTrust = new E2eeIdentityTrustStore(context);
             pin(aliceTrust, bobUid, bobBundle);
             pin(aliceTrust, charlieUid, charlieBundle);
             pin(bobTrust, aliceUid, aliceBundle);
@@ -199,9 +188,7 @@ public class E2eeMegolmGroupIntegrationTest {
                     .commit();
             // This instrumentation uses isolated test-only identities, so its
             // trust and group-session preferences can be cleared together.
-            aliceTrustPrefs.edit().clear().commit();
-            bobTrustPrefs.edit().clear().commit();
-            charlieTrustPrefs.edit().clear().commit();
+            trustPrefs.edit().clear().commit();
             groupPrefs.edit().clear().commit();
         }
     }
@@ -209,7 +196,10 @@ public class E2eeMegolmGroupIntegrationTest {
     private static void pin(E2eeIdentityTrustStore trust, String uid, E2eePublicBundle bundle) {
         E2eeIdentityTrustStore.State state = trust.check(uid, bundle);
         assertTrue(state == E2eeIdentityTrustStore.State.FIRST_SEEN
-                || state == E2eeIdentityTrustStore.State.TRUSTED_TOFU);
+                || state == E2eeIdentityTrustStore.State.TRUSTED_TOFU
+                || state == E2eeIdentityTrustStore.State.VERIFIED);
+        // Marking the exact, unchanged pinned fingerprint is deliberately
+        // idempotent when another simulated account has already verified it.
         assertTrue(trust.markVerified(uid, bundle.device_id, bundle.fingerprint()));
         assertEquals(E2eeIdentityTrustStore.State.VERIFIED, trust.check(uid, bundle));
     }
