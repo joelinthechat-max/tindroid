@@ -4,7 +4,7 @@ FCM is part of the 6PIN V1 release checklist. The Android client and the Tinode 
 
 ## Android client configuration
 
-The supplied `google-services.json` belongs to Firebase project `pin-94470` and includes the Android package `co.tinode.tindroidx`, which matches the app's current `applicationId`.
+The Android app's Gradle `applicationId` is `com.sixpin.messenger` (the Java namespace remains `co.tinode.tindroid`). The Firebase Android app registration and `google-services.json` must therefore include the exact package `com.sixpin.messenger`. The older `co.tinode.tindroidx` package reference is incorrect for this build and must not be used. Confirm the Firebase project ID is `pin-94470` before using its client configuration.
 
 Do not commit this file to the public repository. The Android CI workflow reads it from the repository Actions secret:
 
@@ -13,7 +13,7 @@ Do not commit this file to the public repository. The Android CI workflow reads 
 
 Add it in GitHub → repository Settings → Secrets and variables → Actions → New repository secret. Do not paste the JSON or its API key into an issue, pull request, commit, or chat message.
 
-The CI workflow permits a compile-only Firebase placeholder for pull-request validation when the secret is absent. A push or manual build from `6pin-v1` fails closed unless the real secret is present. A placeholder-built APK must never be used to test or release FCM.
+The CI workflow permits a compile-only Firebase placeholder on non-production branches when the secret is absent, including the redesign and E2EE integration branches. A push or manual build from production branch `6pin-v1` fails closed unless the real secret is present. A placeholder-built APK is not FCM-enabled and must never be used to test or release FCM.
 
 ## Android registration and permissions
 
@@ -60,10 +60,10 @@ Official references:
 
 ## Acceptance checks before calling FCM complete
 
-1. Build from `6pin-v1` with the real `GOOGLE_SERVICES_JSON` secret; verify the merged manifest contains the FCM service and notification permission.
+1. Build with the real `GOOGLE_SERVICES_JSON` secret; verify its project ID and exact Android package `com.sixpin.messenger`, then verify the merged manifest contains the FCM service and notification permission.
 2. Register two separate 6PIN accounts on two devices and confirm both device FIDs are associated with the correct authenticated accounts.
 3. With the recipient app backgrounded, send a message and verify a notification appears when notification permission is granted.
 4. Verify tapping the notification opens the correct conversation, and logout removes the device registration.
 5. Confirm no Firebase service-account material or registration identifiers appear in Git history, Android artifacts, or application logs.
 
-**Status at the time this file was added:** the Android client config has been supplied and its package name matches. The server-side Firebase service-account credentials have not yet been supplied or installed, and end-to-end delivery has not yet been verified.
+**Current verification status:** the repository workflow validates the required Android package when the real `GOOGLE_SERVICES_JSON` secret is available. The secret's current value cannot be read through repository file access. The live server service-account installation, server data-only setting, and end-to-end two-device delivery remain unverified.
