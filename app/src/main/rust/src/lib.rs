@@ -36,9 +36,20 @@ fn account_create() -> Result<String, String> {
     let mut account = Account::new();
     account.generate_one_time_keys(10);
     account.generate_fallback_key();
-    let identity_keys = serde_json::to_value(account.identity_keys()).map_err(|e| e.to_string())?;
-    let one_time_keys = serde_json::to_value(account.one_time_keys()).map_err(|e| e.to_string())?;
-    let fallback_key = serde_json::to_value(account.fallback_key()).map_err(|e| e.to_string())?;
+    // Vodozemac's Serde representation for public-key newtypes is a byte
+    // sequence. The Android key-directory and JNI methods consume unpadded
+    // Base64 strings, so encode keys explicitly at this native boundary.
+    let identity = account.identity_keys();
+    let identity_keys = serde_json::json!({
+        "curve25519": identity.curve25519.to_base64(),
+        "ed25519": identity.ed25519.to_base64()
+    });
+    let one_time_keys = account.one_time_keys().into_iter()
+        .map(|(key_id, key)| (key_id.to_base64(), key.to_base64()))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let fallback_key = account.fallback_key().into_iter()
+        .map(|(key_id, key)| (key_id.to_base64(), key.to_base64()))
+        .collect::<std::collections::BTreeMap<_, _>>();
     account.mark_keys_as_published();
     let account_pickle = serde_json::to_string(&account.pickle()).map_err(|e| e.to_string())?;
     Ok(serde_json::json!({
@@ -362,4 +373,27 @@ mod tests {
         let ciphertext = group.encrypt("group secret");
         assert_eq!(receiver.decrypt(&ciphertext).expect("Megolm decrypt").plaintext, b"group secret");
     }
+    #[test]
+    fn account_public_keys_are_exported_as_base64_strings() {
+        let output = account_create().expect("create native account");
+        let value: serde_json::Value =
+            serde_json::from_str(&output).expect("account result must be JSON");
+
+        let curve = value["identity_keys"]["curve25519"]
+            .as_str().expect("Curve25519 identity key must be a Base64 string");
+        let ed = value["identity_keys"]["ed25519"]
+            .as_str().expect("Ed25519 identity key must be a Base64 string");
+        Curve25519PublicKey::from_base64(curve).expect("Curve25519 key must decode");
+        Ed25519PublicKey::from_base64(ed).expect("Ed25519 key must decode");
+
+        for key in value["one_time_keys"].as_object().expect("one-time key map").values() {
+            let encoded = key.as_str().expect("one-time public key must be Base64");
+            Curve25519PublicKey::from_base64(encoded).expect("one-time key must decode");
+        }
+        for key in value["fallback_key"].as_object().expect("fallback key map").values() {
+            let encoded = key.as_str().expect("fallback public key must be Base64");
+            Curve25519PublicKey::from_base64(encoded).expect("fallback key must decode");
+        }
+    }
+
 }

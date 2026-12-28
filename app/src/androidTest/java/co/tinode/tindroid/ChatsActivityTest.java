@@ -4,6 +4,7 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu;
 import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static org.hamcrest.CoreMatchers.not;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
@@ -66,11 +67,11 @@ public class ChatsActivityTest {
         onView(withId(R.id.profileButton)).perform(click());
 
         onView(withText(R.string.account_details_heading)).check(matches(isDisplayed()));
-        onView(withId(R.id.manageProfile)).check(matches(isDisplayed()));
-        onView(withId(R.id.acc_general)).check(matches(isDisplayed()));
-        onView(withId(R.id.notifications)).check(matches(isDisplayed()));
-        onView(withId(R.id.aboutTheApp)).check(matches(isDisplayed()));
-        onView(withId(R.id.language)).check(matches(isDisplayed()));
+        onView(withId(R.id.manageProfile)).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withId(R.id.acc_general)).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withId(R.id.notifications)).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withId(R.id.aboutTheApp)).perform(scrollTo()).check(matches(isDisplayed()));
+        onView(withId(R.id.language)).perform(scrollTo()).check(matches(isDisplayed()));
 
         onView(withId(R.id.homeButton)).perform(click());
         onView(withId(R.id.chat_list)).check(matches(isDisplayed()));
