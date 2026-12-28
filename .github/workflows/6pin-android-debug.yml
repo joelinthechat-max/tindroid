@@ -7,9 +7,11 @@ on:
   push:
     branches:
       - 6pin-v1
+      - 6pin-messaging-foundation-no-e2ee
   pull_request:
     branches:
       - 6pin-v1
+      - 6pin-messaging-foundation-no-e2ee
   workflow_dispatch:
 
 permissions:
