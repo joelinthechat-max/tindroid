@@ -401,4 +401,42 @@
     <string name="wp_pattern">Pattern</string>
     <string name="wp_image">Wallpaper</string>
     <string name="note">Note</string>
+
+    <string name="new_contact" translatable="false">New contact</string>
+    <string name="new_group" translatable="false">New group</string>
+    <string name="new_chat_sheet_summary" translatable="false">Send a message to a contact</string>
+    <string name="new_contact_sheet_summary" translatable="false">Add a contact so you can send messages</string>
+    <string name="new_group_sheet_summary" translatable="false">Create a group conversation</string>
+
+    <string name="home_chats_title" translatable="false">Chats</string>
+    <string name="home_tab_label" translatable="false">Home</string>
+    <string name="profile_tab_label" translatable="false">Profile</string>
+
+    <string name="profile_screen" translatable="false">Profile</string>
+    <string name="account_details_heading" translatable="false">ACCOUNT DETAILS</string>
+    <string name="account_section" translatable="false">ACCOUNT</string>
+    <string name="preferences_section" translatable="false">PREFERENCES</string>
+    <string name="support_section" translatable="false">SUPPORT</string>
+    <string name="manage_profile" translatable="false">Manage Profile</string>
+
+    <string name="language" translatable="false">Language</string>
+    <string name="select_language" translatable="false">Choose your app language</string>
+    <string name="english" translatable="false">English</string>
+    <string name="german" translatable="false">Deutsch</string>
+    <string name="spanish" translatable="false">Español</string>
+    <string name="french" translatable="false">Français</string>
+    <string name="hindi" translatable="false">हिन्दी</string>
+    <string name="indonesian" translatable="false">Bahasa Indonesia</string>
+    <string name="italian" translatable="false">Italiano</string>
+    <string name="korean" translatable="false">한국어</string>
+    <string name="portuguese" translatable="false">Português</string>
+    <string name="romanian" translatable="false">Română</string>
+    <string name="russian" translatable="false">Русский</string>
+    <string name="ukrainian" translatable="false">Українська</string>
+    <string name="chinese_simplified" translatable="false">简体中文</string>
+    <string name="chinese_traditional" translatable="false">繁體中文</string>
+
+    <string name="new_group_title" translatable="false">New Group</string>
+    <string name="new_contact_title" translatable="false">New Contact</string>
+    <string name="password_security" translatable="false">Password &amp; Security</string>
 </resources>

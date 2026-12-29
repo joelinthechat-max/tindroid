@@ -2,6 +2,11 @@ package co.tinode.tindroid;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.view.Window;
+import android.view.WindowManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -10,9 +15,14 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Gravity;
 import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.NoSuchElementException;
+import java.util.Collection;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -21,6 +31,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.Toolbar;
+import androidx.appcompat.widget.AppCompatImageView;
 import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
@@ -30,6 +41,9 @@ import androidx.recyclerview.selection.StorageStrategy;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import co.tinode.tindroid.media.VxCard;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.imageview.ShapeableImageView;
+import com.google.android.material.shape.ShapeAppearanceModel;
 import co.tinode.tindroid.widgets.CircleProgressView;
 import co.tinode.tindroid.widgets.HorizontalListDivider;
 import co.tinode.tinodesdk.ComTopic;
@@ -50,6 +64,7 @@ public class ChatsFragment extends Fragment implements ActionMode.Callback, UiUt
     private CircleProgressView mProgressView;
 
     private ChatsAdapter mAdapter = null;
+    private LinearLayout mQuickContacts;
     private SelectionTracker<String> mSelectionTracker = null;
     private ActionMode mActionMode = null;
 
@@ -86,10 +101,9 @@ public class ChatsFragment extends Fragment implements ActionMode.Callback, UiUt
                 bar.setDisplayHomeAsUpEnabled(false);
                 bar.setTitle(R.string.app_name);
             }
-            view.findViewById(R.id.startNewChat).setOnClickListener(view1 -> {
-                Intent intent = new Intent(activity, StartChatActivity.class);
-                startActivity(intent);
-            });
+            view.findViewById(R.id.chatFilters).setOnClickListener(view1 -> activity.openOptionsMenu());
+            mQuickContacts = view.findViewById(R.id.quickContacts);
+            populateQuickContacts();
         }
 
         activity.addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
@@ -172,6 +186,7 @@ public class ChatsFragment extends Fragment implements ActionMode.Callback, UiUt
         }
 
         mAdapter.resetContent(requireActivity());
+        populateQuickContacts();
     }
 
     @Override
@@ -205,6 +220,9 @@ public class ChatsFragment extends Fragment implements ActionMode.Callback, UiUt
         int id = menuItem.getItemId();
         if (id == R.id.action_show_archive) {
             activity.showFragment(ChatsActivity.FRAGMENT_ARCHIVE, null);
+            return true;
+        } else if (id == R.id.action_search) {
+            startActivity(new Intent(activity, StartChatActivity.class));
             return true;
         } else if (id == R.id.action_settings) {
             activity.showFragment(ChatsActivity.FRAGMENT_ACCOUNT_INFO, null);
@@ -444,9 +462,134 @@ public class ChatsFragment extends Fragment implements ActionMode.Callback, UiUt
         confirmBuilder.show();
     }
 
+
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void openNewChat() {
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        ((ChatsActivity) activity).showNewChatMenu();
+    }
+
+    private void openTopic(String topicName) {
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        Intent intent = new Intent(activity, MessageActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        intent.putExtra(Const.INTENT_EXTRA_TOPIC, topicName);
+        startActivity(intent);
+    }
+
+    /**
+     * The horizontal avatar rail is a quick-access view of existing Tinode contacts.
+     * It deliberately does not create a Stories feature or store additional profile data.
+     */
+    private void populateQuickContacts() {
+        final Activity activity = getActivity();
+        if (activity == null || mQuickContacts == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            if (mQuickContacts == null || !isAdded()) {
+                return;
+            }
+            final LinearLayout rail = mQuickContacts;
+            rail.removeAllViews();
+            addQuickContact(rail, null);
+
+            final Collection<ComTopic<VxCard>> topics = Cache.getTinode().getFilteredTopics(t ->
+                    t.getTopicType().match(ComTopic.TopicType.USER) &&
+                            !t.isGrpType() && !t.isSlfType() && !t.isDeleted() && t.isJoiner());
+
+            int shown = 0;
+            for (ComTopic<VxCard> topic : topics) {
+                if (shown >= 8) {
+                    break;
+                }
+                addQuickContact(rail, topic);
+                shown++;
+            }
+        });
+    }
+
+    private void addQuickContact(LinearLayout rail, @Nullable ComTopic<VxCard> topic) {
+        final android.content.Context context = rail.getContext();
+        LinearLayout item = new LinearLayout(context);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(dp(72), ViewGroup.LayoutParams.WRAP_CONTENT);
+        itemParams.setMargins(dp(3), 0, dp(3), 0);
+        item.setLayoutParams(itemParams);
+
+        FrameLayout avatarFrame = new FrameLayout(context);
+        avatarFrame.setLayoutParams(new LinearLayout.LayoutParams(dp(58), dp(58)));
+
+        if (topic == null) {
+            TextView add = new TextView(context);
+            add.setLayoutParams(new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER));
+            add.setGravity(Gravity.CENTER);
+            add.setText("+");
+            add.setTextSize(32);
+            add.setTextColor(0xFF1769D2);
+            GradientDrawable addBackground = new GradientDrawable();
+            addBackground.setShape(GradientDrawable.OVAL);
+            addBackground.setColor(0xFFE8F1FF);
+            addBackground.setStroke(dp(1), 0xFFB9CDE8, dp(4), dp(3));
+            add.setBackground(addBackground);
+            avatarFrame.addView(add);
+            item.setOnClickListener(v -> openNewChat());
+            add.setContentDescription(getString(R.string.button_hint_start_new_chat));
+        } else {
+            ShapeableImageView avatar = new ShapeableImageView(context);
+            avatar.setLayoutParams(new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER));
+            avatar.setShapeAppearanceModel(ShapeAppearanceModel.builder()
+                    .setAllCornerSizes(dp(28)).build());
+            UiUtils.setAvatar(avatar, topic.getPub(), topic.getName(), topic.isDeleted());
+            avatarFrame.addView(avatar);
+
+            if (topic.getOnline()) {
+                View online = new View(context);
+                GradientDrawable dot = new GradientDrawable();
+                dot.setShape(GradientDrawable.OVAL);
+                dot.setColor(0xFF22C55E);
+                dot.setStroke(dp(2), Color.WHITE);
+                online.setBackground(dot);
+                FrameLayout.LayoutParams dotParams = new FrameLayout.LayoutParams(dp(15), dp(15),
+                        Gravity.BOTTOM | Gravity.END);
+                online.setLayoutParams(dotParams);
+                avatarFrame.addView(online);
+            }
+            item.setOnClickListener(v -> openTopic(topic.getName()));
+        }
+
+        item.addView(avatarFrame);
+        TextView name = new TextView(context);
+        name.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        name.setGravity(Gravity.CENTER);
+        name.setTextSize(12);
+        name.setTextColor(0xFF414653);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setPadding(0, dp(5), 0, 0);
+        if (topic == null) {
+            name.setText(R.string.new_chat);
+        } else {
+            VxCard pub = topic.getPub();
+            name.setText(pub != null && pub.fn != null && !pub.fn.isEmpty() ? pub.fn : getString(R.string.placeholder_contact_title));
+        }
+        item.addView(name);
+        item.setContentDescription(topic == null ? getString(R.string.button_hint_start_new_chat) : name.getText());
+        rail.addView(item);
+    }
+
     void datasetChanged() {
         toggleProgressIndicator(false);
         mAdapter.resetContent(getActivity());
+        populateQuickContacts();
     }
 
     void notifyItemChanged(String topicName) {

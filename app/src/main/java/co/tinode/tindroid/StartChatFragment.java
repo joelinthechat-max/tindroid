@@ -15,6 +15,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
 public class StartChatFragment extends Fragment {
+    static final String ARG_ACTIVE_TAB = "activeTab";
     private static final int COUNT_OF_TABS = 3;
     private static final int TAB_SEARCH = 0;
     private static final int TAB_NEW_GROUP = 1;
@@ -32,17 +33,15 @@ public class StartChatFragment extends Fragment {
     public void onViewCreated(@NonNull View view, Bundle savedInstance) {
         final FragmentActivity activity = requireActivity();
 
-        int initialTab = 0;
-        if (savedInstance != null) {
-            initialTab = savedInstance.getInt("activeTab");
-        }
+        int initialTab = getArguments() != null ? getArguments().getInt(ARG_ACTIVE_TAB, 0) : 0;
+        if (savedInstance != null) initialTab = savedInstance.getInt(ARG_ACTIVE_TAB, initialTab);
+        final int selectedTab = Math.max(0, Math.min(COUNT_OF_TABS - 1, initialTab));
 
         final TabLayout tabLayout = view.findViewById(R.id.tabsCreationOptions);
         final ViewPager2 viewPager = view.findViewById(R.id.tabPager);
         viewPager.setAdapter(new PagerAdapter(activity));
-        // This has no effect. It looks like an Android bug.
-        viewPager.setCurrentItem(initialTab, false);
         new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> tab.setText(TAB_NAMES[position])).attach();
+        viewPager.post(() -> viewPager.setCurrentItem(selectedTab, false));
     }
 
     @Override
@@ -53,7 +52,7 @@ public class StartChatFragment extends Fragment {
 
         final TabLayout tabLayout = activity.findViewById(R.id.tabsCreationOptions);
         if (tabLayout != null) {
-            outState.putInt("activeTab", tabLayout.getSelectedTabPosition());
+            outState.putInt(ARG_ACTIVE_TAB, tabLayout.getSelectedTabPosition());
         }
     }
 

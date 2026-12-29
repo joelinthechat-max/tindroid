@@ -7,11 +7,11 @@
     <color name="colorPositiveAction">#FF326F3E</color>
     <color name="colorNeutralAction">#FF909090</color>
 
-    <color name="colorAccentLight">#E0F2F1</color>
-    <color name="colorAccentLight2">#EDF9FD</color>
-    <color name="colorAccent">#00897B</color>
-    <color name="colorAccentDark">#004D40</color>
-    <color name="colorAccentDark2">#00272C</color>
+    <color name="colorAccentLight">#E8F1FF</color>
+    <color name="colorAccentLight2">#F2F7FF</color>
+    <color name="colorAccent">#1769D2</color>
+    <color name="colorAccentDark">#0E4FA8</color>
+    <color name="colorAccentDark2">#0A3675</color>
     <color name="colorButtonNormal">#D6D7D7</color>
 
     <color name="colorSwipeChervon">#FFF</color>
@@ -33,9 +33,9 @@
     <color name="colorUserOnlineH2">#FF10EE10</color>
     <color name="colorUserOnlineH3">#FF00FF00</color>
 
-    <color name="colorSplashScreenBackground">#FF3949AB</color>
+    <color name="colorSplashScreenBackground">#FF1769D2</color>
 
-    <color name="colorNotificationBackground">#3949AB</color>
+    <color name="colorNotificationBackground">#1769D2</color>
 
     <color name="colorOffline">#FFBBBB66</color>
     <color name="colorOfflineDot">#FF999933</color>
@@ -48,12 +48,12 @@
     <color name="circularProgressFg">#FF212121</color>
 
     <!-- Background of message bubbles-->
-    <color name="colorMessageBubbleMine">#FFFAFAFA</color>
+    <color name="colorMessageBubbleMine">#FFE7F0FF</color>
     <color name="colorMessageBubbleMineFlashing">#FCCC</color>
     <color name="colorMessageBubbleMineFlashingLight">#FEEE</color>
-    <color name="colorMessageBubbleOther">#FFC5E1A5</color>
-    <color name="colorMessageBubbleOtherFlashing">#FF85A165</color>
-    <color name="colorMessageBubbleOtherFlashingLight">#FFA5C185</color>
+    <color name="colorMessageBubbleOther">#FFFFFFFF</color>
+    <color name="colorMessageBubbleOtherFlashing">#FFC9DFFF</color>
+    <color name="colorMessageBubbleOtherFlashingLight">#FFE0ECFF</color>
 
     <color name="colorReplyBubble">#10333333</color>
     <color name="colorReplyText">#666666</color>
