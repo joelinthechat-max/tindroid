@@ -384,6 +384,4 @@
     <string name="login_username_helper">Saisissez le nom d’utilisateur choisi lors de votre inscription. N’utilisez pas votre adresse e-mail.</string>
     <string name="account_details">Compte</string>
     <string name="email_verification">Vérification de l’adresse e-mail</string>
-    <string name="e2ee_send_unavailable">Le chiffrement de bout en bout n’est pas encore disponible. L’envoi est désactivé pour éviter la transmission de messages en clair.</string>
-    <string name="legacy_message_not_e2ee">Non chiffré de bout en bout</string>
 </resources>
