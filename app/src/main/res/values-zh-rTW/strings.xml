@@ -384,6 +384,4 @@
     <string name="login_username_helper">輸入註冊時選擇的使用者名稱。請勿使用電子郵件地址。</string>
     <string name="account_details">帳戶</string>
     <string name="email_verification">電子郵件驗證</string>
-    <string name="e2ee_send_unavailable">端對端加密尚未啟用。為避免以未加密方式傳送訊息，已停用傳送功能。</string>
-    <string name="legacy_message_not_e2ee">未經端對端加密</string>
 </resources>
