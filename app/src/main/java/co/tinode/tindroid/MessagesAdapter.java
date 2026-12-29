@@ -906,14 +906,7 @@ public class MessagesAdapter extends RecyclerView.Adapter<MessagesAdapter.ViewHo
 
     // Must match position-to-item of getItemId.
     private StoredMessage getMessage(int position) {
-        StoredMessage message = getMessage(mCursor, position, -1);
-        if (message != null) {
-            Topic topic = Cache.getTinode().getTopic(mTopicName);
-            if (topic != null) {
-                Cache.getTinode().restoreMessageForDisplay(topic, message);
-            }
-        }
-        return message;
+        return getMessage(mCursor, position, -1);
     }
 
     private static StoredMessage getMessage(@Nullable Cursor cur, int position, int previewLength) {
