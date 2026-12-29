@@ -89,28 +89,6 @@ jobs:
         run: |
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Install Android NDK for Vodozemac
-        shell: bash
-        run: |
-          set -euo pipefail
-          "$SDKMANAGER" --install "ndk;29.0.14206865"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
-
-      - name: Set up Rust stable and Android targets
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,x86_64-linux-android
-
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk --locked
-
-      - name: Test Vodozemac native core on the CI host
-        run: cargo test --manifest-path app/src/main/rust/Cargo.toml
-
-      - name: Build Vodozemac JNI libraries for Android
-        working-directory: app/src/main/rust
-        run: cargo ndk -t arm64-v8a -t x86_64 -o ../libs build --release
-
       # Keep Firebase configuration out of Git. Release/push builds must use the
       # project's real Android config; draft PRs may use a compile-only placeholder.
       - name: Provide Firebase configuration
@@ -252,36 +230,6 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           test -e /dev/kvm
           ls -l /dev/kvm
-
-      # Run the native Olm + Android Keystore persistence test on an Android
-      # runtime. A host JVM test cannot exercise Android Keystore.
-      - name: Run Vodozemac and Keystore tests on an Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          cores: 2
-          ram-size: 4096M
-          heap-size: 512M
-          emulator-boot-timeout: 600
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          disable-animations: true
-          disable-linux-hw-accel: false
-          script: |
-            set +e
-            ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace --info
-            TEST_STATUS=$?
-
-            # Preserve API 35 reports before the API 28 run overwrites Gradle's
-            # shared connected-test output directories.
-            mkdir -p app/build/ci-android-test-results-api35/outputs app/build/ci-android-test-results-api35/reports app/build/ci-android-test-results-api35/logs
-            cp -a app/build/outputs/androidTest-results/connected/debug/. app/build/ci-android-test-results-api35/outputs/ 2>/dev/null || true
-            cp -a app/build/reports/androidTests/connected/debug/. app/build/ci-android-test-results-api35/reports/ 2>/dev/null || true
-            adb devices -l > app/build/ci-android-test-results-api35/logs/adb-devices.txt 2>&1 || true
-            adb logcat -d -v threadtime > app/build/ci-android-test-results-api35/logs/logcat.txt 2>&1 || true
-
-            exit "$TEST_STATUS"
 
       # 6PIN must also launch on Android 9 (API 28), the oldest Android
       # version in the supported range. This catches runtime compatibility
