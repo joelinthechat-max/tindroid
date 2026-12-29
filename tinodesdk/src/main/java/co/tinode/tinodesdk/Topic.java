@@ -1114,15 +1114,6 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
     }
 
     /**
-     * Refresh the current subscription roster, attaching to the topic first when needed.
-     * Used by E2EE group senders before deciding whether an existing Megolm key is safe.
-     */
-    public PromisedReply<ServerMessage> refreshSubscriptions() {
-        MsgGetMeta query = getMetaGetBuilder().withSub().build();
-        return mAttached > 0 ? getMeta(query) : subscribe(null, query);
-    }
-
-    /**
      * Leave topic
      *
      * @param unsub true to disconnect and unsubscribe from topic, otherwise just disconnect
@@ -1188,34 +1179,6 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
     }
 
     protected PromisedReply<ServerMessage> publish(final Drafty content, Map<String, Object> head, final long msgId) {
-        // Offline replay bypasses the public encrypt-before-outbox method above.
-        // Therefore every queued private message must be re-validated here too;
-        // otherwise a legacy plaintext Drafty row could be sent directly.
-        MessageCrypto crypto = mTinode.getMessageCrypto();
-        boolean privateP2p = isP2PType();
-        boolean privateGroup = getName() != null && isGrpType(getName()) && !isChannel(getName());
-        boolean encryptedPayload = privateP2p
-                ? crypto != null && crypto.isEncrypted(content)
-                : !privateGroup || (crypto != null && crypto.isGroupEncrypted(content));
-        if (!encryptedPayload) {
-            if (mStore != null && msgId >= 0) {
-                // Keep the user's queued item, but do not transmit or discard it.
-                mStore.msgSyncing(this, msgId, false);
-                Storage.Message preview = mStore.getMessagePreviewById(msgId);
-                mTinode.restoreMessageForDisplay(this, preview);
-                mTinode.setLastMessage(getName(), preview);
-            }
-            return new PromisedReply<>(new IllegalStateException(
-                    "Refusing to replay a plaintext or unrecognized payload in a private 6PIN conversation"));
-        }
-
-        // Local-only encrypted rendering metadata is persisted in SQLite but
-        // must never be sent to Tinode or included in an offline retry request.
-        if (head != null && head.containsKey("_6pin_local_copy")) {
-            head = new HashMap<>(head);
-            head.remove("_6pin_local_copy");
-        }
-
         String[] attachments = null;
         if (!content.isPlain()) {
             if (head == null) {
@@ -1242,9 +1205,7 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
                             mStore.msgSyncing(Topic.this, msgId, false);
 
                             // Update cached message.
-                            Storage.Message preview = mStore.getMessagePreviewById(msgId);
-                            mTinode.restoreMessageForDisplay(Topic.this, preview);
-                            mTinode.setLastMessage(getName(), preview);
+                            mTinode.setLastMessage(getName(), mStore.getMessagePreviewById(msgId));
                         }
                         // Rethrow exception to trigger the next possible failure listener.
                         throw err;
@@ -1268,81 +1229,32 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
      * @param extraHeaders additional message headers.
      */
     public PromisedReply<ServerMessage> publish(final Drafty content, final Map<String, Object> extraHeaders) {
-        Map<String, Object> mutableHead;
+        final Map<String, Object> head;
         if (!content.isPlain() || (extraHeaders != null && !extraHeaders.isEmpty())) {
-            mutableHead = new HashMap<>();
+            head = new HashMap<>();
             if (extraHeaders != null) {
-                mutableHead.putAll(extraHeaders);
+                head.putAll(extraHeaders);
             }
             if (!content.isPlain()) {
-                mutableHead.put("mime", Drafty.MIME_TYPE);
+                head.put("mime", Drafty.MIME_TYPE);
             }
-            if (mutableHead.get("webrtc") != null) {
-                Drafty.updateVideoEnt(content, mutableHead, false);
+            if (head.get("webrtc") != null) {
+                Drafty.updateVideoEnt(content, head, false);
             }
         } else {
-            mutableHead = null;
+            head = null;
         }
 
-        Drafty preparedContent = content;
-        if (getName() != null && isGrpType(getName()) && !isChannel(getName())) {
-            MessageCrypto crypto = mTinode.getMessageCrypto();
-            if (crypto == null || mStore == null) {
-                return new PromisedReply<>(new IllegalStateException(
-                        "Private group messaging requires Megolm encryption and a durable local outbox"));
-            }
-            if (mutableHead == null) {
-                mutableHead = new HashMap<>();
-            }
-            try {
-                return crypto.publishGroupMessage(this, content, mutableHead);
-            } catch (Exception ex) {
-                return new PromisedReply<>(ex);
-            }
-        }
-        if (isP2PType()) {
-            // An encrypted message must have a durable local outbox record before
-            // it can be sent. Otherwise a transient storage failure could publish
-            // ciphertext which this installation cannot retry or restore.
-            if (mStore == null) {
-                return new PromisedReply<>(new IllegalStateException(
-                        "6PIN encrypted messaging requires an available local message store"));
-            }
-            if (mTinode.getMessageCrypto() == null) {
-                return new PromisedReply<>(new IllegalStateException(
-                        "6PIN private messaging encryption is not configured"));
-            }
-            if (mutableHead == null) {
-                mutableHead = new HashMap<>();
-            }
-            try {
-                preparedContent = mTinode.encryptMessage(this, content, mutableHead);
-                mutableHead.put("e2ee", "6pin-olm-v1");
-            } catch (Exception ex) {
-                return new PromisedReply<>(ex);
-            }
-        }
-
-        final Map<String, Object> head = mutableHead;
-        final Drafty wireContent = preparedContent;
         final Storage.Message msg;
         if (mStore != null) {
-            msg = mStore.msgSend(this, wireContent, head);
+            msg = mStore.msgSend(this, content, head);
         } else {
             msg = null;
-        }
-        if (isP2PType() && msg == null) {
-            return new PromisedReply<>(new IllegalStateException(
-                    "Encrypted message was not saved to the local outbox; it was not sent"));
         }
 
         final long msgId;
         if (msg != null) {
-            // Keep plaintext only in this transient in-memory object. The database
-            // row and Tinode request contain the encrypted wire payload.
-            if (isP2PType()) {
-                msg.setContent(content);
-            }
+            // Cache the message.
             mTinode.setLastMessage(getName(), msg);
             msgId = msg.getDbId();
         } else {
@@ -1350,14 +1262,14 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
         }
 
         if (mAttached > 0) {
-            return publish(wireContent, head, msgId);
+            return publish(content, head, msgId);
         } else {
             return subscribe()
                     .thenApply(new PromisedReply.SuccessListener<>() {
                         @Override
                         public PromisedReply<ServerMessage> onSuccess(ServerMessage result) {
                             mAttached++;
-                            return publish(wireContent, head, msgId);
+                            return publish(content, head, msgId);
                         }
                     })
                     .thenCatch(new PromisedReply.FailureListener<>() {
@@ -1378,54 +1290,6 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
      * @param content message to send
      * @return PromisedReply
      */
-    /**
-     * Persist and publish an already encrypted private-group envelope.
-     * SQLite stores ciphertext plus a Keystore-sealed rendering copy; the
-     * wire request never contains the local-copy header.
-     */
-    public PromisedReply<ServerMessage> publishEncryptedGroupMessage(
-            final Drafty ciphertext, final Drafty plaintext, final Map<String, Object> extraHeaders) {
-        if (getName() == null || !isGrpType(getName()) || isChannel(getName())) {
-            return new PromisedReply<>(new IllegalStateException("Megolm requires a private group topic"));
-        }
-        if (mStore == null || ciphertext == null || plaintext == null) {
-            return new PromisedReply<>(new IllegalStateException(
-                    "Encrypted group messages require ciphertext, local plaintext, and a durable outbox"));
-        }
-
-        Map<String, Object> head = extraHeaders != null
-                ? new HashMap<>(extraHeaders) : new HashMap<>();
-        head.put("e2ee", "6pin-megolm-v1");
-        final Storage.Message msg = mStore.msgSend(this, ciphertext, head);
-        if (msg == null || msg.getDbId() <= 0) {
-            return new PromisedReply<>(new IllegalStateException(
-                    "Encrypted group message was not saved to the local outbox; it was not sent"));
-        }
-
-        // Plaintext exists only in this transient in-memory row for the UI.
-        msg.setContent(plaintext);
-        mTinode.setLastMessage(getName(), msg);
-        final long msgId = msg.getDbId();
-        if (mAttached > 0) {
-            return publish(ciphertext, head, msgId);
-        }
-        return subscribe()
-                .thenApply(new PromisedReply.SuccessListener<>() {
-                    @Override
-                    public PromisedReply<ServerMessage> onSuccess(ServerMessage result) {
-                        mAttached++;
-                        return publish(ciphertext, head, msgId);
-                    }
-                })
-                .thenCatch(new PromisedReply.FailureListener<>() {
-                    @Override
-                    public PromisedReply<ServerMessage> onFailure(Exception err) throws Exception {
-                        mStore.msgSyncing(Topic.this, msgId, false);
-                        throw err;
-                    }
-                });
-    }
-
     public PromisedReply<ServerMessage> publish(String content) {
         return publish(Drafty.parse(content));
     }
@@ -1510,9 +1374,7 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
         if (mStore == null) {
             return null;
         }
-        Storage.Message msg = mStore.getMessageBySeq(this, seq);
-        mTinode.restoreMessageForDisplay(this, msg);
-        return msg;
+        return mStore.getMessageBySeq(this, seq);
     }
 
     /**
@@ -2351,167 +2213,14 @@ public class Topic<DP, DR, SP, SR> implements LocalData, Comparable<Topic> {
     }
 
     protected void routeData(MsgServerData data) {
-        Drafty displayContent = data.content;
-        final boolean privateGroup = getName() != null && isGrpType(getName()) && !isChannel(getName());
-        MessageCrypto messageCrypto = mTinode.getMessageCrypto();
-
-        // Key-share control envelopes are consumed silently and never enter chat history.
-        if (privateGroup && messageCrypto != null
-                && messageCrypto.isGroupControlMessage(data.content)) {
-            try {
-                messageCrypto.handleGroupControlMessage(this, data.from, data.content);
-            } catch (Exception ex) {
-                Log.w(TAG, "Failed to process Megolm group key share; leaving it unacknowledged", ex);
-                return;
-            }
-            noteRecv(mTinode.isMe(data.from));
-            setSeq(data.seq);
-            setTouched(data.ts);
-            MeTopic me = mTinode.getMeTopic();
-            if (me != null) {
-                me.setMsgReadRecv(getName(), "", 0);
-            }
-            return;
-        }
-        if (isP2PType() && data.from != null && mTinode.isMe(data.from)) {
-            // Tinode may echo a just-published message. Reuse the already
-            // persisted device-local encrypted copy instead of trying to
-            // decrypt our own outbound Olm ratchet message.
-            Storage.Message sentCopy = mStore != null ? mStore.getMessageBySeq(this, data.seq) : null;
-            if (sentCopy != null) {
-                mTinode.restoreMessageForDisplay(this, sentCopy);
-                displayContent = sentCopy.getContent();
-                if (data.head == null) {
-                    data.head = new HashMap<>();
-                } else {
-                    data.head = new HashMap<>(data.head);
-                }
-                Object localCopy = sentCopy.getHead() != null
-                        ? sentCopy.getHead().get("_6pin_local_copy") : null;
-                if (localCopy != null) {
-                    data.head.put("_6pin_local_copy", localCopy);
-                }
-            } else {
-                displayContent = new Drafty("Encrypted message (local rendering copy unavailable)");
-            }
-        } else if (privateGroup && data.from != null && mTinode.isMe(data.from)) {
-            // Restore the sender's local rendering copy for the server echo.
-            Storage.Message sentCopy = mStore != null ? mStore.getMessageBySeq(this, data.seq) : null;
-            if (sentCopy != null) {
-                mTinode.restoreMessageForDisplay(this, sentCopy);
-                displayContent = sentCopy.getContent();
-                data.head = data.head == null ? new HashMap<>() : new HashMap<>(data.head);
-                Object localCopy = sentCopy.getHead() != null
-                        ? sentCopy.getHead().get("_6pin_local_copy") : null;
-                if (localCopy != null) {
-                    data.head.put("_6pin_local_copy", localCopy);
-                }
-            } else {
-                displayContent = new Drafty("Encrypted group message (local rendering copy unavailable)");
-            }
-        }
-        boolean encryptedIncoming = false;
-        if (privateGroup && !mTinode.isMe(data.from)) {
-            if (messageCrypto == null || !messageCrypto.isGroupEncrypted(data.content)) {
-                // Legacy plaintext and unknown group envelopes are never persisted.
-                data.content = new Drafty("Message not end-to-end encrypted");
-                displayContent = data.content;
-            } else {
-                // A redelivery after a database commit must not decrypt a Megolm
-                // message twice or advance replay state a second time.
-                Storage.Message existing = mStore != null && data.seq > 0
-                        ? mStore.getMessageBySeq(this, data.seq) : null;
-                if (existing != null && existing.getContent() != null
-                        && existing.getContent().txt != null
-                        && existing.getContent().txt.equals(data.content.txt)) {
-                    mTinode.restoreMessageForDisplay(this, existing);
-                    displayContent = existing.getContent();
-                    try {
-                        messageCrypto.messagePersisted(this, data.from, data.content);
-                    } catch (Exception ex) {
-                        Log.w(TAG, "Could not complete Megolm duplicate-message recovery", ex);
-                        return;
-                    }
-                    noteRecv(false);
-                    setSeq(data.seq);
-                    setTouched(data.ts);
-                    data.content = displayContent;
-                    mNotifier.notifyData(data);
-                    return;
-                }
-                encryptedIncoming = true;
-                data.head = data.head == null ? new HashMap<>() : new HashMap<>(data.head);
-                try {
-                    displayContent = messageCrypto.decryptGroupMessage(
-                            this, data.from, data.content, data.head);
-                } catch (Exception ex) {
-                    Log.w(TAG, "Failed to decrypt private group message; leaving it unacknowledged", ex);
-                    return;
-                }
-            }
-        } else if (isP2PType() && data.from != null && !mTinode.isMe(data.from)) {
-            MessageCrypto crypto = mTinode.getMessageCrypto();
-            if (crypto == null) {
-                // Never persist an unencrypted P2P payload if the crypto provider
-                // is unavailable. The remote server may contain legacy messages.
-                data.content = new Drafty("Message not end-to-end encrypted");
-                displayContent = data.content;
-            } else if (!crypto.isEncrypted(data.content)) {
-                // Historical plaintext must not be written to the local message DB.
-                data.content = new Drafty("Message not end-to-end encrypted");
-                displayContent = data.content;
-            } else {
-                encryptedIncoming = true;
-                if (data.head == null) {
-                    data.head = new HashMap<>();
-                } else {
-                    data.head = new HashMap<>(data.head);
-                }
-                try {
-                    displayContent = mTinode.decryptMessage(this, data.from, data.content, data.head);
-                } catch (Exception ex) {
-                    // Do not persist a placeholder or advance the receive cursor:
-                    // the sender's encrypted message must remain recoverable.
-                    Log.w(TAG, "Failed to decrypt private message; leaving it unacknowledged", ex);
-                    return;
-                }
-            }
-        }
-
         if (mStore != null) {
             Storage.Message msg = mStore.msgReceived(this, getSubscription(data.from), data);
-            if (encryptedIncoming) {
-                if (msg == null || msg.getDbId() <= 0) {
-                    Log.w(TAG, "Encrypted message was not committed; leaving it unacknowledged");
-                    return;
-                }
-                try {
-                    mTinode.onMessagePersisted(this, data.from, data.content);
-                } catch (Exception ex) {
-                    // The journal remains. A server redelivery can restore the
-                    // already-advanced ratchet and retry the SQLite commit.
-                    Log.w(TAG, "Could not clear inbound E2EE recovery journal", ex);
-                    return;
-                }
-            }
             if (msg != null) {
-                if ((isP2PType() || privateGroup) && displayContent != null) {
-                    msg.setContent(displayContent);
-                }
                 mTinode.setLastMessage(getName(), msg);
                 noteRecv(mTinode.isMe(data.from));
-            } else if (encryptedIncoming) {
-                return;
             }
         } else {
-            if (encryptedIncoming) {
-                Log.w(TAG, "No local message store; leaving encrypted message unacknowledged");
-                return;
-            }
             noteRecv(mTinode.isMe(data.from));
-        }
-        if ((isP2PType() || privateGroup) && displayContent != null) {
-            data.content = displayContent;
         }
         setSeq(data.seq);
         setTouched(data.ts);
