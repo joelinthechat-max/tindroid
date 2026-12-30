@@ -270,23 +270,7 @@ jobs:
           disable-animations: true
           disable-linux-hw-accel: false
           script: |
-            if ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace --info; then
-              TEST_STATUS=0
-            else
-              TEST_STATUS=$?
-            fi
-
-            # Preserve API 35 reports before the API 28 run overwrites Gradle's
-            # shared connected-test output directories, even when tests fail.
-            mkdir -p app/build/ci-android-test-results-api35/outputs app/build/ci-android-test-results-api35/reports app/build/ci-android-test-results-api35/logs
-            cp -a app/build/outputs/androidTest-results/connected/debug/. app/build/ci-android-test-results-api35/outputs/ 2>/dev/null || true
-            cp -a app/build/reports/androidTests/connected/debug/. app/build/ci-android-test-results-api35/reports/ 2>/dev/null || true
-            adb devices -l > app/build/ci-android-test-results-api35/logs/adb-devices.txt 2>&1 || true
-            adb logcat -d -v threadtime > app/build/ci-android-test-results-api35/logs/logcat.txt 2>&1 || true
-
-            echo "API 35 instrumentation exit code: $TEST_STATUS"
-            find app/build/ci-android-test-results-api35/outputs -maxdepth 3 -type f -print
-            exit "$TEST_STATUS"
+            set +e; ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace --info; TEST_STATUS=$?; set -e; mkdir -p app/build/ci-android-test-results-api35/outputs app/build/ci-android-test-results-api35/reports app/build/ci-android-test-results-api35/logs; cp -a app/build/outputs/androidTest-results/connected/debug/. app/build/ci-android-test-results-api35/outputs/ 2>/dev/null || true; cp -a app/build/reports/androidTests/connected/debug/. app/build/ci-android-test-results-api35/reports/ 2>/dev/null || true; adb devices -l > app/build/ci-android-test-results-api35/logs/adb-devices.txt 2>&1 || true; adb logcat -d -v threadtime > app/build/ci-android-test-results-api35/logs/logcat.txt 2>&1 || true; echo "API 35 instrumentation exit code: $TEST_STATUS"; find app/build/ci-android-test-results-api35/outputs -maxdepth 4 -type f -print; exit "$TEST_STATUS"
 
       # 6PIN must also launch on Android 9 (API 28), the oldest Android
       # version in the supported range. This catches runtime compatibility
@@ -307,29 +291,7 @@ jobs:
           disable-animations: true
           disable-linux-hw-accel: false
           script: |
-            if ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace; then
-              TEST_STATUS=0
-            else
-              TEST_STATUS=$?
-            fi
-
-            # Preserve API 28 reports separately from API 35 results.
-            mkdir -p app/build/ci-android-test-results-api28/outputs app/build/ci-android-test-results-api28/reports app/build/ci-android-test-results-api28/logs
-            cp -a app/build/outputs/androidTest-results/connected/debug/. app/build/ci-android-test-results-api28/outputs/ 2>/dev/null || true
-            cp -a app/build/reports/androidTests/connected/debug/. app/build/ci-android-test-results-api28/reports/ 2>/dev/null || true
-            adb devices -l > app/build/ci-android-test-results-api28/logs/adb-devices.txt 2>&1 || true
-            adb logcat -d -v threadtime > app/build/ci-android-test-results-api28/logs/logcat.txt 2>&1 || true
-            echo "API 28 instrumentation exit code: $TEST_STATUS"
-
-            # Exercise the production splash/router activity on Android 9.
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb logcat -c
-            adb shell am start -W -n com.sixpin.messenger/co.tinode.tindroid.InitRouterActivity
-            sleep 5
-            CRASH_LOG="$(adb logcat -d -v brief AndroidRuntime:E '*:S' || true)"
-            printf '%s\n' "$CRASH_LOG"
-            if printf '%s' "$CRASH_LOG" | grep -q 'FATAL EXCEPTION'; then echo "::error::6PIN crashed during Android 9 launcher startup."; exit 1; fi
-            if [ "$TEST_STATUS" -ne 0 ]; then echo "::warning::Android 9 launcher survived; instrumentation tests still have failures."; exit "$TEST_STATUS"; fi
+            set +e; ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace; TEST_STATUS=$?; set -e; mkdir -p app/build/ci-android-test-results-api28/outputs app/build/ci-android-test-results-api28/reports app/build/ci-android-test-results-api28/logs; cp -a app/build/outputs/androidTest-results/connected/debug/. app/build/ci-android-test-results-api28/outputs/ 2>/dev/null || true; cp -a app/build/reports/androidTests/connected/debug/. app/build/ci-android-test-results-api28/reports/ 2>/dev/null || true; adb devices -l > app/build/ci-android-test-results-api28/logs/adb-devices.txt 2>&1 || true; adb logcat -d -v threadtime > app/build/ci-android-test-results-api28/logs/logcat.txt 2>&1 || true; echo "API 28 instrumentation exit code: $TEST_STATUS"; adb install -r app/build/outputs/apk/debug/app-debug.apk; adb logcat -c; adb shell am start -W -n com.sixpin.messenger/co.tinode.tindroid.InitRouterActivity; sleep 5; CRASH_LOG="$(adb logcat -d -v brief AndroidRuntime:E '*:S' || true)"; printf '%s\\n' "$CRASH_LOG"; if printf '%s' "$CRASH_LOG" | grep -q 'FATAL EXCEPTION'; then echo "::error::6PIN crashed during Android 9 launcher startup."; exit 1; fi; if [ "$TEST_STATUS" -ne 0 ]; then echo "::warning::Android 9 launcher survived; instrumentation tests still have failures."; exit "$TEST_STATUS"; fi
 
       - name: Upload Android instrumentation test diagnostics
         if: always()
