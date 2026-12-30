@@ -385,4 +385,6 @@
     <string name="login_username_helper">Inserisci il nome utente scelto al momento della registrazione. Non usare il tuo indirizzo email.</string>
     <string name="account_details">Account</string>
     <string name="email_verification">Verifica email</string>
+    <string name="e2ee_send_unavailable">La crittografia end-to-end non è ancora disponibile. L’invio è disattivato per evitare la trasmissione di messaggi in chiaro.</string>
+    <string name="legacy_message_not_e2ee">Non crittografato end-to-end</string>
 </resources>

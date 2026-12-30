@@ -385,4 +385,6 @@
     <string name="login_username_helper">输入注册时选择的用户名。请勿使用电子邮件地址。</string>
     <string name="account_details">账户</string>
     <string name="email_verification">电子邮件验证</string>
+    <string name="e2ee_send_unavailable">端到端加密尚不可用。为避免以明文发送消息，已停用发送功能。</string>
+    <string name="legacy_message_not_e2ee">未进行端到端加密</string>
 </resources>

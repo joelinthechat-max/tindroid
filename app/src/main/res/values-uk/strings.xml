@@ -364,4 +364,6 @@
     <string name="login_username_helper">Введіть ім’я користувача, вибране під час реєстрації. Не використовуйте адресу електронної пошти.</string>
     <string name="account_details">Обліковий запис</string>
     <string name="email_verification">Підтвердження електронної пошти</string>
+    <string name="e2ee_send_unavailable">Наскрізне шифрування поки недоступне. Надсилання вимкнено, щоб запобігти передаванню повідомлень у відкритому вигляді.</string>
+    <string name="legacy_message_not_e2ee">Не зашифровано наскрізним шифруванням</string>
 </resources>

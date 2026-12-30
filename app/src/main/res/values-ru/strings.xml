@@ -364,4 +364,6 @@
     <string name="login_username_helper">Введите имя пользователя, выбранное при регистрации. Не используйте адрес электронной почты.</string>
     <string name="account_details">Аккаунт</string>
     <string name="email_verification">Подтверждение электронной почты</string>
+    <string name="e2ee_send_unavailable">Сквозное шифрование пока недоступно. Отправка отключена, чтобы не передавать сообщения в открытом виде.</string>
+    <string name="legacy_message_not_e2ee">Не защищено сквозным шифрованием</string>
 </resources>
