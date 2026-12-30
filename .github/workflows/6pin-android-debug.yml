@@ -10,6 +10,7 @@ on:
   pull_request:
     branches:
       - 6pin-v1
+      - 6pin-redesign-no-e2ee
   workflow_dispatch:
 
 permissions:
