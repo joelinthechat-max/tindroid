@@ -1,0 +1,72 @@
+name: Build uploaded 6PIN backend source
+
+on:
+  push:
+    branches:
+      - 6pin-backend-build
+    paths:
+      - '6PIN-backend-finished-sanitized.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 34
+        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Unpack uploaded source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "6PIN-backend-finished-sanitized.zip"
+          mkdir -p imported
+          unzip -q "6PIN-backend-finished-sanitized.zip" -d imported
+          test -f imported/6PIN/gradlew
+          test -f imported/6PIN/app/build.gradle.kts
+
+      - name: Add Firebase config from Actions secret when available
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > imported/6PIN/app/google-services.json
+            echo "Firebase config supplied from Actions secret."
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON is not configured. APK will compile without FCM Firebase configuration."
+          fi
+
+      - name: Run unit tests and build debug APK
+        working-directory: imported/6PIN
+        env:
+          TINODE_API_KEY: ${{ secrets.TINODE_API_KEY }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon clean test assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 6PIN-backend-debug-apk
+          path: imported/6PIN/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
