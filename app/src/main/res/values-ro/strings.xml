@@ -385,4 +385,6 @@
     <string name="login_username_helper">Introdu numele de utilizator ales la înregistrare. Nu folosi adresa ta de e-mail.</string>
     <string name="account_details">Cont</string>
     <string name="email_verification">Verificare e-mail</string>
+    <string name="e2ee_send_unavailable">Criptarea cap la cap nu este încă disponibilă. Trimiterea este dezactivată pentru a preveni transmiterea mesajelor în clar.</string>
+    <string name="legacy_message_not_e2ee">Necriptat cap la cap</string>
 </resources>
