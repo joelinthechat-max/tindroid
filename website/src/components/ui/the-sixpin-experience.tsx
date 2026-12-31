@@ -9,7 +9,7 @@ const VIEWS: Array<{id:View;label:string;icon:LucideIcon;note:string}> = [
   {id:"files",label:"Shared files",icon:FileText,note:"Keep shared items close to their context."},
   {id:"profile",label:"Your profile",icon:Fingerprint,note:"A profile that is yours to shape."},
 ];
-const css = \`
+const css = `
 .exp{position:relative;overflow:hidden;padding:clamp(86px,10vw,140px) 24px;background:#fbfaf7;color:#1b1c18;border-top:1px solid #eeece6}
 .exp:before{content:"";position:absolute;left:-350px;top:3%;width:670px;height:670px;border:1px solid #eeece6;border-radius:50%;pointer-events:none}
 .exp-shell{position:relative;z-index:1;max-width:1180px;margin:auto}
@@ -49,7 +49,7 @@ const css = \`
 @media(max-width:900px){.exp-head{align-items:start;flex-direction:column;gap:18px}.exp-stage{grid-template-columns:62px minmax(0,1fr)}.exp-window{padding:14px}.exp-content{grid-template-columns:minmax(150px,.7fr) minmax(0,1.3fr)}}
 @media(max-width:650px){.exp{padding:80px 15px}.exp-head{margin-bottom:30px}.exp-head h2{font-size:clamp(43px,11.5vw,57px)}.exp-head p{font-size:11px}.exp-stage{grid-template-columns:47px minmax(0,1fr);min-height:530px;border-radius:20px}.exp-rail{gap:8px;padding:14px 5px}.exp-logo{width:31px;height:31px;margin-bottom:8px}.exp-rail-btn{width:35px;height:35px}.exp-rail-btn svg{width:15px}.exp-window{padding:9px 7px}.exp-window-top{padding:3px 2px 10px}.exp-brand{font-size:9px}.exp-brand small{display:none}.exp-tools{gap:5px}.exp-tool{width:25px;height:25px}.exp-user{width:24px;height:24px}.exp-content{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.exp-list{padding:10px;border-right:0;border-bottom:1px solid #e5e6dc}.exp-list-title{font-size:10px}.exp-search{display:none}.exp-list-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin-top:8px}.exp-person{padding:5px;gap:5px}.exp-avatar{width:25px;height:25px;font-size:7px}.exp-person-copy b{font-size:7px}.exp-person-copy small{font-size:6px}.exp-time{display:none}.exp-panel{min-height:285px;padding:12px 10px}.exp-panel-head{padding-bottom:10px}.exp-person-head .exp-avatar{width:29px;height:29px}.exp-chat{gap:8px;padding:12px 0}.exp-msg{padding:9px 10px;font-size:7px}.exp-group{min-height:100px;padding:10px}.exp-group b{font-size:8px}.exp-file{padding:9px}.exp-file-copy b{font-size:7px}.exp-profile{padding:14px}.exp-profile-avatar{width:44px;height:44px}.exp-tab{padding:8px 10px;font-size:8px}.exp-tab svg{width:13px}.exp-bottom{display:block}.exp-state{text-align:left;margin-top:7px;font-size:8px}.exp-note{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.exp-panel,.exp-tab,.exp-rail-btn{animation:none!important;transition:none!important}}
-\`;
+`;
 
 function PanelHead({title,sub,initials="AM"}:{title:string;sub:string;initials?:string}){
   return <div className="exp-panel-head"><div className="exp-person-head"><span className="exp-avatar">{initials}</span><span><b>{title}</b><small>{sub}</small></span></div><div className="exp-panel-tools"><MoreHorizontal size={16}/></div></div>;
