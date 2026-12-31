@@ -39,6 +39,10 @@ jobs:
           unzip -q 6PIN-backend-finished.zip -d imported
           test -f imported/6PIN/gradlew
           test -f imported/6PIN/app/build.gradle.kts
+      - name: Apply branch-tracked 6PIN app fixes
+        run: |
+          set -euo pipefail
+          gzip -dc 6pin-compose-overrides/6pin-app-fixes.patch.gz | patch --batch --forward -p1 -d imported/6PIN
       - name: Patch known source compatibility issues
         run: |
           set -euo pipefail

@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/6pin-live-server-key-build.yml'
       - 'deployment/aws/6pin-deploy-backend-ssm-document.yaml'
+      - '6pin-compose-overrides/**'
   workflow_dispatch:
 
 permissions:
@@ -128,6 +129,10 @@ jobs:
           test -f imported/6PIN/gradlew
           test -f imported/6PIN/app/build.gradle.kts
 
+      - name: Apply branch-tracked 6PIN app fixes
+        run: |
+          set -euo pipefail
+          gzip -dc 6pin-compose-overrides/6pin-app-fixes.patch.gz | patch --batch --forward -p1 -d imported/6PIN
       - name: Apply existing proven source compatibility patches
         run: |
           set -euo pipefail
