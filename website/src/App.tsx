@@ -1,5 +1,6 @@
 import OrbitHero from "./components/ui/orbit-cards-hero";
 import FeaturesBento from "./components/ui/features-bento";
+import PrivacyExperience from "./components/ui/privacy-experience";
 
 export default function App() {
   return (
@@ -14,6 +15,7 @@ export default function App() {
         ringSeconds={46}
       />
       <FeaturesBento />
+      <PrivacyExperience />
     </main>
   );
 }
