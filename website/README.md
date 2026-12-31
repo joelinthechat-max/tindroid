@@ -22,3 +22,5 @@ npm run preview
 ```
 
 The production output is written to `website/dist`. The site intentionally avoids claims that planned encryption and recovery work is already shipped.
+
+The website build is checked automatically by the `6PIN website build` GitHub Actions workflow on pushes to `6pin-website`.
