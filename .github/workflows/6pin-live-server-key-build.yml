@@ -41,10 +41,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          REMOTE_SCRIPT='import json,re
+          d=json.load(open("/etc/tinode/server.conf"))
+          found=[]
+          def walk(x):
+              if isinstance(x,dict):
+                  for k,v in x.items():
+                      if re.sub(r"[^a-z0-9]","",k.lower()) in ("apikey","tinodeapikey") and isinstance(v,str) and v.strip():
+                          found.append(v.strip())
+                      walk(v)
+              elif isinstance(x,list):
+                  for v in x: walk(v)
+          walk(d)
+          print(found[0] if found else "")'
+          REMOTE_B64="$(printf '%s' "$REMOTE_SCRIPT" | base64 -w0)"
           COMMAND_ID="$(aws ssm send-command \
             --document-name AWS-RunShellScript \
             --instance-ids "$AWS_INSTANCE_ID" \
-            --parameters 'commands=["python3 -c \"import json,re; p=\\\"/etc/tinode/server.conf\\\"; d=json.load(open(p)); found=[]; walk=lambda x: ([found.append(v) for k,v in x.items() if re.sub(r\"[^a-z0-9]\",\"\",k.lower()) in (\"apikey\",\"tinodeapikey\") and isinstance(v,str) and v.strip()] + [walk(v) for v in x.values() if isinstance(v,dict)]); walk(d); print(found[0] if found else \"\")\"']' \
+            --parameters "commands=[\"echo \${REMOTE_B64} | base64 -d | python3\"]" \
             --timeout-seconds 60 --max-concurrency 1 --max-errors 0 \
             --query 'Command.CommandId' --output text)"
           STATUS="Pending"
@@ -68,7 +82,6 @@ jobs:
           echo "::add-mask::$API_KEY"
           echo "api_key=$API_KEY" >> "$GITHUB_OUTPUT"
           echo "Existing server API key retrieved and masked; value not printed."
-
       - name: Check out repository
         uses: actions/checkout@v4
 
