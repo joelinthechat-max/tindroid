@@ -123,7 +123,7 @@ jobs:
       - name: Apply 6PIN feature audit fixes
         run: |
           set -euo pipefail
-          echo "495888e1fd285f650043f486cc4ac2904ef44cc422b71c36f059c0ead7784595  6pin-compose-overrides/6pin-feature-audit.patch.gz.b64" | sha256sum -c -
+          echo "704a0d872921dfc64c2c288f69a4c54d34a227180a6cd765c19760ae12dc0ac8  6pin-compose-overrides/6pin-feature-audit.patch.gz.b64" | sha256sum -c -
           base64 -d 6pin-compose-overrides/6pin-feature-audit.patch.gz.b64 | gzip -dc | patch --batch --forward -p1 -d imported/6PIN
       - name: Inspect login key wiring and startup screens
         run: |
