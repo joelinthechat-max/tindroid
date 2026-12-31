@@ -65,6 +65,18 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Print relevant Kotlin source for build diagnosis
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="imported/6PIN/app/src/main/java/com/blc/darkchat"
+          for file in "$root/data/TinodeServer.kt" "$root/ui/components/MessageExtras.kt" "$root/ui/screens/ChatScreen.kt"; do
+            echo "===== SOURCE: $file ====="
+            nl -ba "$file"
+          done
+          echo "===== SYMBOL SEARCH ====="
+          grep -RInE 'dayKey|dayLabel|DayChip|statusCode|contentType|fun Modifier\.clip|import .*\.clip' "$root" || true
+
       - name: Add Firebase config from Actions secret when available
         shell: bash
         env:
