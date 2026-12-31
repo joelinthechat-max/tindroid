@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Check, ChevronRight, Fingerprint, LockKeyhole, MessageCircle, Paperclip, Users } from "lucide-react";
+import { Check, ChevronRight, Fingerprint, LockKeyhole, MessageCircle, Paperclip, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 type StepId = "identity" | "people" | "talk" | "share";
