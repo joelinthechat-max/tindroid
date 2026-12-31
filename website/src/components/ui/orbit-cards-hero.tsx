@@ -202,7 +202,7 @@ export function OrbitHero({
   // Scale the 1440px stage to the section's width.
   useLayoutEffect(() => {
     const el = root.current!;
-    const ro = new ResizeObserver(([e]) => el.style.setProperty("--oh-s", String(e.contentRect.width / 1440)));
+    const ro = new ResizeObserver(([e]) => { const width = e.contentRect.width; const scale = width <= 700 ? Math.max(width / 1440, 0.37) : width / 1440; el.style.setProperty("--oh-s", String(scale)); });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -246,6 +246,13 @@ export function OrbitHero({
   const sub = subtitle.split("\n");
   return (
     <section id="top" ref={root} className={"oh" + (className ? " " + className : "")}>
+      <nav className="oh-mobile-nav" aria-label="Mobile navigation">
+        <a className="oh-mobile-brand" href="#top" aria-label="6PIN home"><img src="/6pin-wordmark.webp" alt="6PIN" /></a>
+        <div className="oh-mobile-links">
+          <a href="#features">Explore</a>
+          <a href="#jet">About JET</a>
+        </div>
+      </nav>
       <style>{FONTS + CSS}</style>
       <div className="oh-stage">
         <a href="#top" className="abs logo in-nav" aria-label="6PIN home" style={{width:"145px",height:"40px",display:"flex",alignItems:"center",justifyContent:"center",background:"#07152b",borderRadius:"9px",padding:"5px 9px"}}><img src="/6pin-wordmark.webp" alt="6PIN" style={{display:"block",width:"100%",height:"auto"}} /></a>
