@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, Fingerprint, KeyRound, LockKeyhole, Menu, MessageCircle, Shield, ShieldCheck, Smartphone, Users, X } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, Fingerprint, KeyRound, LockKeyhole, Menu, MessageCircle, Shield, ShieldCheck, Smartphone, Users, X } from "lucide-react";
 
 const orbitCards = [
   { title: "Private by design", detail: "Privacy comes first", icon: ShieldCheck, tone: "green", angle: "0deg" },
@@ -39,7 +39,7 @@ export default function App() {
 
       <div className="orbit-stage" aria-label="Illustration of privacy and messaging features">
         <div className="orbit-halo halo-one"/><div className="orbit-halo halo-two"/>
-        <div className="orbit-ring"><div className="orbit-track">{orbitCards.map((item, i) => { const Icon=item.icon; return <div className="orbit-panel" style={{"--angle":item.angle,"--delay":String(i*.12)+"s"} as React.CSSProperties} key={item.title}><div className="orbit-card"><span className={"mini-icon "+item.tone}><Icon size={17}/></span><strong>{item.title}</strong><small>{item.detail}</small></div></div>})}</div></div>
+        <div className="orbit-ring"><div className="orbit-track">{orbitCards.map((item, i) => { const Icon=item.icon; return <div className="orbit-panel" style={{"--angle":item.angle,"--delay":String(i*.12)+"s"} as CSSProperties} key={item.title}><div className="orbit-card"><span className={"mini-icon "+item.tone}><Icon size={17}/></span><strong>{item.title}</strong><small>{item.detail}</small></div></div>})}</div></div>
         <div className="orbit-core"><div className="core-glow"/><div className="core-icon"><LockKeyhole size={46} strokeWidth={1.25}/></div><span className="core-label">6PIN / PRIVATE SPACE</span></div>
         <div className="float-card float-left"><span className="sound-wave"><i/><i/><i/><i/><i/></span><strong>Stay close.<br/>Stay in control.</strong><small>Connection, with intention.</small></div>
         <div className="float-card float-right"><div className="avatar-stack"><span>J</span><span>A</span><span>M</span><b>+</b></div><strong>People first.<br/>Always.</strong><small>Make room for what matters.</small></div>
