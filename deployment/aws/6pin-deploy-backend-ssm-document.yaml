@@ -41,67 +41,29 @@ mainSteps:
           import base64
           import hashlib
           import hmac
-          import json
           import re
           import sys
 
           path = "/etc/tinode/server.conf"
-
-          def strip_json_comments(source):
-              out = []
-              i = 0
-              in_string = False
-              escaped = False
-              while i < len(source):
-                  ch = source[i]
-                  nxt = source[i + 1] if i + 1 < len(source) else ""
-                  if in_string:
-                      out.append(ch)
-                      if escaped:
-                          escaped = False
-                      elif ch == "\\":
-                          escaped = True
-                      elif ch == '"':
-                          in_string = False
-                      i += 1
-                      continue
-                  if ch == '"':
-                      in_string = True
-                      out.append(ch)
-                      i += 1
-                      continue
-                  if ch == "/" and nxt == "/":
-                      i += 2
-                      while i < len(source) and source[i] not in "\r\n":
-                          i += 1
-                      continue
-                  if ch == "/" and nxt == "*":
-                      i += 2
-                      while i + 1 < len(source) and source[i:i+2] != "*/":
-                          if source[i] in "\r\n":
-                              out.append(source[i])
-                          i += 1
-                      i += 2
-                      continue
-                  out.append(ch)
-                  i += 1
-              return "".join(out)
-
           try:
               with open(path, "r", encoding="utf-8") as stream:
-                  config_text = strip_json_comments(stream.read())
-              config = json.loads(config_text)
+                  source = stream.read()
           except Exception:
-              print("Unable to parse Tinode server.conf as JSON-with-comments.", file=sys.stderr)
+              print("Unable to read Tinode server.conf.", file=sys.stderr)
               sys.exit(2)
 
-          salt_b64 = config.get("api_key_salt") if isinstance(config, dict) else None
-          if not isinstance(salt_b64, str) or not salt_b64.strip():
-              print("No api_key_salt configured in Tinode server.conf.", file=sys.stderr)
+          # Accept Tinode's JSON-style "key": "value" format and
+          # key = "value" formats without printing configuration contents.
+          match = re.search(
+              r"""(?im)^\s*["']?api_key_salt["']?\s*[:=]\s*["']([A-Za-z0-9+/_=-]+)["']\s*,?\s*(?://.*)?$""",
+              source,
+          )
+          if not match:
+              print("No active api_key_salt setting found in Tinode server.conf.", file=sys.stderr)
               sys.exit(3)
 
           try:
-              salt = base64.b64decode(salt_b64.strip(), validate=True)
+              salt = base64.b64decode(match.group(1), validate=True)
           except Exception:
               print("Tinode api_key_salt is not valid standard Base64.", file=sys.stderr)
               sys.exit(4)
