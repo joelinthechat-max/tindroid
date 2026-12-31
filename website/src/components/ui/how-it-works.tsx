@@ -10,7 +10,7 @@ const STEPS: Array<{id:StepId;number:string;title:string;description:string;deta
   {id:"share",number:"04",title:"Share with intention",description:"Keep files and their context part of the conversation.",detail:"Photos and documents can be personal too. They belong in the privacy story.",icon:Paperclip},
 ];
 
-const css = \`
+const css = `
 .hiw{position:relative;overflow:hidden;padding:clamp(84px,10vw,140px) 24px;background:#f1f0e9;color:#1b1c18;border-top:1px solid #e7e5dc}
 .hiw:before,.hiw:after{content:"";position:absolute;width:650px;height:650px;border:1px solid #dfded5;border-radius:50%;pointer-events:none}.hiw:before{right:-370px;top:4%}.hiw:after{left:-420px;bottom:-470px}
 .hiw-shell{position:relative;z-index:1;max-width:1180px;margin:auto}
@@ -46,7 +46,7 @@ const css = \`
 @media(max-width:900px){.hiw-head{grid-template-columns:1fr;gap:18px}.hiw-intro{max-width:580px}.hiw-grid{grid-template-columns:1fr;gap:25px}.hiw-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.hiw-steps:before{display:none}.hiw-step{border-top:1px solid #deddd4;border-bottom:0;padding:16px 8px 16px 0}.hiw-step:nth-child(-n+2){border-top:0}}
 @media(max-width:600px){.hiw{padding:80px 17px}.hiw-head{margin-bottom:32px}.hiw-head h2{font-size:clamp(43px,12vw,58px)}.hiw-intro{font-size:11px}.hiw-steps{grid-template-columns:1fr}.hiw-step{padding:12px 3px;border-top:1px solid #deddd4}.hiw-step:first-child{border-top:0}.hiw-steps:before{display:block;left:18px;top:20px;bottom:20px}.hiw-preview,.hiw-stage{min-height:490px}.hiw-stage{padding:65px 12px 54px}.hiw-top{left:13px;right:13px;top:13px}.hiw-caption{left:13px;right:13px;bottom:12px}.hiw-phone{width:min(100%,285px);min-height:370px}.hiw-orbit{width:320px;height:320px}.hiw-orbit.two{width:245px;height:245px}}
 @media(prefers-reduced-motion:reduce){.hiw-orbit,.hiw-phone,.hiw-stage,.hiw-bubble{animation:none!important;transition:none!important}}
-\`;
+`;
 
 export default function HowItWorks(){
   const [selected,setSelected]=useState<StepId>("identity");
