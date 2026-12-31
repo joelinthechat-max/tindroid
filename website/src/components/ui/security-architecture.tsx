@@ -10,7 +10,7 @@ const LAYERS: Array<{id:LayerId;number:string;title:string;subtitle:string;icon:
   {id:"recovery",number:"04",title:"Recovery & notifications",subtitle:"Planning for the unexpected",icon:Cloud,headline:"Recovery without giving up control.",description:"The recovery design separates account sign-in recovery from recovery of encryption keys. It also calls for an encrypted cloud backup protected by a user-held recovery secret and generic push notifications that reveal no message content.",technologies:["Encrypted cloud backup","User-held recovery secret","Trusted-device recovery","Generic push notifications"],focus:"Account recovery must not silently expose or replace private message keys."},
 ];
 
-const css = \`
+const css = `
 .sec{position:relative;overflow:hidden;padding:clamp(90px,10vw,145px) 24px;background:#101713;color:#f0f0e8;border-top:1px solid #222b22}
 .sec:before,.sec:after{content:"";position:absolute;width:840px;height:840px;border:1px solid #c0d4a015;border-radius:50%;pointer-events:none}.sec:before{right:-410px;top:-440px}.sec:after{left:-350px;bottom:-590px}
 .sec-shell{position:relative;z-index:1;max-width:1180px;margin:auto}
@@ -46,7 +46,7 @@ const css = \`
 @media(max-width:900px){.sec-head{grid-template-columns:1fr;gap:18px}.sec-intro{max-width:580px}.sec-layout{grid-template-columns:1fr;gap:22px}.sec-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sec-choice{padding:12px 11px}.sec-detail{min-height:460px}}
 @media(max-width:600px){.sec{padding:80px 17px}.sec-head{margin-bottom:34px}.sec-head h2{font-size:clamp(43px,12vw,59px)}.sec-intro{font-size:11px}.sec-layout{gap:18px}.sec-list{gap:7px}.sec-choice{grid-template-columns:31px minmax(0,1fr);gap:8px;padding:10px 8px;border-radius:11px}.sec-icon{width:30px;height:30px;border-radius:9px}.sec-icon svg{width:14px}.sec-choice-copy strong{font-size:8px}.sec-choice-copy small{font-size:6px}.sec-number,.sec-arrow{display:none}.sec-principle{font-size:8px;padding:12px}.sec-detail{min-height:505px;padding:19px 15px;border-radius:20px}.sec-visual{min-height:175px;margin:13px 0 8px}.sec-orbit{width:162px;height:162px}.sec-orbit.two{width:122px;height:122px}.sec-core{width:69px;height:69px;border-radius:21px}.sec-core svg{width:25px}.sec-node{padding:7px 8px;font-size:6px}.sec-node.a{left:0;top:18px}.sec-node.b{right:0;top:23px}.sec-node.c{left:0;bottom:18px}.sec-node.d{right:0;bottom:15px}.sec-copy h3{font-size:29px}.sec-copy p{font-size:9px}.sec-tech{gap:6px;margin-top:13px}.sec-tech li{font-size:6px;padding:6px 7px}.sec-disclosure{font-size:8px;padding:13px;margin-top:17px}.sec-footline{font-size:6px;letter-spacing:.08em}}
 @media(prefers-reduced-motion:reduce){.sec-orbit,.sec-core,.sec-copy{animation:none!important;transition:none!important}}
-\`;
+`;
 
 export default function SecurityArchitecture(){
   const [selected,setSelected]=useState<LayerId>("sessions");
