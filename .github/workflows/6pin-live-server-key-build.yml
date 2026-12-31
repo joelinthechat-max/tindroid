@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 6pin-backend-build
+      - 6pin-functional-repair
     paths:
       - '.github/workflows/6pin-live-server-key-build.yml'
       - 'deployment/aws/6pin-deploy-backend-ssm-document.yaml'
@@ -220,6 +221,11 @@ jobs:
           set -euo pipefail
           echo "e6015e2342bd9cc481aeb2d3f618154143223e0614ca51d098f1950ad6452852  6pin-compose-overrides/6pin-p2p-topic-fix.patch.gz.b64" | sha256sum -c -
           base64 -d 6pin-compose-overrides/6pin-p2p-topic-fix.patch.gz.b64 | gzip -dc | patch --batch --forward -p1 -d imported/6PIN
+      - name: Apply 6PIN functional repair
+        run: |
+          set -euo pipefail
+          echo "6ab17195736e2bcc4050b29f460541c50567e8b6b7a3c8e5abedfcab5dabe156  6pin-compose-overrides/6pin-functional-repair.patch.gz.b64" | sha256sum -c -
+          base64 -d 6pin-compose-overrides/6pin-functional-repair.patch.gz.b64 | gzip -dc | patch --batch --forward -p1 -d imported/6PIN
       - name: Add Firebase configuration from Actions secret
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
