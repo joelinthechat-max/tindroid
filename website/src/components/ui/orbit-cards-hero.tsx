@@ -249,7 +249,7 @@ export function OrbitHero({
     <section id="top" ref={root} className={"oh" + (className ? " " + className : "")}>
       <style>{FONTS + CSS}</style>
       <div className="oh-stage">
-        <a href="#top" className="abs logo in-nav" aria-label="6PIN home">{brand}<sup>°</sup></a>
+        <a href="#top" className="abs logo in-nav" aria-label="6PIN home" style={{width:"145px",height:"40px",display:"flex",alignItems:"center",justifyContent:"center",background:"#07152b",borderRadius:"9px",padding:"5px 9px"}}><img src="/6pin-wordmark.webp" alt="6PIN" style={{display:"block",width:"100%",height:"auto"}} /></a>
         <nav className="abs menu in-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#privacy">Privacy</a><a className="on" href="#how-it-works">How it works</a><a href="#about-sixpin">About</a></nav>
         <a href="#about-sixpin" className="abs app in-nav" aria-label="About 6PIN">About 6PIN <Arrow d="M3 9L9 3M4 3h5v5" /></a>
 

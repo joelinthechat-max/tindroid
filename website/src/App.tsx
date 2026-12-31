@@ -6,6 +6,7 @@ import TheSixpinExperience from "./components/ui/the-sixpin-experience";
 import SecurityArchitecture from "./components/ui/security-architecture";
 import PrivacyCommitments from "./components/ui/privacy-commitments";
 import FaqSection from "./components/ui/faq-section";
+import BrandStory from "./components/ui/brand-story";
 import ClosingCtaFooter from "./components/ui/closing-cta-footer";
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
       <SecurityArchitecture />
       <PrivacyCommitments />
       <FaqSection />
+      <BrandStory />
       <ClosingCtaFooter />
     </main>
   );

@@ -20,11 +20,11 @@ const css = `
 .cta-button.secondary:hover{background:#ffffff13}
 .cta-note{display:flex;justify-content:center;align-items:center;gap:8px;margin:25px 0 0;color:#7f8b7c;font:500 8px "DM Sans",sans-serif;letter-spacing:.08em}
 .cta-note svg{color:#b6c995}
-.site-footer{padding:48px 24px 25px;background:#0d110e;color:#efefe7}
+.brand-reveal{position:relative;overflow:hidden;padding:clamp(18px,3vw,38px);background:#030a18}.brand-reveal-frame{max-width:1500px;margin:auto;overflow:hidden;border:1px solid #5c86b638;border-radius:18px;box-shadow:0 25px 80px -45px #1d73c8aa}.brand-reveal img{display:block;width:100%;height:auto;animation:brand-reveal-in 1.4s cubic-bezier(.2,.7,.25,1) both}@keyframes brand-reveal-in{from{opacity:.25;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}\n.site-footer{padding:48px 24px 25px;background:#0d110e;color:#efefe7}
 .footer-shell{max-width:1180px;margin:auto}
 .footer-top{display:grid;grid-template-columns:1.3fr repeat(3,minmax(120px,.7fr));gap:35px;padding-bottom:38px;border-bottom:1px solid #ffffff16}
 .footer-brand{display:inline-flex;align-items:center;gap:7px;color:#f3f3ec;font:700 24px "DM Sans",sans-serif;letter-spacing:-1.5px}
-.footer-brand sup{align-self:flex-start;margin-top:3px;color:#b9d199;font-size:9px}
+.footer-brand img{display:block;width:150px;max-width:100%;height:auto}
 .footer-brand-copy{max-width:255px;margin:14px 0 0;color:#879084;font:400 10px/1.8 "DM Sans",sans-serif}
 .footer-col{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 .footer-col h3{margin:3px 0 5px;color:#a7b49c;font:600 8px "DM Sans",sans-serif;letter-spacing:.15em;text-transform:uppercase}
@@ -34,7 +34,7 @@ const css = `
 .footer-back{display:inline-flex;align-items:center;gap:7px;color:#aab5a2;font:500 8px "DM Sans",sans-serif}
 @media(max-width:800px){.footer-top{grid-template-columns:1.2fr 1fr 1fr;gap:25px}.footer-brand-block{grid-column:1/-1}.footer-brand-copy{max-width:420px}.footer-col:last-child{grid-column:2}}
 @media(max-width:540px){.cta{padding:80px 20px}.cta h2{font-size:clamp(46px,13vw,62px)}.cta-copy{font-size:10px}.cta-button{min-height:43px;padding:0 15px;font-size:10px}.site-footer{padding:36px 20px 20px}.footer-top{grid-template-columns:1fr 1fr;gap:28px 18px}.footer-brand-block{grid-column:1/-1}.footer-col:last-child{grid-column:auto}.footer-bottom{align-items:flex-start;flex-direction:column;gap:13px}}
-@media(prefers-reduced-motion:reduce){.cta-button{transition:none}}
+@media(prefers-reduced-motion:reduce){.cta-button{transition:none}.brand-reveal img{animation:none}}
 `;
 
 export default function ClosingCtaFooter() {
@@ -58,14 +58,20 @@ export default function ClosingCtaFooter() {
         </div>
       </section>
 
+      <section className="brand-reveal" aria-label="6PIN brand reveal">
+        <div className="brand-reveal-frame">
+          <img src="/6pin-final-logo-reveal.webp" alt="6PIN — Your conversations. Your privacy. A new way to connect." loading="lazy" />
+        </div>
+      </section>
+
       <footer className="site-footer">
         <div className="footer-shell">
           <div className="footer-top">
             <div className="footer-brand-block">
-              <a className="footer-brand" href="#top" aria-label="6PIN home">6PIN<sup>°</sup></a>
+              <a className="footer-brand" href="#top" aria-label="6PIN home"><img src="/6pin-wordmark.webp" alt="6PIN" /></a>
               <p className="footer-brand-copy">
-                Your identity. Your conversations. Your control. A more private way
-                to stay connected is what we are working toward.
+                Your identity. Your conversations. Your control. 6PIN is a product of JET,
+                being built around a more private way to stay connected.
               </p>
             </div>
             <nav className="footer-col" aria-label="Explore">
@@ -84,11 +90,13 @@ export default function ClosingCtaFooter() {
             <nav className="footer-col" aria-label="About 6PIN">
               <h3>6PIN</h3>
               <a href="#about-sixpin">About 6PIN</a>
+              <a href="#minds">The minds behind 6PIN</a>
+              <a href="#jet">Parent company: JET</a>
               <a href="#get-started">Get started</a>
             </nav>
           </div>
           <div className="footer-bottom">
-            <span>© 2026 6PIN. All rights reserved.</span>
+            <span>© 2026 6PIN, a product of JET. All rights reserved.</span>
             <a className="footer-back" href="#top">Back to top <ArrowUp size={12} /></a>
           </div>
         </div>
