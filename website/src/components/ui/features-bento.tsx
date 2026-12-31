@@ -1,4 +1,6 @@
 
+import { useEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+
 import {
   Check,
   Eye,
@@ -87,16 +89,98 @@ const styles = `
 @media(max-width:900px){.fb-heading-row{align-items:start;flex-direction:column;gap:18px}.fb-note{max-width:360px}.fb-grid{grid-template-rows:minmax(250px,auto) minmax(250px,auto) minmax(210px,auto)}}
 @media(max-width:680px){.fb-section{padding:82px 20px}.fb-heading-row{margin-bottom:34px}.fb-heading h2{font-size:clamp(43px,12vw,57px)}.fb-heading>p:last-child{font-size:12px}.fb-grid{display:flex;flex-direction:column;gap:12px}.fb-card{min-height:215px;padding:23px}.fb-card-main{min-height:470px;padding:25px}.fb-card-main h3{max-width:285px;font-size:39px}.fb-card-main .fb-main-copy p{max-width:270px}.fb-chat-window{right:15px;bottom:18px;width:calc(100% - 48px);min-width:0;max-width:340px}.fb-card-profile,.fb-card-files{min-height:230px}.fb-card-people,.fb-card-calm{min-height:190px}.fb-profile-art,.fb-file-art{right:20px;bottom:16px}.fb-people-art,.fb-calm-art{right:21px;bottom:20px}}
 @media(prefers-reduced-motion:reduce){.fb-card,.fb-calm-art i{transition:none;animation:none}}
+
+/* Entrance motion, pointer lighting and tactile card response */
+.fb-section:after{content:"";position:absolute;left:-310px;bottom:-430px;width:620px;height:620px;border:1px solid #eae7df;border-radius:50%;pointer-events:none;animation:fb-orbit-drift 26s linear infinite}
+.fb-section [data-fb-reveal]{opacity:0;filter:blur(12px);transform:translate3d(0,34px,0) scale(.985);transition:opacity .85s ease,filter .85s ease,transform .95s cubic-bezier(.2,.75,.2,1);transition-delay:var(--fb-delay,0ms);will-change:opacity,transform}
+.fb-section [data-fb-reveal].fb-visible{opacity:1;filter:blur(0);transform:translate3d(0,0,0) scale(1)}
+.fb-section .fb-card[data-fb-reveal]{transform:perspective(950px) translate3d(0,34px,0) rotateX(2deg) scale(.985);transform-origin:center bottom}
+.fb-section .fb-card[data-fb-reveal].fb-visible{transform:perspective(950px) translate3d(0,0,0) rotateX(0) scale(1)}
+.fb-section .fb-card[data-fb-reveal].fb-visible:hover{transform:perspective(950px) translate3d(0,-7px,0) rotateX(var(--fb-rx,0deg)) rotateY(var(--fb-ry,0deg)) scale(1.012);border-color:#d9d4c8;box-shadow:0 28px 64px -38px #29271f55,0 0 0 1px #fff inset}
+.fb-card:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;border-radius:inherit;background:radial-gradient(360px circle at var(--fb-x,50%) var(--fb-y,50%),rgba(255,255,255,.78),transparent 66%);transition:opacity .35s ease}
+.fb-card:hover:after{opacity:.9}
+.fb-card-main:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;background:radial-gradient(ellipse at 78% 78%,rgba(255,255,255,.9),transparent 48%);animation:fb-breathe 7s ease-in-out infinite}
+.fb-chat-window{animation:fb-float 6s ease-in-out infinite}
+.fb-chat-avatar{animation:fb-avatar-pulse 3.8s ease-in-out infinite}
+.fb-bubble{opacity:0;animation:fb-message-in .65s cubic-bezier(.2,.8,.2,1) forwards}
+.fb-bubble-left{animation-delay:.35s}.fb-bubble-right{animation-delay:.95s}
+.fb-chat-time{opacity:0;animation:fb-fade-in .5s ease 1.5s forwards}
+.fb-profile-art{animation:fb-float 5.8s ease-in-out -1.5s infinite}
+.fb-profile-avatar{animation:fb-soft-pulse 3.5s ease-in-out infinite}
+.fb-toggle{animation:fb-toggle-glow 2.8s ease-in-out infinite}
+.fb-file-art{animation:fb-float 6.2s ease-in-out -2s infinite}
+.fb-file-icon{animation:fb-icon-pop 4s ease-in-out infinite}
+.fb-people-art .fb-person{animation:fb-person-float 4.2s ease-in-out infinite}
+.fb-people-art .fb-person:nth-child(2){animation-delay:-.55s}
+.fb-people-art .fb-person:nth-child(3){animation-delay:-1.1s}
+.fb-people-art .fb-person:nth-child(4){animation-delay:-1.65s}
+.fb-people-art .fb-person:nth-child(5){animation-delay:-2.2s}
+.fb-calm-art{filter:drop-shadow(0 0 8px #b7c49e66)}
+@keyframes fb-float{0%,100%{translate:0 0}50%{translate:0 -10px}}
+@keyframes fb-avatar-pulse{0%,100%{box-shadow:0 0 0 0 #a6c66a00}50%{box-shadow:0 0 0 6px #a6c66a22}}
+@keyframes fb-soft-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes fb-toggle-glow{0%,100%{box-shadow:0 0 0 0 #a6c66a00}50%{box-shadow:0 0 0 5px #a6c66a22}}
+@keyframes fb-icon-pop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-4deg)}}
+@keyframes fb-person-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes fb-message-in{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes fb-fade-in{to{opacity:1}}
+@keyframes fb-breathe{0%,100%{opacity:.35;transform:scale(.98)}50%{opacity:.8;transform:scale(1.04)}}
+@keyframes fb-orbit-drift{to{transform:rotate(360deg)}}
+@media(max-width:680px){.fb-section .fb-card[data-fb-reveal]{transform:translate3d(0,28px,0) scale(.99)}.fb-section .fb-card[data-fb-reveal].fb-visible{transform:translate3d(0,0,0) scale(1)}.fb-section .fb-card[data-fb-reveal].fb-visible:hover{transform:translateY(-3px) scale(1.005)}}
+@media(prefers-reduced-motion:reduce){.fb-section:after,.fb-section:before,.fb-section [data-fb-reveal],.fb-section .fb-card[data-fb-reveal],.fb-card-main:before,.fb-chat-window,.fb-chat-avatar,.fb-bubble,.fb-chat-time,.fb-profile-art,.fb-profile-avatar,.fb-toggle,.fb-file-art,.fb-file-icon,.fb-people-art .fb-person,.fb-calm-art i{animation:none!important;transition:none!important;transform:none!important;filter:none!important;opacity:1!important;translate:none!important}}
+
 `;
 
 export default function FeaturesBento() {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const targets = section.querySelectorAll<HTMLElement>("[data-fb-reveal]");
+    if (!("IntersectionObserver" in window)) {
+      targets.forEach((target) => target.classList.add("fb-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("fb-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -5% 0px" });
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
+
+  const handleCardPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.pointerType === "touch") return;
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const rx = ((y / rect.height) - 0.5) * -3.5;
+    const ry = ((x / rect.width) - 0.5) * 3.5;
+    card.style.setProperty("--fb-x", `${x}px`);
+    card.style.setProperty("--fb-y", `${y}px`);
+    card.style.setProperty("--fb-rx", `${rx.toFixed(2)}deg`);
+    card.style.setProperty("--fb-ry", `${ry.toFixed(2)}deg`);
+  };
+
+  const resetCardPointer = (event: ReactPointerEvent<HTMLElement>) => {
+    const card = event.currentTarget;
+    card.style.setProperty("--fb-rx", "0deg");
+    card.style.setProperty("--fb-ry", "0deg");
+  };
+
   return (
     <>
       <style>{styles}</style>
-      <section className="fb-section" id="features" aria-labelledby="fb-title">
+      <section ref={sectionRef} className="fb-section" id="features" aria-labelledby="fb-title">
         <div className="fb-shell">
           <div className="fb-heading-row">
-            <div className="fb-heading">
+            <div className="fb-heading" data-fb-reveal style={{ "--fb-delay": "0ms" } as CSSProperties}>
               <p className="fb-eyebrow">What matters to us</p>
               <h2 id="fb-title">A more thoughtful way to stay close.</h2>
               <p>
@@ -104,14 +188,14 @@ export default function FeaturesBento() {
                 and control considered at every step.
               </p>
             </div>
-            <div className="fb-note">
+            <div className="fb-note" data-fb-reveal style={{ "--fb-delay": "130ms" } as CSSProperties}>
               <span className="fb-note-mark"><ShieldCheck size={15} /></span>
               <span>Built around a simple idea: your conversations should feel like yours.</span>
             </div>
           </div>
 
           <div className="fb-grid">
-            <article className="fb-card fb-card-main">
+            <article className="fb-card fb-card-main" data-fb-reveal style={{ "--fb-delay": "180ms" } as CSSProperties} onPointerMove={handleCardPointerMove} onPointerLeave={resetCardPointer}>
               <div className="fb-main-copy">
                 <div className="fb-card-meta"><span>01 / The foundation</span><span className="fb-index">6PIN</span></div>
                 <span className="fb-pill"><LockKeyhole size={11} /> Privacy at the centre</span>
@@ -135,7 +219,7 @@ export default function FeaturesBento() {
               </div>
             </article>
 
-            <article className="fb-card fb-card-profile">
+            <article className="fb-card fb-card-profile" data-fb-reveal style={{ "--fb-delay": "300ms" } as CSSProperties} onPointerMove={handleCardPointerMove} onPointerLeave={resetCardPointer}>
               <div className="fb-card-meta"><span>02 / Your identity</span><span className="fb-index">02</span></div>
               <h3>Your profile, your choice.</h3>
               <p>Clearer choices over which personal details you share and who gets to see them.</p>
@@ -146,7 +230,7 @@ export default function FeaturesBento() {
               </div>
             </article>
 
-            <article className="fb-card fb-card-files">
+            <article className="fb-card fb-card-files" data-fb-reveal style={{ "--fb-delay": "420ms" } as CSSProperties} onPointerMove={handleCardPointerMove} onPointerLeave={resetCardPointer}>
               <div className="fb-card-meta"><span>03 / Sharing</span><span className="fb-index">03</span></div>
               <h3>Share what matters.</h3>
               <p>Keep photos, documents and everyday moments close to the conversations they belong to.</p>
@@ -157,7 +241,7 @@ export default function FeaturesBento() {
               </div>
             </article>
 
-            <article className="fb-card fb-card-people">
+            <article className="fb-card fb-card-people" data-fb-reveal style={{ "--fb-delay": "540ms" } as CSSProperties} onPointerMove={handleCardPointerMove} onPointerLeave={resetCardPointer}>
               <div className="fb-card-meta"><span>04 / Connection</span><span className="fb-index">04</span></div>
               <h3>Your people, together.</h3>
               <p>One-to-one and group conversations, made to keep connection feeling simple.</p>
@@ -169,7 +253,7 @@ export default function FeaturesBento() {
               <span className="fb-people-caption" aria-hidden="true">The people who matter</span>
             </article>
 
-            <article className="fb-card fb-card-calm">
+            <article className="fb-card fb-card-calm" data-fb-reveal style={{ "--fb-delay": "660ms" } as CSSProperties} onPointerMove={handleCardPointerMove} onPointerLeave={resetCardPointer}>
               <div className="fb-card-meta"><span>05 / The experience</span><span className="fb-index">05</span></div>
               <h3>Less noise. More meaning.</h3>
               <p>A focused messaging experience that puts people ahead of clutter.</p>
