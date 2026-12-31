@@ -125,6 +125,13 @@ jobs:
             echo "===== $f ====="
             sed -n '1,260p' "$f"
           done
+          echo "===== APP ENTRYPOINT AND NAVIGATION ====="
+          find imported/6PIN/app/src/main/java -type f -name '*.kt' | grep -Ei 'MainActivity|Navigation|NavGraph|App\.kt|Login|Welcome|Splash' | sort | while read f; do
+            echo "===== $f ====="
+            sed -n '1,320p' "$f"
+          done
+          echo "===== ALL CONTINUE CALLBACK REFERENCES ====="
+          grep -RIn -C 4 'onContinue\|WelcomeScreen\|SplashArt\|NavHost\|navigate(' imported/6PIN/app/src/main/java | head -700 || true
           echo "===== GRADLE KEY CONFIG ====="
           grep -n -C 5 -E 'TINODE_API_KEY|SERVER_KEY|serverKey|apiKey|buildConfigField' imported/6PIN/app/build.gradle.kts || true
           echo "===== KEY SECRET PRESENT ====="
