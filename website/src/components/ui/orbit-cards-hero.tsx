@@ -246,17 +246,17 @@ export function OrbitHero({
 
   const sub = subtitle.split("\n");
   return (
-    <section ref={root} className={"oh" + (className ? " " + className : "")}>
+    <section id="top" ref={root} className={"oh" + (className ? " " + className : "")}>
       <style>{FONTS + CSS}</style>
       <div className="oh-stage">
-        <a className="abs logo in-nav">{brand}<sup>°</sup></a>
-        <nav className="abs menu in-nav"><a>Features</a><a>Privacy</a><a className="on">How it works</a><a>About</a></nav>
-        <a className="abs app in-nav">About 6PIN <Arrow d="M3 9L9 3M4 3h5v5" /></a>
+        <a href="#top" className="abs logo in-nav" aria-label="6PIN home">{brand}<sup>°</sup></a>
+        <nav className="abs menu in-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#privacy">Privacy</a><a className="on" href="#how-it-works">How it works</a><a href="#about-sixpin">About</a></nav>
+        <a href="#about-sixpin" className="abs app in-nav" aria-label="About 6PIN">About 6PIN <Arrow d="M3 9L9 3M4 3h5v5" /></a>
 
         <h1 className="abs h1"><span className="l1">{titleLine1}</span><span className="l2">{titleLine2}</span></h1>
         <p className="abs sub">{sub.map((l, i) => (<span key={i}>{i > 0 && <br />}{l}</span>))}</p>
-        <a className="abs btn go">{primaryCta} <Arrow d="M1.5 6h9M7 2.5L10.5 6 7 9.5" /></a>
-        <a className="abs btn watch"><i><svg viewBox="0 0 8 8"><path d="M1 .6v6.8L7 4z" fill="#fff" /></svg></i>{secondaryCta}</a>
+        <a href="#features" className="abs btn go">{primaryCta} <Arrow d="M1.5 6h9M7 2.5L10.5 6 7 9.5" /></a>
+        <a href="#privacy" className="abs btn watch"><i><svg viewBox="0 0 8 8"><path d="M1 .6v6.8L7 4z" fill="#fff" /></svg></i>{secondaryCta}</a>
 
         <svg className="abs lines" viewBox="0 0 1440 981">
           <path className="base" style={{ "--len": "240" } as CSSProperties} d="M219 446C219 520 262 598 420 612" />
