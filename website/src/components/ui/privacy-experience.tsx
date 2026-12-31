@@ -5,7 +5,6 @@ import {
   FileText,
   Smartphone,
   ShieldCheck,
-  ArrowUpRight,
   Check,
   LockKeyhole,
 } from "lucide-react";
