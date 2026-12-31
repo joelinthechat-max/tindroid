@@ -1,12 +1,13 @@
 schemaVersion: '2.2'
 description: >-
   6PIN controlled Tinode backend deployment. Downloads a SHA-256 verified,
-  immutable release from the private deployment bucket. verify-only validates
-  the release without changing the production host; deploy applies it.
+  immutable release from the private deployment bucket. read-api-key returns
+  only the existing Tinode API key; verify-only validates a release without
+  changing production; deploy applies an approved release.
 parameters:
   Operation:
     type: String
-    description: Select verify-only for a non-mutating S3 read preflight or deploy for an approved release.
+    description: Select read-api-key for the restricted API-key read, verify-only for an S3 preflight, or deploy for an approved release.
     allowedValues:
       - read-api-key
       - verify-only
