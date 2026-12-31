@@ -4,6 +4,7 @@ import PrivacyExperience from "./components/ui/privacy-experience";
 import HowItWorks from "./components/ui/how-it-works";
 import TheSixpinExperience from "./components/ui/the-sixpin-experience";
 import SecurityArchitecture from "./components/ui/security-architecture";
+import PrivacyCommitments from "./components/ui/privacy-commitments";
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
       <HowItWorks />
       <TheSixpinExperience />
       <SecurityArchitecture />
+      <PrivacyCommitments />
     </main>
   );
 }
