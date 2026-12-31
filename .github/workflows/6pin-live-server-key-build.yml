@@ -6,6 +6,7 @@ on:
       - 6pin-backend-build
     paths:
       - '.github/workflows/6pin-live-server-key-build.yml'
+      - 'deployment/aws/6pin-deploy-backend-ssm-document.yaml'
   workflow_dispatch:
 
 permissions:
@@ -21,6 +22,7 @@ jobs:
       AWS_REGION: eu-north-1
       AWS_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
       AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+      AWS_DEPLOY_BUCKET: ${{ vars.AWS_DEPLOY_BUCKET }}
     steps:
       - name: Validate AWS target
         shell: bash
@@ -36,54 +38,78 @@ jobs:
           aws-region: eu-north-1
           role-session-name: SixPinReadTinodeApiKey
 
-      - name: Read the existing Tinode API key from EC2 via SSM
+      - name: Check out repository and reviewed SSM document
+        uses: actions/checkout@v4
+
+      - name: Publish the restricted read-only API-key operation to the dedicated SSM document
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws ssm update-document \
+            --name 6PIN-DeployBackend \
+            --document-version "\\$LATEST" \
+            --document-format YAML \
+            --content file://deployment/aws/6pin-deploy-backend-ssm-document.yaml
+          LATEST_VERSION="$(aws ssm describe-document \
+            --name 6PIN-DeployBackend \
+            --query 'Document.LatestVersion' --output text)"
+          aws ssm update-document-default-version \
+            --name 6PIN-DeployBackend \
+            --document-version "$LATEST_VERSION"
+          DEFAULT_VERSION="$(aws ssm describe-document \
+            --name 6PIN-DeployBackend \
+            --query 'Document.DefaultVersion' --output text)"
+          test "$DEFAULT_VERSION" = "$LATEST_VERSION"
+          echo "Activated restricted 6PIN-DeployBackend SSM document version $DEFAULT_VERSION."
+
+      - name: Read the existing Tinode API key through the dedicated SSM document
         id: server-key
         shell: bash
         run: |
           set -euo pipefail
-          REMOTE_SCRIPT='import json,re
-          d=json.load(open("/etc/tinode/server.conf"))
-          found=[]
-          def walk(x):
-              if isinstance(x,dict):
-                  for k,v in x.items():
-                      if re.sub(r"[^a-z0-9]","",k.lower()) in ("apikey","tinodeapikey") and isinstance(v,str) and v.strip():
-                          found.append(v.strip())
-                      walk(v)
-              elif isinstance(x,list):
-                  for v in x: walk(v)
-          walk(d)
-          print(found[0] if found else "")'
-          REMOTE_B64="$(printf '%s' "$REMOTE_SCRIPT" | base64 -w0)"
+          PARAMETERS="$(python3 - <<'PY'
+          import json
+          import os
+          print(json.dumps({
+              "Operation": ["read-api-key"],
+              "ReleaseSha": [os.environ["GITHUB_SHA"]],
+              "ArtifactUri": ["s3://" + os.environ["AWS_DEPLOY_BUCKET"] + "/6pin/tinode/" + os.environ["GITHUB_SHA"] + "/release.tar.gz"],
+              "ArtifactSha256": ["0" * 64],
+          }))
+          PY
+          )"
           COMMAND_ID="$(aws ssm send-command \
-            --document-name AWS-RunShellScript \
+            --document-name 6PIN-DeployBackend \
             --instance-ids "$AWS_INSTANCE_ID" \
-            --parameters "commands=[\"echo \${REMOTE_B64} | base64 -d | python3\"]" \
-            --timeout-seconds 60 --max-concurrency 1 --max-errors 0 \
+            --parameters "$PARAMETERS" \
+            --timeout-seconds 120 --max-concurrency 1 --max-errors 0 \
             --query 'Command.CommandId' --output text)"
           STATUS="Pending"
-          for attempt in $(seq 1 24); do
+          for attempt in $(seq 1 30); do
             STATUS="$(aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$AWS_INSTANCE_ID" --query Status --output text 2>/dev/null || true)"
             case "$STATUS" in
               Success) break ;;
               Failed|TimedOut|Cancelled)
-                echo "::error::SSM could not read the Tinode configuration (status: $STATUS)."
+                echo "::error::The dedicated SSM API-key read operation failed (status: $STATUS)."
+                aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$AWS_INSTANCE_ID" --query StandardErrorContent --output text || true
                 exit 1 ;;
             esac
-            sleep 5
+            sleep 4
           done
-          test "$STATUS" = "Success" || { echo "::error::Timed out reading Tinode configuration."; exit 1; }
+          test "$STATUS" = "Success" || { echo "::error::Timed out waiting for the dedicated SSM API-key read operation."; exit 1; }
           API_KEY="$(aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$AWS_INSTANCE_ID" --query StandardOutputContent --output text)"
           API_KEY="$(printf '%s' "$API_KEY" | tr -d '\r\n')"
           if [[ -z "$API_KEY" || "$API_KEY" == "None" ]]; then
-            echo "::error::No API key field was found in /etc/tinode/server.conf."
+            echo "::error::The existing API-key read operation returned no key."
+            exit 1
+          fi
+          if [[ "$API_KEY" == *" "* || "$API_KEY" == *$'\t'* ]]; then
+            echo "::error::The API-key output contained unexpected whitespace."
             exit 1
           fi
           echo "::add-mask::$API_KEY"
           echo "api_key=$API_KEY" >> "$GITHUB_OUTPUT"
-          echo "Existing server API key retrieved and masked; value not printed."
-      - name: Check out repository
-        uses: actions/checkout@v4
+          echo "Existing Tinode API key read successfully via the dedicated SSM document; value is masked."
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
