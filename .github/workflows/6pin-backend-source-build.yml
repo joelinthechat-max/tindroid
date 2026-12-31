@@ -134,7 +134,7 @@ jobs:
       - name: Apply 6PIN functional repair
         run: |
           set -euo pipefail
-          echo "6f9488f23f3f563f4c2ec14b8e2212d5f87d6ac31dcaed36b752700dd0e76281  6pin-compose-overrides/6pin-functional-repair.patch.gz.b64" | sha256sum -c -
+          echo "add64d077427baead032f1327602c8871ba245bb1b96b58b44c09521028054bb  6pin-compose-overrides/6pin-functional-repair.patch.gz.b64" | sha256sum -c -
           base64 -d 6pin-compose-overrides/6pin-functional-repair.patch.gz.b64 | gzip -dc | patch --batch --forward -p1 -d imported/6PIN
       - name: Inspect login key wiring and startup screens
         run: |
