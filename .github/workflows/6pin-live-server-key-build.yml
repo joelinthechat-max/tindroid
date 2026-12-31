@@ -1,0 +1,150 @@
+name: Build 6PIN APK using the live Tinode server key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: production
+    env:
+      AWS_REGION: eu-north-1
+      AWS_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+    steps:
+      - name: Validate AWS target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$AWS_ROLE_ARN"
+          [[ "$AWS_INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]]
+
+      - name: Obtain temporary AWS credentials through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-north-1
+          role-session-name: SixPinReadTinodeApiKey
+
+      - name: Read the existing Tinode API key from EC2 via SSM
+        id: server-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          COMMAND_ID="$(aws ssm send-command \
+            --document-name AWS-RunShellScript \
+            --instance-ids "$AWS_INSTANCE_ID" \
+            --parameters 'commands=["python3 -c \"import json,re; p=\\\"/etc/tinode/server.conf\\\"; d=json.load(open(p)); found=[]; walk=lambda x: ([found.append(v) for k,v in x.items() if re.sub(r\"[^a-z0-9]\",\"\",k.lower()) in (\"apikey\",\"tinodeapikey\") and isinstance(v,str) and v.strip()] + [walk(v) for v in x.values() if isinstance(v,dict)]); walk(d); print(found[0] if found else \"\")\"']' \
+            --timeout-seconds 60 --max-concurrency 1 --max-errors 0 \
+            --query 'Command.CommandId' --output text)"
+          STATUS="Pending"
+          for attempt in $(seq 1 24); do
+            STATUS="$(aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$AWS_INSTANCE_ID" --query Status --output text 2>/dev/null || true)"
+            case "$STATUS" in
+              Success) break ;;
+              Failed|TimedOut|Cancelled)
+                echo "::error::SSM could not read the Tinode configuration (status: $STATUS)."
+                exit 1 ;;
+            esac
+            sleep 5
+          done
+          test "$STATUS" = "Success" || { echo "::error::Timed out reading Tinode configuration."; exit 1; }
+          API_KEY="$(aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$AWS_INSTANCE_ID" --query StandardOutputContent --output text)"
+          API_KEY="$(printf '%s' "$API_KEY" | tr -d '\r\n')"
+          if [[ -z "$API_KEY" || "$API_KEY" == "None" ]]; then
+            echo "::error::No API key field was found in /etc/tinode/server.conf."
+            exit 1
+          fi
+          echo "::add-mask::$API_KEY"
+          echo "api_key=$API_KEY" >> "$GITHUB_OUTPUT"
+          echo "Existing server API key retrieved and masked; value not printed."
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK 34
+        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Download source archive
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 "https://github.com/joelinthechat-max/tindroid/releases/download/6pin-backend-source-1/6PIN-backend-finished.zip" --output 6PIN-backend-finished.zip
+          echo "44bff5e4cfa92242195070c8e3ff4851afd931d62f5761f96abf3e94a4aa57f6  6PIN-backend-finished.zip" | sha256sum --check
+          mkdir -p imported
+          unzip -q 6PIN-backend-finished.zip -d imported
+          test -f imported/6PIN/gradlew
+          test -f imported/6PIN/app/build.gradle.kts
+
+      - name: Apply existing build compatibility patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("imported/6PIN/app/src/main/java/com/blc/darkchat")
+          gradle_file = Path("imported/6PIN/app/build.gradle.kts")
+          gradle_text = gradle_file.read_text().replace("java.util.Properties()", "Properties()")
+          if "import java.util.Properties" not in gradle_text:
+              gradle_text = "import java.util.Properties\\n" + gradle_text
+          gradle_file.write_text(gradle_text)
+          p = root / "data/TinodeServer.kt"
+          s = p.read_text()
+          s = s.replace('                .ignoreHttpErrors(true)\\n                .get()', '                .ignoreHttpErrors(true)\\n                .execute()')
+          s = s.replace('            ) return@runCatching null\\n\\n            fun meta(selector: String): String? =\\n                response.selectFirst(selector)', '            ) return@runCatching null\\n\\n            val document = response.parse()\\n\\n            fun meta(selector: String): String? =\\n                document.selectFirst(selector)')
+          s = s.replace("response.title().trim()", "document.title().trim()")
+          p.write_text(s)
+          p = root / "ui/components/MessageExtras.kt"
+          s = p.read_text()
+          if "import androidx.compose.ui.draw.clip" not in s:
+              s = s.replace("import androidx.compose.ui.Modifier\\n", "import androidx.compose.ui.Modifier\\nimport androidx.compose.ui.draw.clip\\n", 1)
+          s = s.replace("@Composable\\nfun MessageActionsSheet(", "@OptIn(ExperimentalMaterial3Api::class)\\n@Composable\\nfun MessageActionsSheet(", 1)
+          p.write_text(s)
+          p = root / "ui/screens/ChatScreen.kt"
+          s = p.read_text()
+          imports = ["import androidx.compose.foundation.background","import androidx.compose.foundation.shape.RoundedCornerShape","import androidx.compose.material3.Text","import androidx.compose.ui.unit.sp","import java.text.SimpleDateFormat","import java.util.Calendar","import java.util.Date","import java.util.Locale"]
+          for item in imports:
+              if item not in s:
+                  s = s.replace("import android.widget.Toast\\n", "import android.widget.Toast\\n" + item + "\\n", 1)
+          p.write_text(s)
+          PY
+
+      - name: Add Firebase configuration from Actions secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > imported/6PIN/app/google-services.json
+          fi
+
+      - name: Build APK with the live server key
+        working-directory: imported/6PIN
+        env:
+          TINODE_API_KEY: ${{ steps.server-key.outputs.api_key }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon clean test assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 6PIN-live-server-key-debug-apk
+          path: imported/6PIN/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
