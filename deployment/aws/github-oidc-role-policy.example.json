@@ -14,8 +14,7 @@
       "Sid": "UpdateOnlyTheDedicated6PINDeploymentDocument",
       "Effect": "Allow",
       "Action": [
-        "ssm:UpdateDocument",
-        "ssm:UpdateDocumentDefaultVersion"
+        "ssm:UpdateDocument"
       ],
       "Resource": "arn:aws:ssm:eu-north-1:<AWS_ACCOUNT_ID>:document/6PIN-DeployBackend"
     },
