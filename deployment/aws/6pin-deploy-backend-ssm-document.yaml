@@ -33,45 +33,92 @@ mainSteps:
         - |
           set -eu
 
-          # Restricted read-only operation used only by the production APK build.
-          # It prints the existing API key to SSM command output; callers must
-          # mask it immediately and must never echo it into workflow logs.
+          # Derive the client API key from Tinode's server-side api_key_salt.
+          # Tinode stores the HMAC salt in server.conf, not the client API key.
+          # This reproduces Tinode's official keygen v1 / sequence 1 / ordinary key.
           if [ "{{ Operation }}" = "read-api-key" ]; then
             python3 - <<'PY'
+          import base64
+          import hashlib
+          import hmac
           import json
           import re
           import sys
 
           path = "/etc/tinode/server.conf"
+
+          def strip_json_comments(source):
+              out = []
+              i = 0
+              in_string = False
+              escaped = False
+              while i < len(source):
+                  ch = source[i]
+                  nxt = source[i + 1] if i + 1 < len(source) else ""
+                  if in_string:
+                      out.append(ch)
+                      if escaped:
+                          escaped = False
+                      elif ch == "\\":
+                          escaped = True
+                      elif ch == '"':
+                          in_string = False
+                      i += 1
+                      continue
+                  if ch == '"':
+                      in_string = True
+                      out.append(ch)
+                      i += 1
+                      continue
+                  if ch == "/" and nxt == "/":
+                      i += 2
+                      while i < len(source) and source[i] not in "\r\n":
+                          i += 1
+                      continue
+                  if ch == "/" and nxt == "*":
+                      i += 2
+                      while i + 1 < len(source) and source[i:i+2] != "*/":
+                          if source[i] in "\r\n":
+                              out.append(source[i])
+                          i += 1
+                      i += 2
+                      continue
+                  out.append(ch)
+                  i += 1
+              return "".join(out)
+
           try:
               with open(path, "r", encoding="utf-8") as stream:
-                  config = json.load(stream)
+                  config_text = strip_json_comments(stream.read())
+              config = json.loads(config_text)
           except Exception:
-              print("Unable to parse /etc/tinode/server.conf as JSON.", file=sys.stderr)
+              print("Unable to parse Tinode server.conf as JSON-with-comments.", file=sys.stderr)
               sys.exit(2)
 
-          keys = {"apikey", "tinodeapikey"}
-          matches = []
-
-          def walk(value):
-              if isinstance(value, dict):
-                  for key, child in value.items():
-                      normalized = re.sub(r"[^a-z0-9]", "", str(key).lower())
-                      if normalized in keys and isinstance(child, str) and child.strip():
-                          matches.append(child.strip())
-                      walk(child)
-              elif isinstance(value, list):
-                  for child in value:
-                      walk(child)
-
-          walk(config)
-          if not matches:
-              print("No api_key field found in /etc/tinode/server.conf.", file=sys.stderr)
+          salt_b64 = config.get("api_key_salt") if isinstance(config, dict) else None
+          if not isinstance(salt_b64, str) or not salt_b64.strip():
+              print("No api_key_salt configured in Tinode server.conf.", file=sys.stderr)
               sys.exit(3)
-          if len(set(matches)) != 1:
-              print("Multiple different API-key values found; refusing ambiguous extraction.", file=sys.stderr)
+
+          try:
+              salt = base64.b64decode(salt_b64.strip(), validate=True)
+          except Exception:
+              print("Tinode api_key_salt is not valid standard Base64.", file=sys.stderr)
               sys.exit(4)
-          print(matches[0])
+          if len(salt) != 32:
+              print("Tinode api_key_salt must decode to 32 bytes.", file=sys.stderr)
+              sys.exit(5)
+
+          # Tinode keygen: v1 | appid(0, uint32 LE) | seq(1, uint16 LE)
+          # | isRoot(0) | HMAC-MD5 signature, encoded Base64URL without padding.
+          payload = bytearray(24)
+          payload[0] = 1
+          payload[1:5] = (0).to_bytes(4, "little")
+          payload[5:7] = (1).to_bytes(2, "little")
+          payload[7] = 0
+          payload[8:24] = hmac.new(salt, bytes(payload[:8]), hashlib.md5).digest()
+          api_key = base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+          print(api_key)
           PY
             exit 0
           fi
