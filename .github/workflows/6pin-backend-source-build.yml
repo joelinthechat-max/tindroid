@@ -5,7 +5,7 @@ on:
     branches:
       - 6pin-backend-build
     paths:
-      - '6PIN-backend-finished-sanitized.zip'
+      - '.github/workflows/6pin-backend-source-build.yml'
   workflow_dispatch:
 
 permissions:
@@ -31,13 +31,21 @@ jobs:
       - name: Install Android SDK 34
         run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Unpack uploaded source archive
+      - name: Download source archive from GitHub Release
         shell: bash
         run: |
           set -euo pipefail
-          test -s "6PIN-backend-finished-sanitized.zip"
+          curl --fail --location --retry 3 \
+            "https://github.com/joelinthechat-max/tindroid/releases/download/6pin-backend-source-1/6PIN-backend-finished.zip" \
+            --output 6PIN-backend-finished.zip
+          echo "44bff5e4cfa92242195070c8e3ff4851afd931d62f5761f96abf3e94a4aa57f6  6PIN-backend-finished.zip" | sha256sum --check
+
+      - name: Unpack source archive
+        shell: bash
+        run: |
+          set -euo pipefail
           mkdir -p imported
-          unzip -q "6PIN-backend-finished-sanitized.zip" -d imported
+          unzip -q "6PIN-backend-finished.zip" -d imported
           test -f imported/6PIN/gradlew
           test -f imported/6PIN/app/build.gradle.kts
 
