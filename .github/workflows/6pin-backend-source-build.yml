@@ -51,31 +51,121 @@ jobs:
           test -f imported/6PIN/gradlew
           test -f imported/6PIN/app/build.gradle.kts
 
-      - name: Patch Kotlin DSL Java Properties import
+      - name: Patch source compatibility issues
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("imported/6PIN/app/build.gradle.kts")
+
+          root = Path("imported/6PIN/app/src/main/java/com/blc/darkchat")
+
+          # Kotlin DSL: avoid resolving java.util through Gradle's java extension.
+          gradle_file = Path("imported/6PIN/app/build.gradle.kts")
+          gradle_text = gradle_file.read_text()
+          gradle_text = gradle_text.replace("java.util.Properties()", "Properties()")
+          if "import java.util.Properties" not in gradle_text:
+              gradle_text = "import java.util.Properties\n" + gradle_text
+          gradle_file.write_text(gradle_text)
+
+          # Jsoup .get() returns Document; execute() returns Response, which owns
+          # statusCode/contentType. Parse it once for title and metadata access.
+          p = root / "data/TinodeServer.kt"
           s = p.read_text()
-          s = s.replace("java.util.Properties()", "Properties()")
-          if "import java.util.Properties" not in s:
-              s = "import java.util.Properties\n" + s
+          s = s.replace(
+              '                .ignoreHttpErrors(true)\n                .get()',
+              '                .ignoreHttpErrors(true)\n                .execute()'
+          )
+          s = s.replace(
+              '            ) return@runCatching null\n\n            fun meta(selector: String): String? =\n                response.selectFirst(selector)',
+              '            ) return@runCatching null\n\n            val document = response.parse()\n\n            fun meta(selector: String): String? =\n                document.selectFirst(selector)'
+          )
+          s = s.replace("response.title().trim()", "document.title().trim()")
+          p.write_text(s)
+
+          # Compose draw.clip import and opt-in for ModalBottomSheet.
+          p = root / "ui/components/MessageExtras.kt"
+          s = p.read_text()
+          if "import androidx.compose.ui.draw.clip" not in s:
+              s = s.replace(
+                  "import androidx.compose.ui.Modifier\n",
+                  "import androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.clip\n",
+                  1
+              )
+          s = s.replace(
+              "@Composable\nfun MessageActionsSheet(",
+              "@OptIn(ExperimentalMaterial3Api::class)\n@Composable\nfun MessageActionsSheet(",
+              1
+          )
+          p.write_text(s)
+
+          # Complete the day separators referenced by ChatScreen.
+          p = root / "ui/screens/ChatScreen.kt"
+          s = p.read_text()
+          imports = [
+              "import androidx.compose.foundation.background",
+              "import androidx.compose.foundation.shape.RoundedCornerShape",
+              "import androidx.compose.material3.Text",
+              "import androidx.compose.ui.unit.sp",
+              "import java.text.SimpleDateFormat",
+              "import java.util.Calendar",
+              "import java.util.Date",
+              "import java.util.Locale",
+          ]
+          for item in imports:
+              if item not in s:
+                  s = s.replace("import android.widget.Toast\n", "import android.widget.Toast\n" + item + "\n", 1)
+
+          helpers = '''
+          private fun dayKey(timestamp: Long): String =
+              SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(timestamp))
+
+          private fun dayCalendar(timestamp: Long): Calendar =
+              Calendar.getInstance().apply {
+                  timeInMillis = timestamp
+                  set(Calendar.HOUR_OF_DAY, 0)
+                  set(Calendar.MINUTE, 0)
+                  set(Calendar.SECOND, 0)
+                  set(Calendar.MILLISECOND, 0)
+              }
+
+          private fun dayLabel(timestamp: Long): String {
+              val day = dayCalendar(timestamp)
+              val today = dayCalendar(System.currentTimeMillis())
+              val yesterday = (today.clone() as Calendar).apply {
+                  add(Calendar.DAY_OF_YEAR, -1)
+              }
+              return when {
+                  day.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
+                      day.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR) -> "Today"
+                  day.get(Calendar.YEAR) == yesterday.get(Calendar.YEAR) &&
+                      day.get(Calendar.DAY_OF_YEAR) == yesterday.get(Calendar.DAY_OF_YEAR) -> "Yesterday"
+                  else -> SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date(timestamp))
+              }
+          }
+
+          @Composable
+          private fun DayChip(label: String) {
+              Box(
+                  modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                  contentAlignment = Alignment.Center
+              ) {
+                  Text(
+                      text = label,
+                      color = Color(0xFFBEBEBE),
+                      fontSize = 12.sp,
+                      modifier = Modifier
+                          .clip(RoundedCornerShape(10.dp))
+                          .background(Color(0xFF242424))
+                          .padding(horizontal = 12.dp, vertical = 5.dp)
+                  )
+              }
+          }
+          '''
+          if "private fun dayKey(timestamp: Long)" not in s:
+              s = s.rstrip() + "\n\n" + helpers.strip() + "\n"
           p.write_text(s)
           PY
-
-      - name: Print relevant Kotlin source for build diagnosis
-        shell: bash
-        run: |
-          set -euo pipefail
-          root="imported/6PIN/app/src/main/java/com/blc/darkchat"
-          for file in "$root/data/TinodeServer.kt" "$root/ui/components/MessageExtras.kt" "$root/ui/screens/ChatScreen.kt"; do
-            echo "===== SOURCE: $file ====="
-            nl -ba "$file"
-          done
-          echo "===== SYMBOL SEARCH ====="
-          grep -RInE 'dayKey|dayLabel|DayChip|statusCode|contentType|fun Modifier\.clip|import .*\.clip' "$root" || true
 
       - name: Add Firebase config from Actions secret when available
         shell: bash
