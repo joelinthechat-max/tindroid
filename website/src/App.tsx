@@ -1,4 +1,5 @@
 import OrbitHero from "./components/ui/orbit-cards-hero";
+import FeaturesBento from "./components/ui/features-bento";
 
 export default function App() {
   return (
@@ -12,6 +13,7 @@ export default function App() {
         secondaryCta="Our approach"
         ringSeconds={46}
       />
+      <FeaturesBento />
     </main>
   );
 }
