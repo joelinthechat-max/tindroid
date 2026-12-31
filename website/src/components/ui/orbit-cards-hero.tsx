@@ -188,7 +188,6 @@ export interface OrbitHeroProps {
 }
 
 export function OrbitHero({
-  brand = "6PIN",
   titleLine1 = "Your conversations.",
   titleLine2 = "deserve privacy.",
   subtitle = "A more private way to message the people who matter,\nwith privacy at the centre.",
