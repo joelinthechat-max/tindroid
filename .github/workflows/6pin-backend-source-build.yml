@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - 6pin-backend-build
-    paths:
-      - '.github/workflows/6pin-backend-source-build.yml'
   workflow_dispatch:
 
 permissions:
