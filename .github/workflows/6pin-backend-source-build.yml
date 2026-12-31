@@ -143,6 +143,23 @@ jobs:
           if [[ -n "${TINODE_API_KEY:-}" ]]; then echo "TINODE_API_KEY is set"; else echo "TINODE_API_KEY is EMPTY"; fi
         env:
           TINODE_API_KEY: ${{ secrets.TINODE_API_KEY }}
+      - name: Package patched 6PIN source for feature audit
+        run: |
+          set -euo pipefail
+          mkdir -p source-audit
+          cp -a imported/6PIN/app/src/main source-audit/app-main
+          cp -a imported/6PIN/app/src/test source-audit/app-test 2>/dev/null || true
+          cp imported/6PIN/app/build.gradle.kts source-audit/app-build.gradle.kts
+          cp imported/6PIN/settings.gradle.kts source-audit/settings.gradle.kts
+          cp imported/6PIN/build.gradle.kts source-audit/root-build.gradle.kts
+          find source-audit -type f | sort > source-audit/FILE_INDEX.txt
+      - name: Upload patched 6PIN source audit snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: 6PIN-source-audit
+          path: source-audit/
+          if-no-files-found: error
+          retention-days: 3
       - name: Add Firebase config from Actions secret when available
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
