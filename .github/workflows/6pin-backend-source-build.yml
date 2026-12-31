@@ -51,6 +51,20 @@ jobs:
           test -f imported/6PIN/gradlew
           test -f imported/6PIN/app/build.gradle.kts
 
+      - name: Patch Kotlin DSL Java Properties import
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("imported/6PIN/app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace("java.util.Properties()", "Properties()")
+          if "import java.util.Properties" not in s:
+              s = "import java.util.Properties\n" + s
+          p.write_text(s)
+          PY
+
       - name: Add Firebase config from Actions secret when available
         shell: bash
         env:
