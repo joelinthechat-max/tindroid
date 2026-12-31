@@ -45,22 +45,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aws ssm update-document \
+          LATEST_VERSION="$(aws ssm update-document \
             --name 6PIN-DeployBackend \
             --document-version "\$LATEST" \
             --document-format YAML \
-            --content file://deployment/aws/6pin-deploy-backend-ssm-document.yaml
-          LATEST_VERSION="$(aws ssm describe-document \
-            --name 6PIN-DeployBackend \
-            --query 'Document.LatestVersion' --output text)"
-          aws ssm update-document-default-version \
-            --name 6PIN-DeployBackend \
-            --document-version "$LATEST_VERSION"
-          DEFAULT_VERSION="$(aws ssm describe-document \
-            --name 6PIN-DeployBackend \
-            --query 'Document.DefaultVersion' --output text)"
-          test "$DEFAULT_VERSION" = "$LATEST_VERSION"
-          echo "Activated restricted 6PIN-DeployBackend SSM document version $DEFAULT_VERSION."
+            --content file://deployment/aws/6pin-deploy-backend-ssm-document.yaml \
+            --query 'DocumentDescription.LatestVersion' --output text)"
+          test -n "$LATEST_VERSION"
+          echo "Created restricted 6PIN-DeployBackend SSM document version $LATEST_VERSION; the production default version is unchanged."
 
       - name: Read the existing Tinode API key through the dedicated SSM document
         id: server-key
@@ -80,6 +72,7 @@ jobs:
           )"
           COMMAND_ID="$(aws ssm send-command \
             --document-name 6PIN-DeployBackend \
+            --document-version "\$LATEST" \
             --instance-ids "$AWS_INSTANCE_ID" \
             --parameters "$PARAMETERS" \
             --timeout-seconds 120 --max-concurrency 1 --max-errors 0 \
