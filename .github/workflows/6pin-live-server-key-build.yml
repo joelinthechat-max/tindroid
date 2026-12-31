@@ -1,6 +1,11 @@
 name: Build 6PIN APK using the live Tinode server key
 
 on:
+  push:
+    branches:
+      - 6pin-backend-build
+    paths:
+      - '.github/workflows/6pin-live-server-key-build.yml'
   workflow_dispatch:
 
 permissions:
