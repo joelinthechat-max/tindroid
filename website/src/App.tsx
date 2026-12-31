@@ -1,3 +1,4 @@
+import MobileResponsive from "./components/ui/mobile-responsive";
 import OrbitHero from "./components/ui/orbit-cards-hero";
 import FeaturesBento from "./components/ui/features-bento";
 import PrivacyExperience from "./components/ui/privacy-experience";
@@ -30,6 +31,7 @@ export default function App() {
       <FaqSection />
       <BrandStory />
       <ClosingCtaFooter />
+      <MobileResponsive />
     </main>
   );
 }
