@@ -18,157 +18,101 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Java 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-
       - name: Install Android SDK 34
         run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
-
       - name: Download source archive from GitHub Release
-        shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 \
-            "https://github.com/joelinthechat-max/tindroid/releases/download/6pin-backend-source-1/6PIN-backend-finished.zip" \
-            --output 6PIN-backend-finished.zip
+          curl --fail --location --retry 3 "https://github.com/joelinthechat-max/tindroid/releases/download/6pin-backend-source-1/6PIN-backend-finished.zip" --output 6PIN-backend-finished.zip
           echo "44bff5e4cfa92242195070c8e3ff4851afd931d62f5761f96abf3e94a4aa57f6  6PIN-backend-finished.zip" | sha256sum --check
-
       - name: Unpack source archive
-        shell: bash
         run: |
           set -euo pipefail
           mkdir -p imported
-          unzip -q "6PIN-backend-finished.zip" -d imported
+          unzip -q 6PIN-backend-finished.zip -d imported
           test -f imported/6PIN/gradlew
           test -f imported/6PIN/app/build.gradle.kts
-
-      - name: Patch source compatibility issues
-        shell: bash
+      - name: Patch known source compatibility issues
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-
           root = Path("imported/6PIN/app/src/main/java/com/blc/darkchat")
-
-          # Kotlin DSL: avoid resolving java.util through Gradle's java extension.
           gradle_file = Path("imported/6PIN/app/build.gradle.kts")
-          gradle_text = gradle_file.read_text()
-          gradle_text = gradle_text.replace("java.util.Properties()", "Properties()")
+          gradle_text = gradle_file.read_text().replace("java.util.Properties()", "Properties()")
           if "import java.util.Properties" not in gradle_text:
               gradle_text = "import java.util.Properties\n" + gradle_text
           gradle_file.write_text(gradle_text)
-
-          # Jsoup .get() returns Document; execute() returns Response, which owns
-          # statusCode/contentType. Parse it once for title and metadata access.
           p = root / "data/TinodeServer.kt"
           s = p.read_text()
-          s = s.replace(
-              '                .ignoreHttpErrors(true)\n                .get()',
-              '                .ignoreHttpErrors(true)\n                .execute()'
-          )
-          s = s.replace(
-              '            ) return@runCatching null\n\n            fun meta(selector: String): String? =\n                response.selectFirst(selector)',
-              '            ) return@runCatching null\n\n            val document = response.parse()\n\n            fun meta(selector: String): String? =\n                document.selectFirst(selector)'
-          )
+          s = s.replace('                .ignoreHttpErrors(true)\n                .get()', '                .ignoreHttpErrors(true)\n                .execute()')
+          s = s.replace('            ) return@runCatching null\n\n            fun meta(selector: String): String? =\n                response.selectFirst(selector)', '            ) return@runCatching null\n\n            val document = response.parse()\n\n            fun meta(selector: String): String? =\n                document.selectFirst(selector)')
           s = s.replace("response.title().trim()", "document.title().trim()")
           p.write_text(s)
-
-          # Compose draw.clip import and opt-in for ModalBottomSheet.
           p = root / "ui/components/MessageExtras.kt"
           s = p.read_text()
           if "import androidx.compose.ui.draw.clip" not in s:
-              s = s.replace(
-                  "import androidx.compose.ui.Modifier\n",
-                  "import androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.clip\n",
-                  1
-              )
-          s = s.replace(
-              "@Composable\nfun MessageActionsSheet(",
-              "@OptIn(ExperimentalMaterial3Api::class)\n@Composable\nfun MessageActionsSheet(",
-              1
-          )
+              s = s.replace("import androidx.compose.ui.Modifier\n", "import androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.clip\n", 1)
+          s = s.replace("@Composable\nfun MessageActionsSheet(", "@OptIn(ExperimentalMaterial3Api::class)\n@Composable\nfun MessageActionsSheet(", 1)
           p.write_text(s)
-
-          # Complete the day separators referenced by ChatScreen.
           p = root / "ui/screens/ChatScreen.kt"
           s = p.read_text()
-          imports = [
-              "import androidx.compose.foundation.background",
-              "import androidx.compose.foundation.shape.RoundedCornerShape",
-              "import androidx.compose.material3.Text",
-              "import androidx.compose.ui.unit.sp",
-              "import java.text.SimpleDateFormat",
-              "import java.util.Calendar",
-              "import java.util.Date",
-              "import java.util.Locale",
-          ]
+          imports = ["import androidx.compose.foundation.background","import androidx.compose.foundation.shape.RoundedCornerShape","import androidx.compose.material3.Text","import androidx.compose.ui.unit.sp","import java.text.SimpleDateFormat","import java.util.Calendar","import java.util.Date","import java.util.Locale"]
           for item in imports:
               if item not in s:
                   s = s.replace("import android.widget.Toast\n", "import android.widget.Toast\n" + item + "\n", 1)
-
           helpers = '''
           private fun dayKey(timestamp: Long): String =
               SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(timestamp))
-
-          private fun dayCalendar(timestamp: Long): Calendar =
-              Calendar.getInstance().apply {
-                  timeInMillis = timestamp
-                  set(Calendar.HOUR_OF_DAY, 0)
-                  set(Calendar.MINUTE, 0)
-                  set(Calendar.SECOND, 0)
-                  set(Calendar.MILLISECOND, 0)
-              }
-
+          private fun dayCalendar(timestamp: Long): Calendar = Calendar.getInstance().apply {
+              timeInMillis = timestamp
+              set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+          }
           private fun dayLabel(timestamp: Long): String {
-              val day = dayCalendar(timestamp)
-              val today = dayCalendar(System.currentTimeMillis())
-              val yesterday = (today.clone() as Calendar).apply {
-                  add(Calendar.DAY_OF_YEAR, -1)
-              }
+              val day = dayCalendar(timestamp); val today = dayCalendar(System.currentTimeMillis())
+              val yesterday = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
               return when {
-                  day.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
-                      day.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR) -> "Today"
-                  day.get(Calendar.YEAR) == yesterday.get(Calendar.YEAR) &&
-                      day.get(Calendar.DAY_OF_YEAR) == yesterday.get(Calendar.DAY_OF_YEAR) -> "Yesterday"
+                  day.get(Calendar.YEAR) == today.get(Calendar.YEAR) && day.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR) -> "Today"
+                  day.get(Calendar.YEAR) == yesterday.get(Calendar.YEAR) && day.get(Calendar.DAY_OF_YEAR) == yesterday.get(Calendar.DAY_OF_YEAR) -> "Yesterday"
                   else -> SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date(timestamp))
               }
           }
-
-          @Composable
-          private fun DayChip(label: String) {
-              Box(
-                  modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                  contentAlignment = Alignment.Center
-              ) {
-                  Text(
-                      text = label,
-                      color = Color(0xFFBEBEBE),
-                      fontSize = 12.sp,
-                      modifier = Modifier
-                          .clip(RoundedCornerShape(10.dp))
-                          .background(Color(0xFF242424))
-                          .padding(horizontal = 12.dp, vertical = 5.dp)
-                  )
+          @Composable private fun DayChip(label: String) {
+              Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                  Text(label, color = Color(0xFFBEBEBE), fontSize = 12.sp,
+                      modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF242424)).padding(horizontal = 12.dp, vertical = 5.dp))
               }
           }
           '''
-          if "private fun dayKey(timestamp: Long)" not in s:
-              s = s.rstrip() + "\n\n" + helpers.strip() + "\n"
+          if "private fun dayKey(timestamp: Long)" not in s: s = s.rstrip() + "\n\n" + helpers.strip() + "\n"
           p.write_text(s)
           PY
-
+      - name: Inspect login key wiring and startup screens
+        run: |
+          set -euo pipefail
+          echo "===== SERVER KEY CONFIG REFERENCES (values redacted) ====="
+          grep -RInE 'TINODE_API_KEY|SERVER_KEY|serverKey|apiKey|BuildConfig\.' imported/6PIN/app/src/main/java imported/6PIN/app/build.gradle.kts | head -180 || true
+          echo "===== STARTUP / ANIMATION SOURCE FILES ====="
+          find imported/6PIN/app/src/main/java -type f | grep -Ei 'splash|welcome|intro|loading|animation|launch|onboard|login' | sort | while read f; do
+            echo "===== $f ====="
+            sed -n '1,260p' "$f"
+          done
+          echo "===== GRADLE KEY CONFIG ====="
+          grep -n -C 5 -E 'TINODE_API_KEY|SERVER_KEY|serverKey|apiKey|buildConfigField' imported/6PIN/app/build.gradle.kts || true
+          echo "===== KEY SECRET PRESENT ====="
+          if [[ -n "${TINODE_API_KEY:-}" ]]; then echo "TINODE_API_KEY is set"; else echo "TINODE_API_KEY is EMPTY"; fi
+        env:
+          TINODE_API_KEY: ${{ secrets.TINODE_API_KEY }}
       - name: Add Firebase config from Actions secret when available
-        shell: bash
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
@@ -177,9 +121,8 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON" > imported/6PIN/app/google-services.json
             echo "Firebase config supplied from Actions secret."
           else
-            echo "::warning::GOOGLE_SERVICES_JSON is not configured. APK will compile without FCM Firebase configuration."
+            echo "::warning::GOOGLE_SERVICES_JSON is not configured."
           fi
-
       - name: Run unit tests and build debug APK
         working-directory: imported/6PIN
         env:
@@ -188,7 +131,6 @@ jobs:
           set -euo pipefail
           chmod +x gradlew
           ./gradlew --no-daemon clean test assembleDebug
-
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
