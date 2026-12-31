@@ -50,6 +50,27 @@ jobs:
           if "import java.util.Properties" not in gradle_text:
               gradle_text = "import java.util.Properties\n" + gradle_text
           gradle_file.write_text(gradle_text)
+          # Welcome layout: avoid a weighted spacer inside a potentially unbounded parent.
+          # This previously pushed the welcome copy and Continue button off-screen,
+          # leaving only the animated PIN mark visible on some devices.
+          p = root / "ui/screens/WelcomeScreen.kt"
+          s = p.read_text()
+          s = s.replace(
+              "Box(Modifier.fillMaxWidth().height(360.dp), contentAlignment = Alignment.Center)",
+              "Box(Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 300.dp), contentAlignment = Alignment.Center)"
+          )
+          s = s.replace("Spacer(Modifier.weight(1f))", "Spacer(Modifier.height(28.dp))")
+          p.write_text(s)
+
+          # Explain the missing API-key state in ordinary language. Do not invent a key.
+          for p in root.rglob("*.kt"):
+              s = p.read_text()
+              s = s.replace(
+                  "This build is missing its server key.",
+                  "6PIN cannot connect yet because this build is missing its server connection key. Please contact the 6PIN team to configure it."
+              )
+              p.write_text(s)
+
           p = root / "data/TinodeServer.kt"
           s = p.read_text()
           s = s.replace('                .ignoreHttpErrors(true)\n                .get()', '                .ignoreHttpErrors(true)\n                .execute()')
