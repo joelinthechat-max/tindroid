@@ -132,7 +132,7 @@ jobs:
       - name: Apply branch-tracked 6PIN app fixes
         run: |
           set -euo pipefail
-          echo "27a0fd5c4be258189e9a9472816869b8802104aa4e45ad8e7dfa186f781da860  6pin-compose-overrides/6pin-app-fixes.patch.gz.b64" | sha256sum -c -
+          echo "55a6e6ba82d5cf94624f5921a6ab81acfd6a4fcd8a45f7d43199fc22d23f836e  6pin-compose-overrides/6pin-app-fixes.patch.gz.b64" | sha256sum -c -
           base64 -d 6pin-compose-overrides/6pin-app-fixes.patch.gz.b64 | gzip -dc | patch --batch --forward -p1 -d imported/6PIN
       - name: Apply existing proven source compatibility patches
         run: |
