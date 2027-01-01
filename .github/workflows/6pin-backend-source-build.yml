@@ -148,6 +148,18 @@ jobs:
           set -euo pipefail
           echo "2f3501bfc8a9243d4f213e0539a9698e0cb3c602465880856c46b8b2ba506481  6pin-compose-overrides/6pin-media-playback-fixes.patch.gz.b64" | sha256sum -c -
           base64 -d 6pin-compose-overrides/6pin-media-playback-fixes.patch.gz.b64 | gzip -dc | patch --batch --forward -p1 -d imported/6PIN
+      - name: Package fully patched source tree for engineering review
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -C imported -czf "$RUNNER_TEMP/6PIN-fully-patched-source.tar.gz" --exclude='6PIN/.gradle' --exclude='6PIN/**/build' 6PIN
+      - name: Upload fully patched source tree
+        uses: actions/upload-artifact@v4
+        with:
+          name: 6PIN-fully-patched-source
+          path: ${{ runner.temp }}/6PIN-fully-patched-source.tar.gz
+          if-no-files-found: error
+          retention-days: 3
       - name: Inspect login key wiring and startup screens
         run: |
           set -euo pipefail
