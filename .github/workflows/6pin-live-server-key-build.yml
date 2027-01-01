@@ -241,7 +241,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "7e0b23abf21c16cdd2a17b5f03c6110bd2f4c4bd6aa58c08c8fbbd382d3f16ea  6pin-compose-overrides/6pin-searchfield-call-fix.patch" | sha256sum -c -
+          echo "7cfde37f2af89a5705d750dc7e078ec6020565d21326e0e513ece8dbb061fb21  6pin-compose-overrides/6pin-searchfield-call-fix.patch" | sha256sum -c -
           patch --batch --forward -p1 -d imported/6PIN < 6pin-compose-overrides/6pin-searchfield-call-fix.patch
       - name: Add Firebase configuration from Actions secret
         env:
