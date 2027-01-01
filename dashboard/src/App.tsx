@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity, AlertCircle, ArrowRight, ArrowUpRight, Bell, BookOpen, CheckCheck, CheckCircle2,
@@ -51,7 +52,7 @@ const descriptions:Record<View,string>={
  "Settings":"Set the standards and preferences for the 6PIN platform."
 };
 function Avatar({initials,color="slate",size="md"}:{initials:string;color?:string;size?:"sm"|"md"|"lg"}){return <span className={"avatar avatar-"+color+" avatar-"+size}>{initials}</span>}
-function Status({children,tone="neutral"}:{children:React.ReactNode;tone?:string}){return <span className={"status status-"+tone}><i/>{children}</span>}
+function Status({children,tone="neutral"}:{children:ReactNode;tone?:string}){return <span className={"status status-"+tone}><i/>{children}</span>}
 function StatCard({label,value,change,icon:Icon,accent="red",note}:{label:string;value:string;change:string;icon:LucideIcon;accent?:string;note:string}){return <article className="stat-card"><div className="stat-top"><span className={"stat-icon stat-icon-"+accent}><Icon size={17}/></span><span className="stat-note">{note}</span></div><div className="stat-value">{value}</div><div className="stat-bottom"><span>{label}</span><span className="stat-change">{change}</span></div></article>}
 export default function App(){
  const [active,setActive]=useState<View>("Overview"),[mobileNav,setMobileNav]=useState(false),[tickets,setTickets]=useState(initialTickets),[selectedId,setSelectedId]=useState("SUP-1048"),[ticketQuery,setTicketQuery]=useState(""),[ticketFilter,setTicketFilter]=useState("All"),[channelFilter,setChannelFilter]=useState("All channels"),[reply,setReply]=useState(""),[userQuery,setUserQuery]=useState(""),[toast,setToast]=useState(""),[expanded,setExpanded]=useState("");
