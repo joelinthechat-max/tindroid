@@ -33,6 +33,13 @@ jobs:
           set -euo pipefail
           curl --fail --location --retry 3 "https://github.com/joelinthechat-max/tindroid/releases/download/6pin-backend-source-1/6PIN-backend-finished.zip" --output 6PIN-backend-finished.zip
           echo "44bff5e4cfa92242195070c8e3ff4851afd931d62f5761f96abf3e94a4aa57f6  6PIN-backend-finished.zip" | sha256sum --check
+      - name: Upload pinned baseline source archive for reproducible source review
+        uses: actions/upload-artifact@v4
+        with:
+          name: 6PIN-pinned-baseline-source
+          path: 6PIN-backend-finished.zip
+          if-no-files-found: error
+          retention-days: 3
       - name: Unpack source archive
         run: |
           set -euo pipefail
