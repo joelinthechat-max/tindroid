@@ -152,7 +152,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "d0a280a52117147a44de632905e801144e761435639c8808b228190a31f8ecd7  6pin-compose-overrides/6pin-product-feature-upgrade.patch.xz.b64" | sha256sum -c -
+          echo "2d60f3dc82ed0f45624e80294c773c0074779b0e910d24512acfee55895840ad  6pin-compose-overrides/6pin-product-feature-upgrade.patch.xz.b64" | sha256sum -c -
           base64 -d 6pin-compose-overrides/6pin-product-feature-upgrade.patch.xz.b64 | xz -dc | patch --batch --forward -p1 -d imported/6PIN
       - name: Package fully patched source tree for engineering review
         shell: bash
