@@ -237,6 +237,12 @@ jobs:
           set -euo pipefail
           echo "2d60f3dc82ed0f45624e80294c773c0074779b0e910d24512acfee55895840ad  6pin-compose-overrides/6pin-product-feature-upgrade.patch.xz.b64" | sha256sum -c -
           base64 -d 6pin-compose-overrides/6pin-product-feature-upgrade.patch.xz.b64 | xz -dc | awk '/^--- .*\.orig([[:space:]]|$)/ { skip=1; next } /^--- / && skip { skip=0 } !skip { print }' | patch --batch --forward -p1 -d imported/6PIN
+      - name: Fix SearchField callback argument binding
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "7e0b23abf21c16cdd2a17b5f03c6110bd2f4c4bd6aa58c08c8fbbd382d3f16ea  6pin-compose-overrides/6pin-searchfield-call-fix.patch" | sha256sum -c -
+          patch --batch --forward -p1 -d imported/6PIN < 6pin-compose-overrides/6pin-searchfield-call-fix.patch
       - name: Add Firebase configuration from Actions secret
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
