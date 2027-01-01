@@ -236,7 +236,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "2d60f3dc82ed0f45624e80294c773c0074779b0e910d24512acfee55895840ad  6pin-compose-overrides/6pin-product-feature-upgrade.patch.xz.b64" | sha256sum -c -
-          base64 -d 6pin-compose-overrides/6pin-product-feature-upgrade.patch.xz.b64 | xz -dc | awk '/^diff .*\\.orig([[:space:]]|$)/ { skip=1; next } /^diff / { skip=0 } !skip { print }' | patch --batch --forward -p1 -d imported/6PIN
+          base64 -d 6pin-compose-overrides/6pin-product-feature-upgrade.patch.xz.b64 | xz -dc | awk '/^--- .*\\.orig([[:space:]]|$)/ { skip=1; next } /^--- / && skip { skip=0 } !skip { print }' | patch --batch --forward -p1 -d imported/6PIN
       - name: Add Firebase configuration from Actions secret
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
