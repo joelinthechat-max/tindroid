@@ -1,0 +1,22 @@
+--- a/app/src/main/java/com/blc/darkchat/ui/screens/MainTabs.kt
++++ b/app/src/main/java/com/blc/darkchat/ui/screens/MainTabs.kt
+@@ -183,7 +183,7 @@
+     }
+ 
+     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+-        SearchField(query) { query = it }
++        SearchField(query = query, onChange = { query = it })
+         Text(
+             "Find people using a 4–24 character username. Official 6PIN ID lookup will be powered by the 6PIN directory.",
+             color = Muted, fontSize = 11.sp, fontFamily = Sen,
+--- a/app/src/main/java/com/blc/darkchat/ui/screens/NewChatSheet.kt
++++ b/app/src/main/java/com/blc/darkchat/ui/screens/NewChatSheet.kt
+@@ -97,7 +97,7 @@
+                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                 )
+             }
+-            SearchField(query) { query = it }
++            SearchField(query = query, onChange = { query = it })
+             Text(
+                 "Search using a 4–24 character username. Official 6PIN ID lookup will connect to the 6PIN directory when it launches.",
+                 color = Muted, fontSize = 11.sp, fontFamily = Sen,
