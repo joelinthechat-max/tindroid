@@ -149,6 +149,107 @@ button,a{-webkit-tap-highlight-color:transparent}
   .footer-col{gap:10px}
 }
 
+
+/* Readability pass: mobile text should be comfortably readable without zooming. */
+@media(max-width:700px){
+  .oh{height:calc(981px * var(--oh-s,.42) + 68px)!important;min-height:490px!important}
+  .oh .oh-stage{transform:scale(var(--oh-s,.42)) translateX(-50%)!important}
+  .oh-mobile-nav{height:42px}
+  .oh-mobile-brand{height:39px;width:120px}
+  .oh-mobile-links a{min-height:42px;padding:0 14px;font-size:12px}
+
+  .fb-heading h2,.pv-heading h2,.hiw-head h2,.exp-head h2,.sec-head h2,.pc-head h2,.faq-head h2,.brand-story-head h2{
+    font-size:clamp(36px,9.5vw,48px)!important;line-height:1.04!important;letter-spacing:-.045em
+  }
+  .fb-heading>p:last-child,.pv-heading>p:last-child,.hiw-intro,.exp-head p,.sec-intro,.pc-intro,.faq-intro,.brand-story-head>p{
+    font-size:16px!important;line-height:1.7!important
+  }
+  .fb-eyebrow,.pv-kicker,.hiw-kicker,.exp-kicker,.sec-kicker,.pc-kicker,.faq-kicker,.brand-story-kicker{
+    font-size:12px!important;letter-spacing:.12em
+  }
+  .fb-card-main h3{font-size:clamp(30px,8vw,38px)!important;line-height:1.05}
+  .fb-card h3{font-size:24px!important;line-height:1.12}
+  .fb-card p,.fb-main-copy p{font-size:15px!important;line-height:1.65!important}
+  .fb-file-label b,.fb-profile-label b{font-size:13px!important}
+  .fb-file-label small{font-size:11px!important}
+
+  .pv-selector-copy b{font-size:14px!important}
+  .pv-selector-copy small{font-size:12px!important;line-height:1.45}
+  .pv-selector-number{font-size:11px!important}
+  .pv-detail-label{font-size:12px!important}
+  .pv-detail h3{font-size:27px!important}
+  .pv-detail p{font-size:15px!important;line-height:1.7!important}
+  .pv-node-label b{font-size:11px!important}
+  .pv-node-label small{font-size:10px!important}
+  .pv-status{font-size:10px!important;line-height:1.4}
+
+  .hiw-step{padding:14px 5px!important;min-height:58px}
+  .hiw-step-copy strong{font-size:15px!important}
+  .hiw-step-copy small{font-size:13px!important;line-height:1.5!important}
+  .hiw-num{font-size:12px!important}
+  .hiw-foot{font-size:13px!important}
+  .hiw-phone-label,.hiw-phone-top,.hiw-top{font-size:11px!important}
+  .hiw-phone-title{font-size:21px!important;line-height:1.15}
+  .hiw-phone-sub{font-size:13px!important;line-height:1.5!important}
+  .hiw-pill{font-size:12px!important;line-height:1.35}
+  .hiw-pill span{font-size:11px!important}
+  .hiw-person b{font-size:11px!important}
+  .hiw-person small{font-size:10px!important}
+
+  .exp-tab{font-size:12px!important;min-height:44px}
+  .exp-brand,.exp-list-title{font-size:12px!important}
+  .exp-person-copy b,.exp-group b,.exp-file-copy b{font-size:11px!important}
+  .exp-person-copy small,.exp-group small,.exp-file-copy small{font-size:10px!important;line-height:1.4}
+  .exp-msg{font-size:11px!important;line-height:1.5!important}
+  .exp-msg-meta,.exp-day,.exp-time{font-size:10px!important}
+  .exp-pref{font-size:12px!important}
+  .exp-note,.exp-state{font-size:12px!important;line-height:1.55!important}
+
+  .sec-choice-copy strong{font-size:14px!important;line-height:1.25}
+  .sec-choice-copy small{font-size:12px!important;line-height:1.4}
+  .sec-number,.sec-node{font-size:10px!important}
+  .sec-principle{font-size:13px!important;line-height:1.55}
+  .sec-copy h3{font-size:clamp(26px,7vw,32px)!important}
+  .sec-copy p{font-size:15px!important;line-height:1.7!important}
+  .sec-tech li{font-size:11px!important}
+  .sec-disclosure{font-size:12px!important;line-height:1.65!important}
+  .sec-footline{font-size:10px!important}
+
+  .pc-item-copy strong{font-size:14px!important}
+  .pc-item-copy small{font-size:12px!important;line-height:1.45}
+  .pc-node{font-size:10px!important}
+  .pc-copy h3{font-size:clamp(26px,7vw,32px)!important}
+  .pc-copy p{font-size:15px!important;line-height:1.7!important}
+  .pc-note{font-size:12px!important;line-height:1.5}
+  .pc-disclosure{font-size:12px!important;line-height:1.65!important}
+  .pc-bottomline{font-size:10px!important}
+
+  .faq-question strong{font-size:15px!important;line-height:1.4}
+  .faq-answer p{font-size:15px!important;line-height:1.7!important}
+  .faq-bottom{font-size:12px!important;line-height:1.5}
+  .faq-aside p{font-size:14px!important;line-height:1.6}
+
+  .brand-discipline h3{font-size:16px!important}
+  .brand-discipline p,.brand-lead-name p,.jet-parent-copy p{font-size:15px!important;line-height:1.7!important}
+  .brand-lead-name h3,.jet-parent-copy h3{font-size:20px!important}
+  .jet-label{font-size:12px!important}
+
+  .cta h2{font-size:clamp(38px,10vw,52px)!important;line-height:1.02!important}
+  .cta-copy{font-size:16px!important;line-height:1.7!important}
+  .cta-note{font-size:13px!important;line-height:1.6!important}
+  .cta-button{min-height:50px!important;padding:0 18px!important;font-size:14px!important}
+  .footer-brand-copy{font-size:14px!important;line-height:1.65!important}
+  .footer-col h3{font-size:12px!important}
+  .footer-col a{font-size:14px!important;line-height:1.5!important}
+  .footer-bottom{font-size:12px!important;line-height:1.6!important}
+}
+@media(max-width:420px){
+  .oh{height:calc(981px * var(--oh-s,.42) + 68px)!important;min-height:490px!important}
+  .oh-mobile-links a{font-size:11px!important}
+  .fb-card{padding:19px}
+  .exp-tab{font-size:11px!important;padding:8px 6px}
+}
+
 @media(prefers-reduced-motion:reduce){
   .oh .orb,.oh-mobile-links a,.exp-tab,.brand-reveal img{animation:none!important;transition:none!important}
 }
