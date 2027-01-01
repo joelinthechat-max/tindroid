@@ -148,6 +148,12 @@ jobs:
           set -euo pipefail
           echo "2f3501bfc8a9243d4f213e0539a9698e0cb3c602465880856c46b8b2ba506481  6pin-compose-overrides/6pin-media-playback-fixes.patch.gz.b64" | sha256sum -c -
           base64 -d 6pin-compose-overrides/6pin-media-playback-fixes.patch.gz.b64 | gzip -dc | patch --batch --forward -p1 -d imported/6PIN
+      - name: Apply 6PIN product feature and reliability upgrade
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "d0a280a52117147a44de632905e801144e761435639c8808b228190a31f8ecd7  6pin-compose-overrides/6pin-product-feature-upgrade.patch.xz.b64" | sha256sum -c -
+          base64 -d 6pin-compose-overrides/6pin-product-feature-upgrade.patch.xz.b64 | xz -dc | patch --batch --forward -p1 -d imported/6PIN
       - name: Package fully patched source tree for engineering review
         shell: bash
         run: |
