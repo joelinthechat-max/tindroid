@@ -16,6 +16,7 @@ jobs:
   inspect:
     name: Verify AWS OIDC and Tinode host (read-only)
     runs-on: ubuntu-latest
+    environment: 6pin-backend-build
     timeout-minutes: 10
     steps:
       - name: Validate deployment variables
