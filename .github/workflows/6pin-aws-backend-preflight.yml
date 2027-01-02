@@ -18,16 +18,17 @@ jobs:
     runs-on: ubuntu-latest
     environment: 6pin-backend-build
     timeout-minutes: 10
+    env:
+      # Accept either Actions Variables or Actions Secrets. Values are never printed.
+      AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN || secrets.AWS_DEPLOY_ROLE_ARN }}
+      AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID || secrets.AWS_INSTANCE_ID }}
     steps:
-      - name: Validate deployment variables
+      - name: Validate deployment configuration
         shell: bash
-        env:
-          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
         run: |
           set -euo pipefail
           if [[ -z "$AWS_DEPLOY_ROLE_ARN" || -z "$AWS_INSTANCE_ID" ]]; then
-            echo "::error::Set repository/environment variables AWS_DEPLOY_ROLE_ARN and AWS_INSTANCE_ID. Do not put credentials in variables."
+            echo "::error::AWS deployment configuration is not available to this workflow. Check the 6pin-backend-build environment's Variables and Secrets."
             exit 1
           fi
           if [[ ! "$AWS_DEPLOY_ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/.+ ]]; then
@@ -42,15 +43,12 @@ jobs:
       - name: Configure AWS credentials using GitHub OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
           aws-region: eu-north-1
           role-session-name: 6pin-backend-readonly-preflight
 
       - name: Check SSM managed-instance status
-        id: ssm
         shell: bash
-        env:
-          AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
         run: |
           set -euo pipefail
           aws sts get-caller-identity --query '{Account:Account,Arn:Arn}' --output json
@@ -60,8 +58,6 @@ jobs:
             --output table
 
       - name: Inspect Tinode process and service metadata (read-only)
-        env:
-          AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
         shell: bash
         run: |
           set -euo pipefail
