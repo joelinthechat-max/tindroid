@@ -16,7 +16,7 @@ jobs:
   inspect:
     name: Verify AWS OIDC and Tinode host (read-only)
     runs-on: ubuntu-latest
-    environment: 6pin-backend-build
+    environment: production
     timeout-minutes: 10
     env:
       # Accept either Actions Variables or Actions Secrets. Values are never printed.
@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$AWS_DEPLOY_ROLE_ARN" || -z "$AWS_INSTANCE_ID" ]]; then
-            echo "::error::AWS deployment configuration is not available to this workflow. Check the 6pin-backend-build environment's Variables and Secrets."
+            echo "::error::AWS deployment configuration is not available to this workflow. Check the production environment's Variables and Secrets for AWS_DEPLOY_ROLE_ARN and AWS_INSTANCE_ID."
             exit 1
           fi
           if [[ ! "$AWS_DEPLOY_ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/.+ ]]; then
