@@ -1,0 +1,78 @@
+name: 6PIN AWS backend preflight (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  inspect:
+    name: Verify AWS OIDC and Tinode host (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate deployment variables
+        shell: bash
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$AWS_DEPLOY_ROLE_ARN" || -z "$AWS_INSTANCE_ID" ]]; then
+            echo "::error::Set repository/environment variables AWS_DEPLOY_ROLE_ARN and AWS_INSTANCE_ID. Do not put credentials in variables."
+            exit 1
+          fi
+          if [[ ! "$AWS_DEPLOY_ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/.+ ]]; then
+            echo "::error::AWS_DEPLOY_ROLE_ARN is not a valid IAM role ARN."
+            exit 1
+          fi
+          if [[ ! "$AWS_INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]]; then
+            echo "::error::AWS_INSTANCE_ID is not a valid EC2 instance ID."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials using GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-north-1
+          role-session-name: 6pin-backend-readonly-preflight
+
+      - name: Check SSM managed-instance status
+        id: ssm
+        shell: bash
+        env:
+          AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+          aws sts get-caller-identity --query '{Account:Account,Arn:Arn}' --output json
+          aws ssm describe-instance-information \
+            --filters "Key=InstanceIds,Values=$AWS_INSTANCE_ID" \
+            --query 'InstanceInformationList[].{InstanceId:InstanceId,PingStatus:PingStatus,PlatformName:PlatformName,PlatformVersion:PlatformVersion,AgentVersion:AgentVersion}' \
+            --output table
+
+      - name: Inspect Tinode process and service metadata (read-only)
+        env:
+          AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          COMMAND_ID="$(aws ssm send-command \
+            --instance-ids "$AWS_INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "6PIN read-only Tinode deployment preflight" \
+            --parameters 'commands=["set -eu","echo === OS ===","uname -srm","echo === TINODE SERVICES ===","systemctl list-units --type=service --all --no-legend | grep -i tinode || true","echo === TINODE PROCESSES ===","ps -eo comm,args | grep -i [t]inode || true","echo === CONTAINERS ===","if command -v docker >/dev/null 2>&1; then docker ps --format \"table {{.Names}}\\t{{.Image}}\\t{{.Status}}\"; else echo docker-not-installed; fi"]' \
+            --query 'Command.CommandId' --output text)"
+          echo "SSM command accepted; waiting for read-only inspection."
+          aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "$AWS_INSTANCE_ID"
+          aws ssm get-command-invocation \
+            --command-id "$COMMAND_ID" \
+            --instance-id "$AWS_INSTANCE_ID" \
+            --query '{Status:Status,StandardOutputContent:StandardOutputContent,StandardErrorContent:StandardErrorContent}' \
+            --output json
+
+      - name: State safety boundary
+        run: |
+          echo "Read-only preflight complete. No service, configuration, database, or secret was changed."
