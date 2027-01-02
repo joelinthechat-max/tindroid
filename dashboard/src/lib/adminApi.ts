@@ -23,6 +23,34 @@ export interface AdminSession {
   csrfToken: string;
 }
 
+
+export interface AdminInviteInput {
+  email: string;
+  displayName: string;
+  role: Exclude<AdminRole, "owner">;
+}
+
+export interface SupportTicketUpdate {
+  status?: "open" | "pending" | "resolved" | "closed";
+  priority?: "low" | "normal" | "high" | "urgent";
+  assigneeId?: string | null;
+  department?: "account_recovery" | "technical" | "security" | "general" | "reports";
+  reason: string;
+}
+
+export interface TinodeHealth {
+  configured: boolean;
+  reachable: boolean;
+  version?: string;
+  checkedAt: string;
+  capabilities: {
+    accountStatus: boolean;
+    reportIntake: boolean;
+    privateMessageInspection: false;
+    e2eeKeyAccess: false;
+  };
+}
+
 export interface AdminApiProblem {
   code: string;
   message: string;
@@ -175,4 +203,61 @@ export const adminApi = {
   getAuditEvents() {
     return request<unknown>("/audit/events");
   },
+
+  inviteAdmin(input: AdminInviteInput) {
+    return request<{ invitationId: string; expiresAt: string }>("/admins/invitations", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+
+  revokeAdmin(adminId: string, reason: string) {
+    return request<void>(`/admins/${encodeURIComponent(adminId)}/revoke`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  updateAdminRole(adminId: string, role: Exclude<AdminRole, "owner">, reason: string) {
+    return request<void>(`/admins/${encodeURIComponent(adminId)}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role, reason }),
+    });
+  },
+
+  updateSupportTicket(ticketId: string, update: SupportTicketUpdate) {
+    return request<unknown>(`/support/tickets/${encodeURIComponent(ticketId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(update),
+    });
+  },
+
+  getTinodeHealth(): Promise<TinodeHealth> {
+    return request<TinodeHealth>("/integrations/tinode/health");
+  },
+
+  getGmailConnection() {
+    return request<{ connected: boolean; mailbox: "6pinsupport@gmail.com"; lastSyncAt?: string }>(
+      "/integrations/gmail/status",
+    );
+  },
+
+  beginGmailConnection() {
+    return request<{ authorizationUrl: string }>("/integrations/gmail/authorize", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  },
+
+  getSecurityEvents() {
+    return request<unknown>("/security/events");
+  },
+
+  requestMfaRecovery(adminId: string, reason: string) {
+    return request<{ approvalId: string }>("/security/mfa-recovery", {
+      method: "POST",
+      body: JSON.stringify({ adminId, reason }),
+    });
+  },
+
 };
