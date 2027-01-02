@@ -82,3 +82,30 @@ Before production use:
 - Verify that dashboard/API failure does not affect message delivery.
 
 Until those gates pass, this dashboard remains a protected preview and must not be represented as the operational control plane.
+
+
+## Verified Tinode source audit (2027-01-02)
+
+The production source lock was checked against the upstream repository at the exact pinned revision. The pinned source is available at [tinode/chat@fd8801c](https://github.com/tinode/chat/tree/fd8801cdea3f2984008b0cdf38a253060515ce04).
+
+Findings from that revision:
+
+- The module is `github.com/tinode/chat`, version `v0.25.5`, with Go toolchain `1.26.10`.
+- The server exposes the documented client API over WebSocket/long-poll and gRPC. The HTTP API is not a general-purpose admin REST API.
+- The documented `root` auth level is available over gRPC; the API documentation describes root's ability to send messages on behalf of users and delete users. Account suspension is guarded by a root-level check in the server.
+- The `sys` topic is a user-report intake route. It is not a substitute for a ticketing or case-management database.
+- The Android client README explicitly lists end-to-end encryption as not implemented. Transport TLS is not E2EE. Therefore, the dashboard must not claim that existing Tinode message bodies are end-to-end encrypted, and it must not expose message bodies to administrators.
+
+### Implementation decision
+
+Do not add dashboard routes directly to the public Tinode listener and do not give the browser a Tinode root credential. Keep the Admin API as a separate server-side service with its own admin identity/session store. Its Tinode adapter should use the narrowest available protocol operations and enforce a local allow-list; any operation requiring root privilege must be explicitly reviewed, step-up authenticated, audited, and unavailable to Moderator by default.
+
+The pinned source contains gRPC support, so a private gRPC adapter is the preferred integration candidate, subject to confirming the live AWS deployment's gRPC listener, TLS/mTLS configuration, network reachability, and root credential provisioning. Do not infer those deployment settings from the source code.
+
+### Deployment facts still requiring verification
+
+The GitHub repository and source lock do not establish which AWS instance, container, service unit, database adapter, or configuration file is currently running. Before deploying the Admin API or changing Tinode, verify the live instance identity, deployment mechanism, active Tinode binary build info, gRPC listener, database type, backup/restore readiness, and existing SSM/Secrets Manager parameter names. Never print secret values in logs or chat.
+
+### E2EE boundary
+
+This admin integration is not the E2EE implementation. A separate client-and-server E2EE project is required (Signal Protocol sessions, device identity/prekeys, encrypted attachment key delivery, local encrypted storage, and recovery/revocation). Until that work is implemented and independently tested, label 6PIN encryption claims accurately as transport encryption rather than end-to-end encryption.
