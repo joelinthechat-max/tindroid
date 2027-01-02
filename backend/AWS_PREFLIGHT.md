@@ -2,12 +2,14 @@
 
 The workflow `.github/workflows/6pin-aws-backend-preflight.yml` is an **on-demand, read-only deployment discovery check**. It does not deploy, restart, modify, or reconfigure Tinode.
 
-## Required GitHub repository variables
+## Required GitHub Actions configuration
 
-Configure these as repository or environment variables in GitHub Actions:
+The workflow targets the GitHub Actions environment named `6pin-backend-build`. It accepts each value from either an Actions **variable** or an Actions **secret** (the secret is used when the matching variable is not set):
 
-- `AWS_DEPLOY_ROLE_ARN`: IAM role ARN trusted for GitHub Actions OIDC. Do not store an access key here.
+- `AWS_DEPLOY_ROLE_ARN`: IAM role ARN trusted for GitHub Actions OIDC. This is an identifier, not an AWS access key.
 - `AWS_INSTANCE_ID`: EC2 instance ID for the 6PIN/Tinode host.
+
+The values must be available to the `6pin-backend-build` environment or at repository scope. Do not create new credentials if the existing values are already configured as Actions secrets. The workflow never prints either value.
 
 The workflow is fixed to AWS region `eu-north-1`, matching the recorded 6PIN deployment region. If the live host is elsewhere, change the workflow only after confirming the actual region.
 
