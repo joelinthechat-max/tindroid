@@ -2,6 +2,11 @@ name: 6PIN AWS backend preflight (read-only)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 6pin-backend-build
+    paths:
+      - .github/workflows/6pin-aws-backend-preflight.yml
 
 permissions:
   id-token: write
